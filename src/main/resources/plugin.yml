@@ -1,15 +1,19 @@
-name: TerminatorPlus
+name: TerminatorPlusPlus
 main: net.nuggetmc.tplus.TerminatorPlus
+# main: io.papermc.tplusplus.TerminatorPlusPlus
 version: ${version}
 api-version: 1.16 # Set to 1.16 so the plugin loads, and we can tell the user that it may not be compatible with their version, because people can't scroll up.
-author: HorseNuggets
+# api-version: '1.20'
+description: The players are not alive. They will try and hurt you.
+author: Noodle
+website: https://crouton.net/
 
 permissions:
-  terminatorplus.*:
-    description: TerminatorPlus parent permission.
+  terminatorplusplus.*:
+    description: TerminatorPlusPlus parent permission.
     default: op
     children:
       terminatorplus.manage: true
-  terminatorplus.manage:
-    description: Allows for TerminatorPlus bot management.
+  terminatorplusplus.manage:
+    description: Allows for TerminatorPlusPlus bot management.
     default: op

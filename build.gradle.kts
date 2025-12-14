@@ -1,17 +1,23 @@
 plugins {
     id("java")
-    id("net.nuggetmc.java-conventions")
+    kotlin("jvm") version "1.9.23"
+    //id("net.nuggetmc.java-conventions")
 }
 
-val jarName = "TerminatorPlus-" + version;
+val jarName = "TerminatorPlusPlus-" + version;
 
 repositories {
     mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+}
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
 
 dependencies {
-    implementation(project(":TerminatorPlus-Plugin", "reobf"))
-    implementation(project(":TerminatorPlus-API"))
+    implementation(project(":TerminatorPlusPlus-Plugin", "reobf"))
+    implementation(project(":TerminatorPlusPlus-API"))
 }
 
 tasks.processResources {
@@ -24,11 +30,13 @@ tasks.processResources {
 }
 
 tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.INHERIT
+
     from(configurations.compileClasspath.get().map { if (it.getName().endsWith(".jar")) zipTree(it) else it })
     archiveFileName.set(jarName + ".jar")
 }
 
-//TODO currently, the resources are in src/main/resources, because gradle is stubborn and won't include the resources in TerminatorPlus-Plugin/src/main/resources, will need to fix
+//TODO currently, the resources are in src/main/resources, because gradle is stubborn and won't include the resources in TerminatorPlus(Plus?)-Plugin/src/main/resources, will need to fix
 
 /*
 task copyPlugin(type: Copy) {
