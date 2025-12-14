@@ -5,7 +5,7 @@ plugins {
     //id("net.nuggetmc.java-conventions")
 }
 
-group = "net.nuggetmc"
+group = "net.bonushc"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
