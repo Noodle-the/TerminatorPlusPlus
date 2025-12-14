@@ -15,19 +15,19 @@ import net.nuggetmc.tplus.TerminatorPlusPlus;
 public final class Progression {
     private static int mi = 0;
     public static enum Milestone {
-        Begin           (mi++, 0.1),
-        Time10Mins      (mi++, 0.15),
-        IronArmor       (mi++, 0.2),
-        Time20Mins      (mi++, 0.25),
-        Diamonds        (mi++, 0.3),
-        Time30Mins      (mi++, 0.35),
-        Time40Mins      (mi++, 0.4),
-        Time50Mins      (mi++, 0.425),
-        Enchanted       (mi++, 0.45),
-        Head1           (mi++, 0.5),
-        Head2           (mi++, 0.6),
-        NetherEntered   (mi++, 0.8),
-        Head3           (mi++, 0.9),
+        Begin           (mi++, 0.125),
+        Time10Mins      (mi++, 0.175),
+        IronArmor       (mi++, 0.25),
+        Time20Mins      (mi++, 0.32),
+        Diamonds        (mi++, 0.375),
+        Time30Mins      (mi++, 0.4375),
+        Time40Mins      (mi++, 0.5),
+        Time50Mins      (mi++, 0.525),
+        Enchanted       (mi++, 0.575),
+        Head1           (mi++, 0.625),
+        Head2           (mi++, 0.725),
+        NetherEntered   (mi++, 0.95),
+        Head3           (mi++, 1.0),
         Head4           (mi++, 1.0),
         RaidStarted     (mi++, -1.0), // don't spawn any naturally here!
         RaidCompleted   (mi++, -1.0); // you killed them all!

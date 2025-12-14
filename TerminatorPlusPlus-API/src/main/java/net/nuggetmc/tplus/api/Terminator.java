@@ -290,6 +290,10 @@ public interface Terminator {
     double getLODFactor();
     boolean isMaxLOD();
     boolean isMinLOD();
+    /** in seconds */
+    double getTimeSpentAtLowestLOD();
+    /** in seconds */
+    double getDespawnTime();
 
     int getBoredomDelay();
 
@@ -344,9 +348,9 @@ public interface Terminator {
     // Placing/modifying blocks or the world
     boolean attemptPlaceBlock(Location loc, Material type, boolean down);
     boolean attemptPlaceBlock(Location loc, Material type, boolean down, boolean force);
-    public static final double POPULATE_PLACED_CONTAINER_CHANCE = 0.333333;
+    public static final double POPULATE_PLACED_CONTAINER_CHANCE = 0.4;
     /** how far away every player has to be in order to populate a placed thing */
-    public static final double POPULATE_PLACED_CONTAINER_DIST = 5.0;
+    public static final double POPULATE_PLACED_CONTAINER_DIST = 6.0;
     boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks, boolean randomSlots);
     boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force);
     boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava);

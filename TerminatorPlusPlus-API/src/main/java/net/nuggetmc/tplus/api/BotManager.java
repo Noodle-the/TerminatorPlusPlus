@@ -45,13 +45,14 @@ public interface BotManager {
 
     // Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Temperment temperment, Panache panache);
 
-    void createBots(CommandSender sender, NamePair names, int n, Location location);
+    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location);
 
-    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
+    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
 
-    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints, Temperment temperment, Panache panache);
+    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints,
+        Temperment temperment, Panache panache);
 
-    void createBots(CommandSender sender, NamePair names, int n, Location location,
+    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location,
         int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
     Set<Terminator> createBots(Location loc, NamePair names, int n);

@@ -13,6 +13,9 @@ public interface NaturalSpawner {
     public boolean isNatSpawningPaused();
     public void setNatSpawningPaused(boolean val);
 
+    public double getSpawningMultipler();
+    public void setSpawningMultipler(double val);
+
     public int tickTilNextTroupe();
     public void setTicksTilNextTroupe(int ticks);
     public void resetTicksTilNextTroupe();

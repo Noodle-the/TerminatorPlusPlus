@@ -65,6 +65,7 @@ import net.nuggetmc.tplus.api.Terminator.Temperment;
 import net.nuggetmc.tplus.api.extras.NamingHelper;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.utils.ColorUtils;
+import net.nuggetmc.tplus.api.utils.MathUtils;
 import net.nuggetmc.tplus.api.utils.PlayerUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils.SearchBlockMode;
@@ -96,9 +97,11 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
     // you get ~1 medium leveled one per 6 minutes
     public static final double NATURAL_BOT_AVE_PER_PLAYER_PER_MIN = 1.0 / 6.0;
     public static final double NATURAL_BOT_AVE_PER_PLAYER_PER_SEC = NATURAL_BOT_AVE_PER_PLAYER_PER_MIN / 60.0;
-    public static final double NATURAL_BOT_MIN_LEVEL_MAX = 33.0; // min level at max difficulty
-    public static final double NATURAL_BOT_MAX_LEVEL_MAX = 43.0; // max level at max difficulty
+    public static final double NATURAL_BOT_MIN_LEVEL_MAX = 26.0; // min level at max difficulty
+    public static final double NATURAL_BOT_MAX_LEVEL_MAX = 37.0; // max level at max difficulty
     public static final double NATURAL_BOT_MED_LEVEL_MAX = (NATURAL_BOT_MIN_LEVEL_MAX + NATURAL_BOT_MAX_LEVEL_MAX) * 0.5;
+
+    public static final double SPAWNING_MULTIPLIER_MAX = 10.0;
 
     protected final Plugin plugin;
     protected final BotManager botManager;
@@ -134,6 +137,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         }
     }
     protected Map<UUID, DangerData> accumulatedDanger;
+    protected double spawningMultiplier;
     protected Progression progression;
     protected int troupeTimer;
     protected int progTimer;
@@ -152,6 +156,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         this.taskIDSpawning = -1;
         this.taskIDProgressionCheck = -1;
         this.accumulatedDanger = new HashMap<UUID, DangerData>();
+        this.spawningMultiplier = 1.0;
 
         setNatSpawningEnabled(false); // start with it turned off...
     }
@@ -189,6 +194,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 true);
             // ^ this doesn't account for progression checks that may happen in the next few ticks,
             //      but I guess that's not a huge deal
+            this.spawningMultiplier = 1.0;
         }
         else {
             if (taskIDSpawning != -1)
@@ -200,6 +206,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
             this.progTimer = 0;
             this.troupeTimer = TROUPE_TIME_INITIAL;
             this.resetPooledLevelsOnAllPlayers();
+            this.spawningMultiplier = 1.0;
         }
     }
 
@@ -207,10 +214,17 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
     public boolean isNatSpawningPaused() {
         return paused;
     }
-
     @Override
     public void setNatSpawningPaused(boolean val) {
         this.paused = val;
+    }
+    @Override
+    public double getSpawningMultipler() {
+        return this.spawningMultiplier;
+    }
+    @Override
+    public void setSpawningMultipler(double val) {
+        this.spawningMultiplier = MathUtils.clamp(val, 0.0, SPAWNING_MULTIPLIER_MAX);
     }
 
     public Progression getProgression() {
@@ -316,7 +330,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         if (difficulty < 0)
             return 0.0;
         // do some calculations here!
-        return (difficulty * NATURAL_BOT_MED_LEVEL_MAX) * NATURAL_BOT_AVE_PER_PLAYER_PER_SEC;
+        return (difficulty * NATURAL_BOT_MED_LEVEL_MAX) * NATURAL_BOT_AVE_PER_PLAYER_PER_SEC * spawningMultiplier;
     }
     protected int calcMinBotLevel() {
         double difficulty = this.progression.getDifficultyFactor();

@@ -152,22 +152,22 @@ public class BotManagerImpl implements BotManager, Listener {
     }
 
     @Override
-    public void createBots(CommandSender sender, NamePair names, int n, Location loc) {
-        createBots(sender, names, n, loc, 0, null, null);
+    public Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location loc) {
+        return createBots(sender, names, n, loc, 0, null, null);
     }
 
     @Override
-    public void createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints) {
-        createBots(sender, names, n, loc, skillPoints, null, null);
+    public Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints) {
+        return createBots(sender, names, n, loc, skillPoints, null, null);
     }
 
     @Override
-    public void createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints, Temperment temperment, Panache panache) {
-        createBots(sender, names, n, loc, skillPoints, temperment, panache, true);
+    public Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints, Temperment temperment, Panache panache) {
+        return createBots(sender, names, n, loc, skillPoints, temperment, panache, true);
     }
 
     @Override
-    public void createBots(CommandSender sender, NamePair names, int n, Location location,
+    public Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location,
         int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles)
     {
         long timestamp = System.currentTimeMillis();
@@ -192,23 +192,26 @@ public class BotManagerImpl implements BotManager, Listener {
             sender.sendRichMessage(message);
         }
 
+        Set<Terminator> bots;
         if (location != null) {
-            createBots(location, names, n, skillPoints, temperment, panache, spawnParticles);
+            bots = createBots(location, names, n, skillPoints, temperment, panache, spawnParticles);
         } else {
             if (sender instanceof Player player)
-                createBots(player.getLocation(), names, n, skillPoints, temperment, panache, spawnParticles);
+                bots = createBots(player.getLocation(), names, n, skillPoints, temperment, panache, spawnParticles);
             else {
                 Location l = new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
                 if (sender != null)
                     // sender.sendMessage(ChatColor.RED + "No location specified, defaulting to " + l + ".");
                     sender.sendRichMessage("<red>No location specified, defaulting to " + l.getX() + ", " + l.getY() + ", " + l.getZ() + ".");
-                createBots(l, names, n, skillPoints, temperment, panache, spawnParticles);
+                bots = createBots(l, names, n, skillPoints, temperment, panache, spawnParticles);
             }
         }
 
         if (sender != null)
             // sender.sendMessage("Process completed (" + ChatColor.RED + ((System.currentTimeMillis() - timestamp) / 1000D) + "s" + ChatColor.RESET + ").");
             sender.sendRichMessage("Process completed (<red>" + ((System.currentTimeMillis() - timestamp) / 1000D) + "s<reset>).");
+
+        return bots;
     }
 
     @Override

@@ -40,7 +40,7 @@ public class NamingHelper {
     public static final String IGN_STR = "StratoBlast74";
     
     public static final String NAM_TRI = "Tri";
-    public static final String IGN_TRI = "TriforceDeLink";
+    public static final String IGN_TRI = "TriforceDeLink"; // same, pronouns... never changing
     
     public static final String NAM_ZEK = "Zeke";
     public static final String IGN_ZEK = "EzekielDudeMan";
@@ -52,7 +52,7 @@ public class NamingHelper {
     public static final String IGN_ATH = "AetherKnight64";
     
     public static final String NAM_JAM = "Jam";
-    public static final String IGN_JAM = "Jam_0800";
+    public static final String IGN_JAM = "Jam0799"; // formerly Jam_0800
     
     public static final String NAM_GST = "Ghost";
     public static final String IGN_GST = "Ghostcowz";
@@ -97,15 +97,17 @@ public class NamingHelper {
     public static final String IGN_NID = "_Nidgey";
     
     public static final String NAM__AJ = "AJ";
-    public static final String IGN__AJ = "MrPtezd"; // Supa_Mario
+    public static final String IGN__AJ = "MrPtezd"; // formerly Supa_Mario/Super_Mayrio, etc.
     
     public static final String NAM_ELI = "Eli";
     public static final String IGN_ELI = "elisquaredy";
     
     public static final String NAM_CRK = "Crackbox";
-    public static final String IGN_CRK = "Crackbox1"; // PolychromePerkeo // crackbox1
+    public static final String IGN_CRK = "Crackbox1"; // formerly PolychromePerkeo, crackbox1
 
-    // We are missing someone, but. They're not one of the funny ones to joke about
+    // (space intentionally left blank)
+    // public static final String NAM_KYR = "Kyrie";
+    // public static final String IGN_KYR = "Kyrie_Gamin";
 
     public static class NamePair {
         private String displayName;

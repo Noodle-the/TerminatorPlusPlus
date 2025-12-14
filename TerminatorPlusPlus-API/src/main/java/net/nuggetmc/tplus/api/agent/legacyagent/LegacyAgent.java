@@ -811,13 +811,14 @@ public class LegacyAgent extends Agent {
         vector.multiply(swimSpeedFactor);
         vector.setY(vector.getY() * 1.2);
 
-        if (miningAnim.containsKey(playerNPC)) {
-            BukkitRunnable task = miningAnim.get(playerNPC);
-            if (task != null) {
-                task.cancel();
-                miningAnim.remove(playerNPC);
-            }
-        }
+        // It can now mine while in the water, so don't do this!
+        // if (miningAnim.containsKey(playerNPC)) {
+        //     BukkitRunnable task = miningAnim.get(playerNPC);
+        //     if (task != null) {
+        //         task.cancel();
+        //         miningAnim.remove(playerNPC);
+        //     }
+        // }
 
         if (!bot.getBukkitEntity().isOnGround()) {
             bot.swim();
@@ -1528,13 +1529,35 @@ public class LegacyAgent extends Agent {
                     // 	wrapper.setLevel(wrapper.getLevel().sideUp());
                     // }
 
-                    // Stop mining if it died, or the block has been changed,
-                    // or it can no longer reach that block
-                    if (player.isDead() ||
-                        block == null || block.isEmpty() || !block.getType().equals(originalType) ||
+                    // Base cases
+                    boolean halt = player.isDead() ||
                         //!block.equals(cur) ||
-                        WorldUtils.realDistance(block.getLocation().toCenterLocation(), player.getEyeLocation()) > (bot.getReach() + 0.55)
-                        ) // doesn't do "sight check" anymore. but it should when it starts mining, so...
+                        block == null || block.isEmpty() ||
+                        !block.getType().equals(originalType);
+                    
+                    // Additional, costlier cases
+                    if (!halt) {
+                        // just to get to the center of the block, because that's the best estimation here (but not too much I guess?)
+                        double effectiveReach = bot.getReach() + 0.35;
+
+                        // Semi-cheap distance check
+                        Location center = block.getLocation().toCenterLocation();
+                        Location eye = player.getEyeLocation();
+                        double dist = WorldUtils.realDistance(center, eye);
+                        halt |= dist > effectiveReach;
+                        
+                        // Or expensive line of sight check
+                        // (but it's kinda buggy so allow adjacent blocks being broken)
+                        if (!halt && WorldUtils.realDistance(center, eye.toCenterLocation()) > 1.1)
+                            halt |= !LegacyUtils.checkFreeSpaceHD(5, player.getEyeLocation(),
+                                block.getLocation().toCenterLocation(), block.getX(), block.getY(), block.getZ());
+
+                        // (somehow check if to-target vector is in opposite direction as vector to block (dot product))
+                        // HELP MEEEE~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   
+                    }
+
+                    // Stop mining if it needs to
+                    if (halt)
                     {
                         this.cancel();
 

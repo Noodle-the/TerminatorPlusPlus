@@ -131,7 +131,6 @@ public class Bot extends ServerPlayer implements Terminator {
     private boolean blockUse;
     private Vector velocity;
     private Vector oldVelocity;
-    private boolean removeOnDeath;
     private int groundTicks;
     private int jumpTicks;
     private int noFallTicks;
@@ -158,7 +157,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private static final int LOD_ALWAYS_PLACE_BLOCK_LEVEL = 1;
     private static final int LOD_DELETE_YOURSELF_TICKS_MIN = 6_000; // 5 minutes
     private static final int LOD_DELETE_YOURSELF_TICKS_MAX = 8_400; // 7 minutes
-    private static final double LOD_LEVEL_DISTANCE = 15.0;
+    private static final double LOD_LEVEL_DISTANCE = 18.0;
     private static final double LOD_DELETE_SELF_RESPAWN_CHANCE = 0.66667;
     private final int LODDeleteYourselfTicks;
     private int LOD;
@@ -290,7 +289,6 @@ public class Bot extends ServerPlayer implements Terminator {
         this.LODDeleteYourselfTicks = rand.nextInt(LOD_DELETE_YOURSELF_TICKS_MIN, LOD_DELETE_YOURSELF_TICKS_MAX);
         this.currentlyWantsToUseAxe = false;
         this.desiredRepeatBuildingBlock = null;
-        this.removeOnDeath = true;
         this.oldLocation = null;
         this.mostRecentMovements = new ArrayList<Double>(RECENT_MOVEMENTS_STORED + 1);
         if (addToPlayerList) {
@@ -466,6 +464,10 @@ public class Bot extends ServerPlayer implements Terminator {
             : Math.random() < LOD_DELETE_SELF_RESPAWN_CHANCE
                 ? Bukkit.getEntity(this.spawnedOnUUID)
             : null;
+        // Don't do it if the player went in creative/spec though
+        if (spawnOn != null && spawnOn instanceof Player p && PlayerUtils.isInvincible(p.getGameMode()))
+            spawnOn = null;
+
         if (spawnOn != null) {
             // (technically abusable if player logs out right when it despawns, but
             //  I doubt anybody will be meta-gaming that hard.)
@@ -494,8 +496,8 @@ public class Bot extends ServerPlayer implements Terminator {
                     + extraDebugInfo);
                 break;
         }
-        
-        this.remove(RemovalReason.DISCARDED);
+
+        this.removeBot();
     }
 
     @Override
@@ -683,7 +685,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 // spectators being able to influence the behavior/proficiency of enemies...
                 // if (player.getGameMode().equals(GameMode.SPECTATOR))
                 //     continue;
-                if (PlayerUtils.isBot(player))
+                if (player == null || PlayerUtils.isBot(player) || PlayerUtils.isInvincible(player.getGameMode()))
                     continue;
                 playerLoc = player.getLocation();
                 if (!playerLoc.getWorld().getEnvironment().equals(botLoc.getWorld().getEnvironment()))
@@ -702,7 +704,7 @@ public class Bot extends ServerPlayer implements Terminator {
         if (!this.isScriptedFirstBot
             && this.lowestLODTicks >= LODDeleteYourselfTicks
             // vvv this search isn't exactly O(1), but it's probably like never gonna run more than once per bot.
-            && plugin.getManager().getNatBotSpawner()
+            && !plugin.getManager().getNatBotSpawner()
                 .isBotOfAnyRaid(this.getBukkitEntity().getUniqueId()))
             this.despawnNaturally(DespawnCause.TimedOut);
 
@@ -3263,6 +3265,14 @@ public class Bot extends ServerPlayer implements Terminator {
     public boolean isMinLOD() {
         return this.LOD == 0;
     }
+    @Override
+    public double getTimeSpentAtLowestLOD() {
+        return this.lowestLODTicks / 20.0;
+    }
+    @Override
+    public double getDespawnTime() {
+        return this.LODDeleteYourselfTicks / 20.0;
+    }
 
     @Override
     public void addFriction(double factor) {
@@ -3286,6 +3296,8 @@ public class Bot extends ServerPlayer implements Terminator {
         // Remove the debug stuff if it exists
         updateDebugVerbosity(0);
 
+        plugin.getManager().remove(this);
+
         if (Bukkit.isPrimaryThread()) {
             this.remove(RemovalReason.DISCARDED);
         } else {
@@ -3301,10 +3313,6 @@ public class Bot extends ServerPlayer implements Terminator {
         sendPacket(new ClientboundPlayerInfoRemovePacket(Arrays.asList(this.getUUID())));
     }
 
-    public void setRemoveOnDeath(boolean enabled) {
-        this.removeOnDeath = enabled;
-    }
-
     private void setDead() {
         sendPacket(new ClientboundRemoveEntitiesPacket(getId()));
 
@@ -3316,19 +3324,17 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     private void dieCheck() {
-        if (removeOnDeath) {
-            // I replaced HashSet with ConcurrentHashMap.newKeySet which creates a "ConcurrentHashSet"
-            // this should fix the concurrentmodificationexception mentioned above, I used the ConcurrentHashMap.newKeySet to make a "ConcurrentHashSet"
-            plugin.getManager().remove(this);
+        // I replaced HashSet with ConcurrentHashMap.newKeySet which creates a "ConcurrentHashSet"
+        // this should fix the concurrentmodificationexception mentioned above, I used the ConcurrentHashMap.newKeySet to make a "ConcurrentHashSet"
+        plugin.getManager().remove(this);
 
-            // Remove the bot entirely after a short death delay
-            scheduler.runTaskLater(plugin, () -> {
-                // Remove the bot itself
-                this.removeBot();
-            }, 20);
+        // Remove the bot entirely after a short death delay
+        scheduler.runTaskLater(plugin, () -> {
+            // Remove the bot itself
+            this.removeBot();
+        }, 20);
 
-            this.removeTab();
-        }
+        this.removeTab();
     }
 
     @Override
@@ -3835,10 +3841,12 @@ public class Bot extends ServerPlayer implements Terminator {
             ItemStack existing;
             for (int i = 0; i < inv.getSize(); ++i) {
                 existing = inv.getItem(i);
-                if (existing == null || existing.isEmpty())
+                if (existing != null && !existing.isEmpty()
+                    || Math.random() < 0.05) // random chance just to space it out a little
                     continue;
                 inv.setItem(i, this.getChestItem());
-                ++placed;
+                if (++placed >= maxStacks)
+                    break;
             }
             if (placed == 0) return false;
         }
