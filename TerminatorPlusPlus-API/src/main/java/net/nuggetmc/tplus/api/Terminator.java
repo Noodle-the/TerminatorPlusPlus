@@ -3,6 +3,7 @@ package net.nuggetmc.tplus.api;
 import com.mojang.authlib.GameProfile;
 import net.nuggetmc.tplus.api.goals.Goal;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt;
+import net.nuggetmc.tplus.api.utils.WeightedList;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -12,6 +13,8 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
@@ -38,21 +41,53 @@ public interface Terminator {
 
         return null;
     }
-    public static Personality getNamedPersonalityOrRandom(String name) {
+    public static Personality getNamedPersonalityOrRandomNonWeighted(String name) {
         Personality p = getNamedPersonalityOrNull(name);
         if (name != null)
             return p;
-        return getRandomPersonality();
+        return getRandomPersonalityNonWeighted();
     }
-    public static Personality getRandomPersonality() {
+    public static Personality getRandomPersonalityNonWeighted() {
         return PERSONALITIES[(int)(Math.random() * PERSONALITIES.length)];
+    }
+    public static Personality getNamedPersonalityOrRandom(String name, int skillPoints) {
+        Personality p = getNamedPersonalityOrNull(name);
+        if (name != null)
+            return p;
+        return getRandomPersonality(skillPoints);
+    }
+    public static final int APPROXIMATE_MAX_LEVEL = 50; // I will NOT remember to update this.
+    private static int areaUnderTri(double left, double mid, double right, double t, int peak) {
+        // (Assumes everything is ordered and non-intersecting)
+        // triangle has points at:
+        // - (left, 0)
+        // - (mid, peak)
+        // - (right, 0)
+        if (t <= left || t >= right)
+            return 0;
+        double p1 = t < mid ? left : right;
+        // p2 is mid
+        return (int)Math.round(peak * (t - p1) / (mid - p1));
+    }
+    public static Personality getRandomPersonality(int skillPoints) {
+        // Clamp & remap skill points in case the caller is devious or dubious
+        double t = Math.clamp(skillPoints / APPROXIMATE_MAX_LEVEL, 0.0, 1.0);
+
+        // Randomize all the stuff with weights dependent on the skill level
+        WeightedList<Personality> list = new WeightedList<Personality>(PERSONALITIES.length);
+        list.addValue(Personality.Normal, 1000);
+        list.addValue(Personality.Aggressive, areaUnderTri(-0.2, 0.9, 100.0, t, 1150));
+        list.addValue(Personality.Pyromaniac, areaUnderTri(-0.75, 0.875, 100.0, t, 1150));
+        list.addValue(Personality.Fearful, areaUnderTri(-0.1, 0.1, 0.5, t, 800));
+        list.addValue(Personality.Mellow, areaUnderTri(-0.2, 0.075, 0.7, t, 1100));
+        return list.getRandom();
     }
 
     String getBotName();
 
     Personality getBotPersonality();
     boolean isBotOfPersonality(Personality p);
-    void setBotPersonalityOrRandomize(Personality p);
+    void setBotPersonalityOrRandomize(Personality p, int skillPoints);
 
     int getEntityId();
 
@@ -104,14 +139,19 @@ public interface Terminator {
 
     List<Block> getStandingOn();
 
+    boolean areHandsOccupied();
+
     // ~ Custom variables based on personality and bot's difficulty level ~
     
     // Tick delays
     byte getAttackDelay();
     void setAttackDelay(double multiplier);
     byte getBlockDelay();
+    void setBlockDelay();
     byte getWaterBucketDelay();
+    void setWaterBucketDelay();
     byte getJumpDelay();
+    void setJumpDelay();
 
     // Floating point outputs
     double getSpeedFactor(double distance);
@@ -124,12 +164,13 @@ public interface Terminator {
     // Random chances (these have built in delays)
     boolean calcCanWaterBucket();
     boolean calcCanWaterBucket(boolean prettyPlease);
-    boolean calcCanJump();
+    boolean calcCanJump(double distFromTarget);
     boolean calcCanPlaceBlock(boolean emergency);
     boolean calcCanPlaceBlock();
 
     // Other personality/context-based things
     Material getBuildingBlock();
+    Material getSillyBuildingBlock();
     ItemStack getFunnyItem();
     float getBotAssociatedHue();
 
@@ -153,6 +194,7 @@ public interface Terminator {
     void selfSetNewGoal(boolean firstGoal);
 
     void setAttackGoal(); // set the goal to its default attack mode
+    void setAttackGoal(UUID specifiedTarget);
 
     int getBoredomDelay();
 
@@ -175,7 +217,7 @@ public interface Terminator {
 
     void setVelButOnlyIfOnGround(Vector velocity);
 
-    void jump();
+    void jump(double distFromTarget);
 
     void walk(Vector velocity);
 
@@ -188,6 +230,10 @@ public interface Terminator {
     void attemptBlockPlace(Location loc, Material type, boolean down);
 
     void attemptIgniteBlock(Location loc);
+
+    boolean tryStartDrinkingPotion(PotionType visualType, PotionEffectType effectType, int duration, int amplifier);
+
+    boolean tryStartEatingFood(Material type);
 
     void punch();
 
@@ -215,8 +261,6 @@ public interface Terminator {
 
     void setDefaultItem(ItemStack item);
 
-    Vector getOffset();
-
     Vector getVelocity();
 
     void setVelocity(Vector velocity);
@@ -228,6 +272,7 @@ public interface Terminator {
     int getNoFallTicks();
 
     boolean tickDelay(int ticks);
+    int tickOffset(int ticks);
 
     void renderBot(Object packetListener, boolean login);
 

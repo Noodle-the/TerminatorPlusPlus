@@ -1,10 +1,12 @@
 package net.nuggetmc.tplus;
 
-import net.nuggetmc.tplus.api.TerminatorPlusAPI;
+import net.kyori.adventure.text.Component;
+import net.nuggetmc.tplus.api.TerminatorPlusPlusAPI;
+import net.nuggetmc.tplus.api.extras.NamingHelper;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
 import net.nuggetmc.tplus.bridge.InternalBridgeImpl;
+import net.nuggetmc.tplus.chat.ChatWorldManager;
 import net.nuggetmc.tplus.command.CommandHandler;
-import net.nuggetmc.tplus.extras.NamingHelper;
 
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -12,12 +14,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
+import java.util.logging.Level;
 
 public class TerminatorPlusPlus extends JavaPlugin {
 
     public static final String REQUIRED_VERSION = "1.21.1";
     
-    public enum BotTalkingMode {
+    public enum BotTalkingMode
+    {
         Disabled,
         Chat,
         AboveHead,
@@ -28,16 +32,29 @@ public class TerminatorPlusPlus extends JavaPlugin {
     private static String version;
     private static String mcVersion;
     private static int debugVerbosity = 0;
+    private static boolean coloredChatMessages = true;
     private static BotTalkingMode botTalkingMode = BotTalkingMode.Both;
+    public static final double PROXIMITY_CHAT_DISTANCE_PLAYERS = 60.0;
+    public static final double PROXIMITY_CHAT_DISTANCE_BOTS = 45.0;
+    public static final double DEATH_MESSAGE_DISTANCE_BOTS = 55.0;
 
     private static boolean correctVersion;
 
     private BotManagerImpl manager;
     private CommandHandler handler;
     private NamingHelper namingHelper;
+    private ChatWorldManager chatWorldManager;
 
     public static TerminatorPlusPlus getInstance() {
         return instance;
+    }
+
+    public static void log(Level level, String message) {
+        getInstance().getLogger().log(level, message);
+    }
+
+    public static void log(Level level, String message, Throwable exception) {
+        getInstance().getLogger().log(level, message, exception);
     }
 
     public static boolean isDebugVerbosity(int minVerbosity) {
@@ -56,6 +73,14 @@ public class TerminatorPlusPlus extends JavaPlugin {
             });
         }
         debugVerbosity = verbosity;
+    }
+
+    public static boolean isChatColored() {
+        return coloredChatMessages;
+    }
+
+    public static void setChatColored(boolean value) {
+        coloredChatMessages = value;
     }
 
     public static boolean doBotsTalk() {
@@ -112,6 +137,10 @@ public class TerminatorPlusPlus extends JavaPlugin {
         return namingHelper;
     }
 
+    public ChatWorldManager getChatWorldManager() {
+        return chatWorldManager;
+    }
+
     @Override
     public void onEnable() {
         instance = this;
@@ -127,9 +156,11 @@ public class TerminatorPlusPlus extends JavaPlugin {
         
         // Create Bonus HC-specific instance(s)
         this.namingHelper = new NamingHelper();
+        this.chatWorldManager = new ChatWorldManager();
+        this.chatWorldManager.setEnabled(true);
 
-        TerminatorPlusAPI.setBotManager(manager);
-        TerminatorPlusAPI.setInternalBridge(new InternalBridgeImpl());
+        TerminatorPlusPlusAPI.setBotManager(manager);
+        TerminatorPlusPlusAPI.setInternalBridge(new InternalBridgeImpl());
 
         // Register event listeners
         this.registerEvents(manager);
@@ -151,6 +182,12 @@ public class TerminatorPlusPlus extends JavaPlugin {
     }
 
     public void sendGlobalChatMessage(String message) {
+        for (Player p : this.getServer().getOnlinePlayers()) {
+            p.sendMessage(message);
+        }
+    }
+
+    public void sendGlobalChatMessage(Component message) {
         for (Player p : this.getServer().getOnlinePlayers()) {
             p.sendMessage(message);
         }

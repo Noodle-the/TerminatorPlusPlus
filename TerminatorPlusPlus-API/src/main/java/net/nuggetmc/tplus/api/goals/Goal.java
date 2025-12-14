@@ -1,6 +1,9 @@
 package net.nuggetmc.tplus.api.goals;
 
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
+
+import java.util.UUID;
+
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -22,10 +25,16 @@ public interface Goal {
 
     EndGoal getEndGoal();
 
-    EnumTargetGoal getTargetType(); // may be null if it isn't 
+    EnumTargetGoal getTargetType(); // may be null if it isn't
+
+    UUID getOverridingUUID();
 
     // if it's trying to go towards or away from the target location
     boolean isGoingTowards();
+
+    // Whether going to a place next to the target, or if it'll go to the target directly
+    // 0 is right up next to it, larger number is further away
+    double getOffsetRadius();
 
     // base ticks for the bot to become bored and fuck off to do something else
     // -1 is disable, otherwise may be edited b/c of bot state

@@ -1,6 +1,9 @@
 package net.nuggetmc.tplus.api.goals;
 
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
+
+import java.util.UUID;
+
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -9,19 +12,29 @@ public class IgniteGoal implements Goal {
     private final boolean entityTarget;
     private final int boredomTicks;
     private final Location loc;
-    private EnumTargetGoal targetType;
+    private final EnumTargetGoal targetType;
+    private final UUID specifiedTarget;
     
     public IgniteGoal(int boredomTicks, Location loc) {
         this.entityTarget = false;
         this.boredomTicks = boredomTicks;
         this.loc = loc;
         this.targetType = null;
+        this.specifiedTarget = null;
     }
     public IgniteGoal(int boredomTicks, EnumTargetGoal targetType) {
         this.entityTarget = true;
         this.boredomTicks = boredomTicks;
         this.loc = null;
         this.targetType = targetType;
+        this.specifiedTarget = null;
+    }
+    public IgniteGoal(int boredomTicks, UUID specificTarget) {
+        this.entityTarget = true;
+        this.boredomTicks = boredomTicks;
+        this.loc = null;
+        this.targetType = null;
+        this.specifiedTarget = specificTarget;
     }
 
     @Override
@@ -36,12 +49,22 @@ public class IgniteGoal implements Goal {
 
     @Override
     public EnumTargetGoal getTargetType() {
-        return entityTarget ? targetType : null;
+        return targetType;
+    }
+
+    @Override
+    public UUID getOverridingUUID() {
+        return specifiedTarget;
     }
 
     @Override
     public boolean isGoingTowards() {
         return true;
+    }
+
+    @Override
+    public double getOffsetRadius() {
+        return 1.3;
     }
 
     @Override

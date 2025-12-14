@@ -21,18 +21,31 @@ public abstract class BotItemStat extends BotStat {
             this.maxLevel = maxLevel;
         }
     }
-    protected ItemStack generateBotItem(int itemLevel, Material[] possibleItems, int enchantCount, BotItemEnchant[] possibleEnchants) {
-        return generateBotItem(itemLevel, possibleItems, enchantCount, possibleEnchants, 0f);
+    protected static class MaterialPool {
+        public Material[] options;
+        public MaterialPool(Material[] options) {
+            this.options = options;
+        }
     }
-    protected ItemStack generateBotItem(int itemLevel, Material[] possibleItems, int enchantCount, BotItemEnchant[] possibleEnchants, float hue) {
-        if (possibleItems == null || possibleItems.length == 0)
+    protected static MaterialPool m(Material m) {
+        return new MaterialPool(new Material[]{ m });
+    }
+    protected static MaterialPool m(Material m1, Material m2) {
+        return new MaterialPool(new Material[]{ m1, m2 });
+    }
+    protected ItemStack generateBotItem(int itemLevel, MaterialPool[] materialPool, int enchantCount, BotItemEnchant[] possibleEnchants) {
+        return generateBotItem(itemLevel, materialPool, enchantCount, possibleEnchants, 0f);
+    }
+    protected ItemStack generateBotItem(int itemLevel, MaterialPool[] materialPool, int enchantCount, BotItemEnchant[] possibleEnchants, float hue) {
+        if (materialPool == null || materialPool.length == 0)
             return null;
         
         Random rand = new Random();
         int itemIndex = itemLevel;
         if (itemIndex < 0) itemIndex = 0;
-        if (itemIndex > possibleItems.length) itemIndex = 0;
-        ItemStack item = new ItemStack(possibleItems[itemIndex]);
+        if (itemIndex > materialPool.length) itemIndex = 0;
+        Material[] options = materialPool[itemIndex].options;
+        ItemStack item = new ItemStack(options[rand.nextInt(options.length)]);
 
         // Possibly enchant item
         if (enchantCount > 0

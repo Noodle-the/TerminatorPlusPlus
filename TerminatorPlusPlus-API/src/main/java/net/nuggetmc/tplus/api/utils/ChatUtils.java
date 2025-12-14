@@ -33,4 +33,64 @@ public class ChatUtils {
 
         return result.toString();
     }
+
+    public static String pascalToDashed(String input) {
+        StringBuilder result = new StringBuilder();
+        boolean isFirst = true;
+
+        for (char ch : input.toCharArray()) {
+            if (Character.isUpperCase(ch) && !isFirst) {
+                result.append("-").append(Character.toLowerCase(ch));
+            } else {
+                result.append(Character.toLowerCase(ch));
+            }
+            isFirst = false;
+        }
+
+        return result.toString();
+    }
+
+
+    public static String camelToSpaced(String input) {
+        StringBuilder result = new StringBuilder();
+
+        for (char ch : input.toCharArray()) {
+            if (Character.isUpperCase(ch)) {
+                result.append(" ").append(Character.toLowerCase(ch));
+            } else {
+                result.append(ch);
+            }
+        }
+
+        return result.toString();
+    }
+
+    public static String pascalToSpaced(String input) {
+        StringBuilder result = new StringBuilder();
+        boolean isFirst = true;
+
+        for (char ch : input.toCharArray()) {
+            if (Character.isUpperCase(ch) && !isFirst) {
+                result.append(" ").append(Character.toLowerCase(ch));
+            } else {
+                result.append(Character.toLowerCase(ch));
+            }
+            isFirst = false;
+        }
+
+        return result.toString();
+    }
+
+    public static String uppercaseUnderscoredToSpaced(String input) {
+        StringBuilder result = new StringBuilder();
+
+        for (char ch : input.toCharArray()) {
+            if (ch == '_')
+                result.append(" ");
+            else
+                result.append(Character.toLowerCase(ch));
+        }
+
+        return result.toString();
+    }
 }

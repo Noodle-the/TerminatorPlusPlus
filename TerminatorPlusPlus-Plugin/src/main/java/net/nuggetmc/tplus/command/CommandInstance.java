@@ -1,5 +1,6 @@
 package net.nuggetmc.tplus.command;
 
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.command.annotation.Arg;
@@ -68,20 +69,23 @@ public abstract class CommandInstance extends BukkitCommand {
     }
 
     @Override
-    public boolean execute(@Nonnull CommandSender sender, @Nonnull String label, @Nonnull String[] args) {
+    public boolean execute(CommandSender sender, String label, String[] args) {
+        if (sender == null)
+            return false;
+
         if (!sender.hasPermission(MANAGE_PERMISSION)) {
-            sender.sendMessage(ChatColor.RED + "You do not have permission to use this command. (Check if you are OP.)");
+            sender.sendMessage(NamedTextColor.RED + "You do not have permission to use this command. (Check if you are OP.)");
             return false;
         }
         if (!TerminatorPlusPlus.isCorrectVersion()) {
-            sender.sendMessage(ChatColor.RED + "You are not running the correct server version of Minecraft!");
-            sender.sendMessage(ChatColor.RED + "You are using MC server version " + TerminatorPlusPlus.getMcVersion() + " but this plugin requires " + TerminatorPlusPlus.REQUIRED_VERSION);
+            sender.sendMessage(NamedTextColor.RED + "You are not running the correct server version of Minecraft!");
+            sender.sendMessage(NamedTextColor.RED + "You are using MC server version " + TerminatorPlusPlus.getMcVersion() + " but this plugin requires " + TerminatorPlusPlus.REQUIRED_VERSION);
             return false;
         }
 
         CommandMethod method;
 
-        if (args.length == 0) {
+        if (args == null || args.length == 0) {
             method = methods.get("");
         } else if (methods.containsKey(aliasesToNames.getOrDefault(args[0], args[0]))) {
             method = methods.get(aliasesToNames.getOrDefault(args[0], args[0]));
@@ -90,7 +94,7 @@ public abstract class CommandInstance extends BukkitCommand {
         }
 
         if (method == null) {
-            sender.sendMessage(ChatColor.RED + "There is no root command present for the " + ChatColor.YELLOW + getName() + ChatColor.RED + " command.");
+            sender.sendMessage(NamedTextColor.RED + "There is no root command present for the " + NamedTextColor.YELLOW + getName() + NamedTextColor.RED + " command.");
             return true;
         }
 
@@ -202,7 +206,8 @@ public abstract class CommandInstance extends BukkitCommand {
         } catch (ArgParseException e) {
             Parameter parameter = e.getParameter();
             String name = getArgumentName(parameter);
-            sender.sendMessage("The parameter " + ChatColor.YELLOW + name + ChatColor.RESET + " must be of type " + ChatColor.YELLOW + parameter.getType().toString() + ChatColor.RESET + ".");
+            sender.sendMessage("The parameter " + NamedTextColor.YELLOW + name + ChatColor.RESET + " must be of type "
+                + NamedTextColor.YELLOW + parameter.getType().toString() + ChatColor.RESET + ".");
             return true;
         } catch (ArgCountException e) {
             List<String> usageArgs = new ArrayList<>();
@@ -215,7 +220,7 @@ public abstract class CommandInstance extends BukkitCommand {
                 }
             });
 
-            sender.sendMessage("Command Usage: " + org.bukkit.ChatColor.YELLOW + "/" + getName() + (method.getName().isEmpty() ? "" : " " + method.getName())
+            sender.sendMessage("Command Usage: " + NamedTextColor.YELLOW + "/" + getName() + (method.getName().isEmpty() ? "" : " " + method.getName())
                     + " " + StringUtils.join(usageArgs, " "));
             return true;
         }
@@ -223,7 +228,7 @@ public abstract class CommandInstance extends BukkitCommand {
         try {
             method.getMethod().invoke(method.getHandler(), parsedArguments.toArray());
         } catch (InvocationTargetException | IllegalAccessException e) {
-            sender.sendMessage(ChatColor.RED + "Failed to perform command.");
+            sender.sendMessage(NamedTextColor.RED + "Failed to perform command.");
             e.printStackTrace();
         }
 
@@ -233,7 +238,10 @@ public abstract class CommandInstance extends BukkitCommand {
     @Override
     @Nonnull
     @SuppressWarnings("unchecked")
-    public List<String> tabComplete(@Nonnull CommandSender sender, @Nonnull String label, @Nonnull String[] args) {
+    public List<String> tabComplete(CommandSender sender, String label, String[] args) {
+        if (sender == null || args == null || args.length == 0)
+            return new ArrayList<>();
+
         if (args.length == 1) {
             List<String> result = methods.keySet().stream().filter(c -> !c.isEmpty() && c.contains(args[0])).collect(Collectors.toList());
             if (result.isEmpty()) {

@@ -104,8 +104,36 @@ public class MathUtils {
         return generateConnectionValue(list, 0);
     }
 
+    public static int clamp(int x, int min, int maxExclusive) {
+        return x < min ? min : x >= maxExclusive ? maxExclusive - 1 : x;
+    }
+
+    public static double clamp(double x, double min, double maxInclusive) {
+        return x < min ? min : x > maxInclusive ? maxInclusive : x;
+    }
+
     public static double random(double low, double high) {
         return Math.random() * (high - low) + low;
+    }
+
+    public static double remap(double t, double minIn, double maxIn, double minOut, double maxOut) {
+        // don't remember if this equation works when min > max, so let's say that behavior is undefined
+        double out = (t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
+        return out < minOut ? minOut : out > maxOut ? maxOut : out;
+    }
+
+    public static double remapNoClamp(double t, double minIn, double maxIn, double minOut, double maxOut) {
+        return (t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
+    }
+
+    public static double remapI(int t, int minIn, int maxIn, double minOut, double maxOut) {
+        // don't remember if this equation works when min > max, so let's say that behavior is undefined
+        double out = (double)(t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
+        return out < minOut ? minOut : out > maxOut ? maxOut : out;
+    }
+
+    public static double remapINoClamp(int t, int minIn, int maxIn, double minOut, double maxOut) {
+        return (double)(t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
     }
 
     public static double sum(List<Double> list) {

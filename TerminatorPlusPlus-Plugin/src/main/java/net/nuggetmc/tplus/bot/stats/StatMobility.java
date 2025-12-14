@@ -3,6 +3,8 @@ package net.nuggetmc.tplus.bot.stats;
 public class StatMobility extends BotStat {
     @Override
     public int getMaxLevel() { return 9; }
+    @Override
+    public int getWeight() { return 900 - (int)(levelFactor() * 725); }
 
     // Movement stuff
     public double getBaseSpeedMultiplier() {
@@ -19,7 +21,7 @@ public class StatMobility extends BotStat {
         return (byte)Math.ceil(
             // Delay mostly based upon level
             // max delay is only about 1 second, they need to build kinda fast
-            (1.0 - levelFactor()) * 35 +
+            35.0 - levelFactor() * 29.0 +
             // Also add some randomization, just for fun!
             // at max, only changes it by a little over a second in either direction
             (Math.random() * 2.0 - 1.0) *
@@ -55,14 +57,21 @@ public class StatMobility extends BotStat {
         // Chance ranges from 20% to 100%
         return levelFactor() * 0.8 + 0.2;
     }
-    public double getBaseJumpChance() {
+    // When it's right up next to the target
+    public double getBaseJumpChanceNear() {
         // Chance ranges from 10% to 40%
         // note that these are low because they are run ~20 times a second
         return levelFactor() * 0.40 + 0.10;
     }
+    // this is, like, really far away (20 blocks or so :D)
+    public double getBaseJumpChanceFar() {
+        // Chance ranges from 35% to 75%
+        //           ^^^--->                           ^^^
+        return levelFactor() * 0.40 + 0.35;
+    }
     public double getBasePlaceBlockChance() {
-        // Chance ranges from 20% to 75%
+        // Chance ranges from 20% to 65%
         // note that these are (kinda) low because they are (often) run ~20 times a second
-        return levelFactor() * 0.55 + 0.2;
+        return levelFactor() * 0.45 + 0.2;
     }
 }

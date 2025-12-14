@@ -153,6 +153,9 @@ public class LegacyBlockCheck {
     }
     
     private boolean tryPreMLG(Terminator bot, Location botLoc, int blocksBelow) {
+        // I'm going to be real, I don't really know what this thing is doing
+        // because it has separate block-clutching checks elsewhere (like the clutch() function)
+
         BoundingBox box = bot.getBotBoundingBox();
         double[] xVals = new double[]{
                 box.getMinX(),
@@ -186,7 +189,7 @@ public class LegacyBlockCheck {
     	}
     	
     	// Second block below must have at least one unplaceable block (that is landable)
-    	boolean nether = bot.getDimension() == World.Environment.NETHER;
+    	boolean nether = bot.getDimension().equals(World.Environment.NETHER);
     	Iterator<Location> itr = below2Set.iterator();
     	while (itr.hasNext()) {
     		Block next = itr.next().getBlock();
@@ -222,6 +225,9 @@ public class LegacyBlockCheck {
                 bot.faceLocation(faceLoc);
             }, 1);
 
+            // Set the delay!!
+            bot.setWaterBucketDelay();
+
             Material buildingBlock = bot.getBuildingBlock();
             bot.punch();
             bot.setItem(new ItemStack(buildingBlock));
@@ -239,62 +245,69 @@ public class LegacyBlockCheck {
     }
 
     public void clutch(Terminator bot, Location targetLoc) {
+        // I believe this block clutches in the air if it's falling off of
+        // something and doesn't want to fall?
+        if (!bot.calcCanPlaceBlock())
+            return;
+            
         Location botLoc = bot.getLocation();
+
+        if (targetLoc.getBlockY() < botLoc.getBlockY())
+            return;
 
         Material type = botLoc.clone().add(0, -1, 0).getBlock().getType();
         Material type2 = botLoc.clone().add(0, -2, 0).getBlock().getType();
 
         if (!(LegacyMats.SPAWN.contains(type) && LegacyMats.SPAWN.contains(type2))) return;
 
-        // I think this is building upwards to reach the target
-        if (targetLoc.getBlockY() >= botLoc.getBlockY()) {
-            Location loc = botLoc.clone().add(0, -1, 0);
+        Location loc = botLoc.clone().add(0, -1, 0);
 
-            Set<Block> face = new HashSet<>(Arrays.asList(
-                    loc.clone().add(1, 0, 0).getBlock(),
-                    loc.clone().add(-1, 0, 0).getBlock(),
-                    loc.clone().add(0, 0, 1).getBlock(),
-                    loc.clone().add(0, 0, -1).getBlock()
-            ));
+        Set<Block> face = new HashSet<>(Arrays.asList(
+                loc.clone().add(1, 0, 0).getBlock(),
+                loc.clone().add(-1, 0, 0).getBlock(),
+                loc.clone().add(0, 0, 1).getBlock(),
+                loc.clone().add(0, 0, -1).getBlock()
+        ));
 
-            Location at = null;
-            for (Block side : face) {
-                if (!LegacyMats.SPAWN.contains(side.getType())) {
-                    at = side.getLocation();
-                }
+        Location at = null;
+        for (Block side : face) {
+            if (!LegacyMats.SPAWN.contains(side.getType())) {
+                at = side.getLocation();
             }
+        }
 
-            if (at != null) {
-                agent.slow.add(bot);
-                agent.noFace.add(bot);
+        if (at != null) {
+            agent.slow.add(bot);
+            agent.noFace.add(bot);
 
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    bot.stand();
-                    agent.slow.remove(bot);
-                }, 12);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                bot.stand();
+                agent.slow.remove(bot);
+            }, 12);
 
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    agent.noFace.remove(bot);
-                }, 15);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                agent.noFace.remove(bot);
+            }, 15);
 
-                Location faceLoc = at.clone().add(0, -1.5, 0);
+            Location faceLoc = at.clone().add(0, -1.5, 0);
 
+            bot.faceLocation(faceLoc);
+            bot.look(BlockFace.DOWN);
+
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 bot.faceLocation(faceLoc);
-                bot.look(BlockFace.DOWN);
+            }, 1);
 
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    bot.faceLocation(faceLoc);
-                }, 1);
+            bot.setBlockDelay();
 
-                Material buildingBlock = bot.getBuildingBlock();
-                bot.punch();
-                bot.sneak();
-                bot.setItem(new ItemStack(buildingBlock));
-                loc.getBlock().setType(buildingBlock);
-                Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
-                for (Player all : Bukkit.getOnlinePlayers())
-                    all.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
-            }
+            Material buildingBlock = bot.getBuildingBlock();
+            bot.punch();
+            bot.sneak();
+            bot.setItem(new ItemStack(buildingBlock));
+            loc.getBlock().setType(buildingBlock);
+            Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
+            for (Player all : Bukkit.getOnlinePlayers())
+                all.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
         }
     }
 }

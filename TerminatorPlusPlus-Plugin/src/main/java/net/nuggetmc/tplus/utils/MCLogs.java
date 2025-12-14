@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.Arrays;
 
@@ -33,7 +35,7 @@ public class MCLogs {
                     ====== TERMINATOR PLUS DEBUG INFO ======
                     """;
 
-    public static String postInfo() throws IOException {
+    public static String postInfo() throws IOException, URISyntaxException {
         String serverVersion = Bukkit.getVersion();
         String pluginVersion = TerminatorPlusPlus.getVersion();
         String serverSoftware = Bukkit.getName();
@@ -46,8 +48,8 @@ public class MCLogs {
         return pasteText(info);
     }
 
-    private static String pasteText(String text) throws IOException {
-        URL url = new URL("https://api.mclo.gs/1/log"); // application/x-www-form-urlencoded
+    private static String pasteText(String text) throws IOException, URISyntaxException {
+        URL url = new URI("https://api.mclo.gs/1/log").toURL(); // application/x-www-form-urlencoded
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("POST");
         connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
@@ -57,7 +59,9 @@ public class MCLogs {
             os.write(("content=" + text).getBytes());
         }
 
-        String response = new BufferedReader(new InputStreamReader(connection.getInputStream())).readLine();
+        var reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+        String response = reader.readLine();
+        reader.close();
         JsonObject json = JsonParser.parseString(response).getAsJsonObject();
         return json.get("url").getAsString();
     }

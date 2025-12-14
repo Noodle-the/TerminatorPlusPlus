@@ -12,31 +12,37 @@ public class StatToolsAndWeapons extends BotItemStat {
 
     @Override
     public int getMaxLevel() { return MAX_LEVEL; }
+    @Override
+    public int getWeight() {
+        if (getLevel() == 0)
+            return 4_000; // REALLY important that it gets a base weapon
+        return 1_200 - (int)(levelFactor() * 1_050);
+    }
 
-    private final static Material[] possibleSwords = new Material[] {
-        Material.AIR,           Material.WOODEN_SWORD,  Material.STONE_SWORD,
-        Material.IRON_SWORD,    Material.DIAMOND_SWORD, Material.NETHERITE_SWORD
+    private final static MaterialPool[] possibleSwords = new MaterialPool[] {
+        m(Material.AIR),           m(Material.WOODEN_SWORD),  m(Material.STONE_SWORD),
+        m(Material.IRON_SWORD),    m(Material.DIAMOND_SWORD), m(Material.NETHERITE_SWORD)
     };
     private final static BotItemEnchant[] possibleSwordEnchants = new BotItemEnchant[] {
         new BotItemEnchant(Enchantment.SHARPNESS, 2),
         new BotItemEnchant(Enchantment.KNOCKBACK, 2),
         new BotItemEnchant(Enchantment.FIRE_ASPECT, 1),
     };
-    private final static Material[] possiblePickaxes = new Material[] {
-        Material.AIR,           Material.WOODEN_PICKAXE,  Material.STONE_PICKAXE,
-        Material.IRON_PICKAXE,  Material.DIAMOND_PICKAXE, Material.NETHERITE_PICKAXE
+    private final static MaterialPool[] possiblePickaxes = new MaterialPool[] {
+        m(Material.AIR),           m(Material.WOODEN_PICKAXE),  m(Material.STONE_PICKAXE),
+        m(Material.IRON_PICKAXE),  m(Material.DIAMOND_PICKAXE), m(Material.NETHERITE_PICKAXE)
     };
-    private final static Material[] possibleAxes = new Material[] {
-        Material.AIR,       Material.WOODEN_AXE,  Material.STONE_AXE,
-        Material.IRON_AXE,  Material.DIAMOND_AXE, Material.NETHERITE_AXE
+    private final static MaterialPool[] possibleAxes = new MaterialPool[] {
+        m(Material.AIR),       m(Material.WOODEN_AXE),  m(Material.STONE_AXE),
+        m(Material.IRON_AXE),  m(Material.DIAMOND_AXE), m(Material.NETHERITE_AXE)
     };
-    private final static Material[] possibleShovels = new Material[] {
-        Material.AIR,          Material.WOODEN_SHOVEL,  Material.STONE_SHOVEL,
-        Material.IRON_SHOVEL,  Material.DIAMOND_SHOVEL, Material.NETHERITE_SHOVEL
+    private final static MaterialPool[] possibleShovels = new MaterialPool[] {
+        m(Material.AIR),          m(Material.WOODEN_SHOVEL),  m(Material.STONE_SHOVEL),
+        m(Material.IRON_SHOVEL),  m(Material.DIAMOND_SHOVEL), m(Material.NETHERITE_SHOVEL)
     };
-    private final static Material[] possibleHoes = new Material[] {
-        Material.AIR,       Material.WOODEN_HOE,  Material.STONE_HOE,
-        Material.IRON_HOE,  Material.DIAMOND_HOE, Material.NETHERITE_HOE
+    private final static MaterialPool[] possibleHoes = new MaterialPool[] {
+        m(Material.AIR),       m(Material.WOODEN_HOE),  m(Material.STONE_HOE),
+        m(Material.IRON_HOE),  m(Material.DIAMOND_HOE), m(Material.NETHERITE_HOE)
     };
     private final static BotItemEnchant[] possibleToolEnchants = new BotItemEnchant[] {
         new BotItemEnchant(Enchantment.EFFICIENCY, 3),

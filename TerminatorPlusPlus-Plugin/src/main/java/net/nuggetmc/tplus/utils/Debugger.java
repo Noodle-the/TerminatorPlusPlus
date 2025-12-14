@@ -5,7 +5,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.agent.Agent;
-import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
+import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.utils.DebugLogUtils;
 import net.nuggetmc.tplus.api.utils.MathUtils;
 import net.nuggetmc.tplus.api.utils.MojangAPI;
@@ -18,7 +18,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.permissions.ServerOperator;
 import org.bukkit.util.Vector;
 
 import java.beans.Statement;
@@ -143,17 +142,19 @@ public class Debugger {
 
             String name = "*";
 
+            NamePair namePair = NamePair.newWithTextures(name, skin);
+
             switch (n) {
                 case 1: {
                     for (int i = 0; i < 20; i++) {
-                        Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
+                        Bot.createBot(MathUtils.getRandomSetElement(locs), namePair);
                     }
                     break;
                 }
 
                 case 2: {
                     for (int i = 0; i < 30; i++) {
-                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
+                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), namePair);
                         bot.setDefaultItem(new ItemStack(Material.WOODEN_AXE));
                     }
                     break;
@@ -161,7 +162,7 @@ public class Debugger {
 
                 case 3: {
                     for (int i = 0; i < 30; i++) {
-                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
+                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), namePair);
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.STONE_AXE));
                     }
@@ -170,7 +171,7 @@ public class Debugger {
 
                 case 4: {
                     for (int i = 0; i < 40; i++) {
-                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
+                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), namePair);
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.IRON_AXE));
                     }
@@ -179,7 +180,7 @@ public class Debugger {
 
                 case 5: {
                     for (int i = 0; i < 50; i++) {
-                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
+                        Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), namePair);
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.DIAMOND_AXE));
                     }
@@ -205,10 +206,8 @@ public class Debugger {
     }
 
     public void lol(String name, String skinName) {
-        String[] skin = MojangAPI.getSkin(skinName);
-
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Bot.createBot(player.getLocation(), name, skin);
+            Bot.createBot(player.getLocation(), NamePair.newWithIGN(name, skinName));
         }
     }
 
@@ -230,7 +229,7 @@ public class Debugger {
                     e.printStackTrace();
                 }
 
-                Bukkit.getScheduler().runTask(plugin, () -> Bot.createBot(PlayerUtils.findBottom(loc.clone().add(Math.random() * 20 - 10, 0, Math.random() * 20 - 10)), NamedTextColor.GREEN + "-$26.95", skin));
+                Bukkit.getScheduler().runTask(plugin, () -> Bot.createBot(PlayerUtils.findBottom(loc.clone().add(Math.random() * 20 - 10, 0, Math.random() * 20 - 10)), NamePair.newWithTextures(NamedTextColor.GREEN + "-$26.95", skin)));
 
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1, 1);
             }
@@ -262,19 +261,6 @@ public class Debugger {
         TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItemOffhand(new ItemStack(Material.AIR)));
     }
 
-    public void offsets(boolean b) {
-        Agent agent = TerminatorPlusPlus.getInstance().getManager().getAgent();
-        if (!(agent instanceof LegacyAgent)) {
-            print("This method currently only supports " + NamedTextColor.AQUA + "LegacyAgent" + ChatColor.RESET + ".");
-            return;
-        }
-
-        LegacyAgent legacyAgent = (LegacyAgent) agent;
-        legacyAgent.offsets = b;
-
-        print("Bot target offsets are now " + (legacyAgent.offsets ? NamedTextColor.GREEN + "ENABLED" : NamedTextColor.RED + "DISABLED") + ChatColor.RESET + ".");
-    }
-
     public void confuse(int n) {
         if (!(sender instanceof Player)) return;
 
@@ -286,7 +272,7 @@ public class Debugger {
         for (int i = 0; i < n; i++) {
             Player target = Bukkit.getOnlinePlayers().stream().skip((int) (Bukkit.getOnlinePlayers().size() * Math.random())).findFirst().orElse(null);
             String name = target == null ? "Steve" : target.getName();
-            Bot bot = Bot.createBot(loc, name);
+            Bot bot = Bot.createBot(loc, NamePair.newWithIGN(name));
             bot.setVelocity(new Vector(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize().multiply(f));
             bot.faceLocation(bot.getLocation().add(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
         }
@@ -331,7 +317,7 @@ public class Debugger {
 
                 Bukkit.getScheduler().runTask(TerminatorPlusPlus.getInstance(), () -> {
                     skinCache.forEach((name, skin) -> {
-                        Bot bot = Bot.createBot(loc, name, skin);
+                        Bot bot = Bot.createBot(loc, NamePair.newWithTextures(name, skin));
                         bot.setVelocity(new Vector(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize().multiply(f));
                         bot.faceLocation(bot.getLocation().add(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
                     });

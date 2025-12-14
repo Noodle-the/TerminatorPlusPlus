@@ -34,4 +34,8 @@ public class LegacyUtils {
     public static Sound breakBlockSound(Block block) {
         return block.getBlockData().getSoundGroup().getBreakSound();
     }
+
+    public static Sound hitBlockSound(Block block) {
+        return block.getBlockData().getSoundGroup().getHitSound();
+    }
 }

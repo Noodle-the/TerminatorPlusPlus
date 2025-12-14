@@ -1,25 +1,23 @@
 package net.nuggetmc.tplus.command.commands;
 
-import net.kyori.adventure.util.TriState;
-import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.LivingEntity;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.TerminatorPlusPlus.BotTalkingMode;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
+import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils;
+import net.nuggetmc.tplus.api.utils.WorldUtils.SearchBlockMode;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
 import net.nuggetmc.tplus.command.CommandHandler;
 import net.nuggetmc.tplus.command.CommandInstance;
 import net.nuggetmc.tplus.command.annotation.*;
 import net.nuggetmc.tplus.utils.Debugger;
-import net.nuggetmc.tplus.bot.Bot;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +28,7 @@ import org.bukkit.util.Vector;
 import java.text.DecimalFormat;
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class BotCommand extends CommandInstance {
@@ -62,9 +61,9 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "create",
-            desc = "Create a bot.",
-            autofill = "createAutofill"
+        name = "create",
+        desc = "Create a bot.",
+        autofill = "createAutofill"
     )
     public void create(CommandSender sender, @Arg("name") String name, @Arg("skillPoints") int skillPoints, @OptArg("botPersonality") String givenPersonality, @TextArg @OptArg("loc") String loc) {
         // for invalid skill points
@@ -76,7 +75,7 @@ public class BotCommand extends CommandInstance {
         // fuckin' no given max skill level
         
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
-        Personality personality = Terminator.getNamedPersonalityOrRandom(givenPersonality);
+        Personality personality = Terminator.getNamedPersonalityOrRandom(givenPersonality, skillPoints);
         if (loc != null && !loc.isEmpty()) {
             Player player = Bukkit.getPlayer(loc);
             if (player != null) {
@@ -91,11 +90,11 @@ public class BotCommand extends CommandInstance {
                         World world = Bukkit.getWorld(split.length >= 4 ? split[3] : location.getWorld().getName());
                         location = new Location(world, x, y, z);
                     } catch (NumberFormatException e) {
-                        sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                        sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                         return;
                     }
                 } else {
-                    sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                    sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                     return;
                 }
             }
@@ -104,7 +103,20 @@ public class BotCommand extends CommandInstance {
                 sender.sendMessage("Spawning bot at 0, 0, 0 in world " + location.getWorld().getName() + " because no location was specified.");
             }
         }
-        manager.createBots(sender, name, name, 1, location, skillPoints, personality);
+
+        // Do some of this asynchronously because getting the skin can take FOREVER
+        final Location finalLocation = location;
+        var scheduler = Bukkit.getScheduler();
+        scheduler.runTaskAsynchronously(plugin, () -> {
+            NamePair names = NamePair.newWithIGN(name);
+            names.getOrGenerateTextures();
+
+            // We can't actually generate it not on the main thread because of bukkit
+            // & general minecraft stuff sooo
+            scheduler.runTask(plugin, () -> {
+                manager.createBots(sender, names, 1, finalLocation, skillPoints, personality);
+            });
+        });
     }
 
     @Autofill
@@ -127,9 +139,9 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "createNearby",
-            desc = "Spawns a random player bot somewhere near the executing player.",
-            autofill = "createNearbyAutofill"
+        name = "createNearby",
+        desc = "Spawns a random player bot somewhere near the executing player.",
+        autofill = "createNearbyAutofill"
     )
     public void createNearby(CommandSender sender, @Arg("skillPoints") int skillPoints, @TextArg @OptArg("botPersonality") String givenPersonality) {
         // Error handling for no given player
@@ -147,24 +159,33 @@ public class BotCommand extends CommandInstance {
         // unfortunately no given max for skill points. might implement something to figure it out though...
 
         // Randomize location to somewhere kinda nearby
-        Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), 80.0, 170.0);
+        Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), 80.0, 110.0, SearchBlockMode.MoveMode());
         // sometimes it fails so just fail if it fails!
         if (location == null) {
             sender.sendMessage("Could not generate a spawn location for bot.");
             return;
         }
         
-        // Randomize name & personality and spawn it
+        // Randomize name & personality and spawn it asynchronously
         var namePair = TerminatorPlusPlus.getInstance().getNamingHelper().GenerateNewNamePair();
-        var personality = Terminator.getNamedPersonalityOrRandom(givenPersonality);
-        manager.createBots(sender, namePair.displayName, namePair.skinName, 1, location, skillPoints, personality);
-        TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby..."
-            + (TerminatorPlusPlus.isDebugVerbosity(1) ? " (and they're located at "
-                + String.format("%.1f", location.getX()) + ", "
-                + String.format("%.1f", location.getY()) + ", "
-                + String.format("%.1f", location.getZ()) + "). Skill Points: "
-                + skillPoints + ", Personality: " + personality
-            : ""));
+        var personality = Terminator.getNamedPersonalityOrRandom(givenPersonality, skillPoints);
+        var scheduler = Bukkit.getScheduler();
+        scheduler.runTaskAsynchronously(plugin, () -> {
+            namePair.getOrGenerateTextures();
+
+            // We can't actually generate it not on the main thread because of bukkit
+            // & general minecraft stuff sooo
+            scheduler.runTask(plugin, () -> {
+                manager.createBots(sender, namePair, 1, location, skillPoints, personality);
+                TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby..."
+                    + (TerminatorPlusPlus.isDebugVerbosity(1) ? " (and they're located at "
+                        + String.format("%.1f", location.getX()) + ", "
+                        + String.format("%.1f", location.getY()) + ", "
+                        + String.format("%.1f", location.getZ()) + "). Skill Points: "
+                        + skillPoints + ", Personality: " + personality
+                    : ""));
+            });
+        });
     }
 
     @Autofill
@@ -187,8 +208,8 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "multi",
-            desc = "Create multiple bots at once."
+        name = "multi",
+        desc = "Create multiple bots at once."
     )
     public void multi(CommandSender sender, @Arg("amount") int amount, @Arg("name") String name, @OptArg("skin") String skin, @TextArg @OptArg("loc") String loc) {
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
@@ -206,11 +227,11 @@ public class BotCommand extends CommandInstance {
                         World world = Bukkit.getWorld(split.length >= 4 ? split[3] : location.getWorld().getName());
                         location = new Location(world, x, y, z);
                     } catch (NumberFormatException e) {
-                        sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                        sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                         return;
                     }
                 } else {
-                    sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                    sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                     return;
                 }
             }
@@ -219,12 +240,23 @@ public class BotCommand extends CommandInstance {
                 sender.sendMessage("Spawning bot at 0, 0, 0 in world " + location.getWorld().getName() + " because no location was specified.");
             }
         }
-        manager.createBots(sender, name, skin, amount, location);
+        // Do it async-style
+        final Location finalLocation = location;
+        scheduler.runTaskAsynchronously(plugin, () -> {
+            NamePair names = NamePair.newWithIGN(name, skin);
+            names.getOrGenerateTextures();
+
+            // We can't actually generate it not on the main thread because of bukkit
+            // & general minecraft stuff sooo
+            scheduler.runTask(plugin, () -> {
+                manager.createBots(sender, names, amount, finalLocation);
+            });
+        });
     }
 
     @Command(
-            name = "give",
-            desc = "Gives a specified item to all bots."
+        name = "give",
+        desc = "Gives a specified item to all bots."
     )
     public void give(CommandSender sender, @Arg("item-name") String itemName) {
         Material type = Material.matchMaterial(itemName);
@@ -293,9 +325,9 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "armor",
-            desc = "Gives all bots an armor set.",
-            autofill = "armorAutofill"
+        name = "armor",
+        desc = "Gives all bots an armor set.",
+        autofill = "armorAutofill"
     )
     public void armor(CommandSender sender, @Arg("armor-tier") String armorTier) {
         String tier = armorTier.toLowerCase();
@@ -330,9 +362,9 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "info",
-            desc = "Information about loaded bots.",
-            autofill = "infoAutofill"
+        name = "info",
+        desc = "Information about loaded bots.",
+        autofill = "infoAutofill"
     )
     public void info(CommandSender sender, @Arg("bot-name") String name) {
         if (name == null) {
@@ -387,11 +419,11 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "count",
-            desc = "Counts the amount of bots on screen by name.",
-            aliases = {
-                    "list"
-            }
+        name = "count",
+        desc = "Counts the amount of bots on screen by name.",
+        aliases = {
+                "list"
+        }
     )
     public void count(CommandSender sender) {
         List<String> names = manager.fetchNames();
@@ -407,8 +439,8 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "reset",
-            desc = "Remove all loaded bots."
+        name = "reset",
+        desc = "Remove all loaded bots."
     )
     public void reset(CommandSender sender) {
         sender.sendMessage("Removing every bot...");
@@ -594,6 +626,14 @@ public class BotCommand extends CommandInstance {
             }
             TerminatorPlusPlus.setBotTalking(mode);
             sender.sendMessage("Bot talking mode set to: " + mode + ".");
+        } else if (arg1.equalsIgnoreCase("coloredChat")) {
+            if (arg2 == null) {
+                sender.sendMessage("Are chat messaged colored: " + (TerminatorPlusPlus.isChatColored() ? "yes" : "no") + '.');
+                return;
+            }
+            boolean value = Boolean.parseBoolean(arg2.trim().toLowerCase());
+            TerminatorPlusPlus.setChatColored(value);
+            sender.sendMessage("Bot talking mode set to: " + value + ".");
         } else {
             noActualOptions = true;
         }
@@ -603,11 +643,13 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage(ChatColor.GOLD + "Bot Settings" + extra);
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "talkingBots" + ChatUtils.BULLET_FORMATTED + "Whether/in what way bots send messages (disabled, in chat, or above their heads).");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "coloredChat" + ChatUtils.BULLET_FORMATTED + "Whether bot & player message contents in chat are colorful.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "setgoal" + ChatUtils.BULLET_FORMATTED + "Set the global bot target selection method.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "mobtarget" + ChatUtils.BULLET_FORMATTED + "Allow all bots to be targeted by hostile mobs.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "playertarget" + ChatUtils.BULLET_FORMATTED + "Sets a player name for spawned bots to focus on if the goal is PLAYER.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addplayerlist" + ChatUtils.BULLET_FORMATTED + "Adds newly spawned bots to the player list. This allows the bots to be affected by player selectors like @a and @p.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "region" + ChatUtils.BULLET_FORMATTED + "Sets a region for the bots to prioritize entities inside.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "pullSkin" + ChatUtils.BULLET_FORMATTED + "Pulls a skin from Mojang's database.");
             sender.sendMessage(ChatUtils.LINE);
         }
     }
@@ -629,6 +671,7 @@ public class BotCommand extends CommandInstance {
         if (args.length == 2) {
             output.add("debugverbosity");
             output.add("talkingBots");
+            output.add("coloredChat");
             output.add("setgoal");
             output.add("mobtarget");
             output.add("playertarget");
@@ -645,6 +688,10 @@ public class BotCommand extends CommandInstance {
                 for (var possibleMode : BotTalkingMode.values()) {
                     output.add(possibleMode.name());
                 }
+            }
+            else if (args[1].equalsIgnoreCase("coloredChat")) {
+                output.add("true");
+                output.add("false");
             }
             else if (args[1].equalsIgnoreCase("setgoal")) {
                 Arrays.stream(EnumTargetGoal.values()).forEach(goal -> output.add(goal.name().replace("_", "").toLowerCase()));
@@ -665,6 +712,33 @@ public class BotCommand extends CommandInstance {
         }
 
         return output;
+    }
+
+    @Command(
+            name = "pullSkin",
+            desc = "Pulls a skin from a specified item to all bots."
+    )
+    public void pullSkin(CommandSender sender, @Arg("username") String username) {
+        if (username == null || username.length() < 1) {
+            sender.sendMessage("Cannot get skin of null/empty username");
+            return;
+        }
+        // Pull the skin
+        NamePair pair = NamePair.newWithIGN(username);
+        String[] texture = pair.getOrGenerateTextures();
+        // Generate the output
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        for (int i = 0; i < texture.length; i++) {
+            sb.append('"').append(texture[i]).append('"');
+            if (i != texture.length - 1)
+                sb.append(", ");
+        }
+        sb.append(']');
+
+        // Send & format the output
+        sender.sendMessage("Skin \"" + username + "\" received from Mojang's database: " + sb.toString());
+        TerminatorPlusPlus.log(Level.INFO, "Skin \"" + username + "\" received from Mojang's database:\n" + sb.toString());
     }
 
     @Command(

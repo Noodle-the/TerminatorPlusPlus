@@ -12,27 +12,33 @@ import net.nuggetmc.tplus.api.Terminator;
 // verbose but whatever
 public class StatArmor extends BotItemStat {
     // this includes all armor levels (but not the lack of it)
-    private static final int TOOL_TIERS = 4;
+    private static final int TOOL_TIERS = 6;
     private static final int MAX_LEVEL = TOOL_TIERS * 2;
 
     @Override
     public int getMaxLevel() { return MAX_LEVEL; }
+    @Override
+    public int getWeight() { return 1_000 - (int)(levelFactor() * 900); }
 
-    private final static Material[] possibleHelmets = new Material[] {
-        Material.AIR,           Material.LEATHER_HELMET,
-        Material.GOLDEN_HELMET, Material.IRON_HELMET,    Material.DIAMOND_HELMET
+    private final static MaterialPool[] possibleHelmets = new MaterialPool[] {
+        m(Material.AIR),        m(Material.LEATHER_HELMET), m(Material.GOLDEN_HELMET),
+        m(Material.GOLDEN_HELMET, Material.IRON_HELMET),    m(Material.IRON_HELMET),
+        m(Material.IRON_HELMET,   Material.DIAMOND_HELMET), m(Material.DIAMOND_HELMET)
     };
-    private final static Material[] possibleChestplates = new Material[] {
-        Material.AIR,               Material.LEATHER_CHESTPLATE,
-        Material.GOLDEN_CHESTPLATE, Material.IRON_CHESTPLATE,    Material.DIAMOND_CHESTPLATE
+    private final static MaterialPool[] possibleChestplates = new MaterialPool[] {
+        m(Material.AIR),            m(Material.LEATHER_CHESTPLATE), m(Material.GOLDEN_CHESTPLATE),
+        m(Material.GOLDEN_CHESTPLATE, Material.IRON_CHESTPLATE),    m(Material.IRON_CHESTPLATE),
+        m(Material.IRON_CHESTPLATE,   Material.DIAMOND_CHESTPLATE), m(Material.DIAMOND_CHESTPLATE)
     };
-    private final static Material[] possibleLeggings = new Material[] {
-        Material.AIR,             Material.LEATHER_LEGGINGS,
-        Material.GOLDEN_LEGGINGS, Material.IRON_LEGGINGS,    Material.DIAMOND_LEGGINGS
+    private final static MaterialPool[] possibleLeggings = new MaterialPool[] {
+        m(Material.AIR),          m(Material.LEATHER_LEGGINGS), m(Material.GOLDEN_LEGGINGS),
+        m(Material.GOLDEN_LEGGINGS, Material.IRON_LEGGINGS),    m(Material.IRON_LEGGINGS),
+        m(Material.IRON_LEGGINGS,   Material.DIAMOND_LEGGINGS), m(Material.DIAMOND_LEGGINGS)
     };
-    private final static Material[] possibleBoots = new Material[] {
-        Material.AIR,          Material.LEATHER_BOOTS,
-        Material.GOLDEN_BOOTS, Material.IRON_BOOTS,    Material.DIAMOND_BOOTS
+    private final static MaterialPool[] possibleBoots = new MaterialPool[] {
+        m(Material.AIR),       m(Material.LEATHER_BOOTS), m(Material.GOLDEN_BOOTS),
+        m(Material.GOLDEN_BOOTS, Material.IRON_BOOTS),    m(Material.IRON_BOOTS),
+        m(Material.IRON_BOOTS,   Material.DIAMOND_BOOTS), m(Material.DIAMOND_BOOTS)
     };
     private final static BotItemEnchant[] possibleArmorEnchants = new BotItemEnchant[] {
         new BotItemEnchant(Enchantment.PROTECTION, 2),

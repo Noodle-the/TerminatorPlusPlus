@@ -1,6 +1,6 @@
 package net.nuggetmc.tplus.api;
 
-public class TerminatorPlusAPI {
+public class TerminatorPlusPlusAPI {
     private static InternalBridge internalBridge;
     private static BotManager botManager;
 
@@ -9,7 +9,7 @@ public class TerminatorPlusAPI {
     }
 
     public static void setInternalBridge(InternalBridge internalBridge) {
-        TerminatorPlusAPI.internalBridge = internalBridge;
+        TerminatorPlusPlusAPI.internalBridge = internalBridge;
     }
 
     public static BotManager getBotManager() {
@@ -17,6 +17,6 @@ public class TerminatorPlusAPI {
     }
 
     public static void setBotManager(BotManager botManager) {
-        TerminatorPlusAPI.botManager = botManager;
+        TerminatorPlusPlusAPI.botManager = botManager;
     }
 }

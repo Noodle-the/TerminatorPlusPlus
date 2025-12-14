@@ -2,6 +2,8 @@ package net.nuggetmc.tplus.api;
 
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.Agent;
+import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
+
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -21,21 +23,21 @@ public interface BotManager {
 
     List<String> fetchNames();
 
-    Terminator createBot(Location loc, String name, String skin, String signature);
+    // Terminator createBot(Location loc, String name, String skin, String signature);
 
-    Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Personality personality);
+    // Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Personality personality);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, Location location);
+    void createBots(CommandSender sender, NamePair names, int n, Location location);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, Location location, int skillPoints);
+    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, Location location, int skillPoints, Personality personality);
+    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints, Personality personality);
 
-    Set<Terminator> createBots(Location loc, String name, String[] skin, int n);
+    Set<Terminator> createBots(Location loc, NamePair names, int n);
 
-    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints);
+    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints);
 
-    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints, Personality personality);
+    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Personality personality);
 
     void remove(Terminator bot);
 

@@ -2,20 +2,26 @@ package net.nuggetmc.tplus.api.talking;
 
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import java.util.Random;
+import java.util.Stack;
 
 import org.bukkit.Sound;
 
 public class BotChatPrompt {
     public enum BotChatMessageTopic {
         Clutch,
-        Nearby,
+        NearbyPlayer,
+        NearbyNonPlayer,
         Boredom,
         Scared,
         InDanger,
-        GotAKill,
+        GotAKillNonPlayer,
+        GotAKillPlayer,
         GotTheFinalKill,
         Mourn,
-        GotAHit,
+        GotAHitNonPlayer,
+        GotAHitPlayer,
+        GotHitGeneric,
+        GotHitByPlayer,
     }
     public enum BotChatPersonality {
         Normal,
@@ -26,20 +32,31 @@ public class BotChatPrompt {
     private static final BotChatPersonality[] allPersonalities = BotChatPersonality.values();
     public static BotChatPersonality convertToChatPersonality(Personality personality) {
         Random rand = new Random();
+        double firstRand = rand.nextDouble();
         switch (personality) {
             case Normal:
-                return rand.nextDouble() < 0.7 ? BotChatPersonality.Normal : allPersonalities[rand.nextInt(allPersonalities.length)];
+                if (firstRand < 0.5)
+                    return BotChatPersonality.Normal;
+                break;
             case Mellow:
-                return rand.nextDouble() < 0.94 ? BotChatPersonality.Wimp : BotChatPersonality.Freak;
-            case Aggressive:
-                return BotChatPersonality.Manic;
-            case Pyromaniac:
-                return rand.nextDouble() < 0.94 ? BotChatPersonality.Manic : BotChatPersonality.Freak;
             case Fearful:
-                return rand.nextDouble() < 0.75 ? BotChatPersonality.Wimp : BotChatPersonality.Freak;
+                if (firstRand < 0.75)
+                    return BotChatPersonality.Wimp;
+                if (firstRand < 0.8)
+                    return BotChatPersonality.Freak;
+                break;
+            case Aggressive:
+            case Pyromaniac:
+                if (firstRand < 0.75)
+                    return BotChatPersonality.Manic;
+                if (firstRand < 0.8)
+                    return BotChatPersonality.Freak;
+                break;
             default:
                 return null; // we don't want undefined ones!
         }
+        // Any fallthroughs are just randomized, for a little more variety
+        return allPersonalities[rand.nextInt(0, allPersonalities.length)];
     }
     public static class ChatSoundData {
         public final Sound sound;
@@ -110,11 +127,15 @@ public class BotChatPrompt {
         }
     }
 
-    public static class BotTalkReturnVal {
-        public String plainMessage;
-        public String chatMessage;
+    private static class MessageStackFrame {
+        public final String message;
+        public int index;
+        public MessageStackFrame(String message) {
+            this.message = message;
+            this.index = 0;
+        }
     }
-    public BotTalkReturnVal generateFullChatMessage(String botName, BotChatPersonality chatPersonality, boolean addUsername) {
+    public String generateChatMessage(BotChatPersonality chatPersonality) {
         StringBuilder sb = new StringBuilder();
 
         // then actually get to the message part
@@ -141,52 +162,61 @@ public class BotChatPrompt {
         
         // iterate through it (each part after being split into tokens) and add each part to the SB
         // possible generating phrases to fill in the holes
-        char c;
-        int j;
+        Stack<MessageStackFrame> messageStack = new Stack<MessageStackFrame>();
+        messageStack.add(new MessageStackFrame(baseSentence));
+        MessageStackFrame curr;
         Random rand = new Random();
         double r;
         boolean escaped = false;
-        for (int i = 0; i < baseSentence.length(); ++i)
+        char c;
+        int j, i;
+        while (!messageStack.isEmpty())
         {
-            c = baseSentence.charAt(i);
+            curr = messageStack.peek();
+            i = curr.index;
+
+            // pop stack frame if it's out of bounds
+            // (done at the beginning because the control flow of this function is weird)
+            if (i >= curr.message.length()) {
+                messageStack.pop();
+                continue;
+            }
+
+            c = curr.message.charAt(i);
             // Escape the next character if the tell is given
             if (c == '/') {
                 escaped = true;
                 continue;
             }
-            // Replace phrase if this is the start of one
+            // Replace phrase if this is the start of one (add it to the stack)
             if (!escaped && c == '<') {
                 // See if there is an end to the phrase
-                j = baseSentence.indexOf('>', i);
+                j = curr.message.indexOf('>', i);
                 if (i + 1 < j) {
-                    sb.append(BotChatDict.getPhrase(baseSentence.substring(i + 1, j), chatPersonality));
+                    messageStack.push(
+                        new MessageStackFrame(
+                            BotChatDict.getPhrase(curr.message.substring(i + 1, j), chatPersonality, this.data)));
                     i = j;
-                    continue;
                 }
             }
-            // Chance to change its case
-            r = rand.nextDouble();
-            if (r < upperChance)
-                c = Character.toUpperCase(c);
-            else if (r < lowerChance)
-                c = Character.toLowerCase(c);
-            // Otherwise just add the character and move on
-            sb.append(c);
+            // Otherwise, just add it normally
+            else {
+                // Chance to change its case
+                r = rand.nextDouble();
+                if (r < upperChance)
+                    c = Character.toUpperCase(c);
+                else if (r < lowerChance)
+                    c = Character.toLowerCase(c);
+                // Otherwise just add the character and move on
+                sb.append(c);
+            }
+
+            // Update index
+            curr.index = i + 1;
             escaped = false;
         }
 
-        // Build the normal string
-        var res = new BotTalkReturnVal();
-        res.plainMessage = sb.toString();
-
-        // Maybe add the bot's name to a version of it
-        if (addUsername) {
-            sb.insert(0, "> ");
-            sb.insert(0, botName);
-            sb.insert(0, '<');
-            res.chatMessage = sb.toString();
-        }
-        
-        return res;
+        // Build the string
+        return sb.toString();
     }
 }

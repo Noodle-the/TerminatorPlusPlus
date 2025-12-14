@@ -59,8 +59,18 @@ public class FleeGoal implements Goal {
     }
 
     @Override
+    public UUID getOverridingUUID() {
+        return attacker;
+    }
+
+    @Override
     public boolean isGoingTowards() {
         return false; // just run away!! This implementation may be misguided, but whatever
+    }
+
+    @Override
+    public double getOffsetRadius() {
+        return 0.0;
     }
 
     @Override

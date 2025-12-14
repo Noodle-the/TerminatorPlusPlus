@@ -4,6 +4,9 @@ package net.nuggetmc.tplus.bot.stats;
 
 public abstract class BotStat {
     public abstract int getMaxLevel();
+    // Weight when randomizing stats, updated every time level is changed.
+    // (Default at level 0 is ~1,000)
+    public abstract int getWeight();
 
     protected int level;
     

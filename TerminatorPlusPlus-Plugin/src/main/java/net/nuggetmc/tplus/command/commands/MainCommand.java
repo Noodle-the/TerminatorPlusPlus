@@ -1,20 +1,17 @@
 package net.nuggetmc.tplus.command.commands;
 
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.chat.HoverEvent;
-import net.md_5.bungee.api.chat.hover.content.Text;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.command.CommandHandler;
 import net.nuggetmc.tplus.command.CommandInstance;
 import net.nuggetmc.tplus.command.annotation.Command;
 import net.nuggetmc.tplus.utils.MCLogs;
-import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
-
-import java.io.IOException;
 
 public class MainCommand extends CommandInstance {
 
@@ -38,16 +35,16 @@ public class MainCommand extends CommandInstance {
             desc = "Upload debug info to mclo.gs"
     )
     public void debugInfo(CommandSender sender) {
-        sender.sendMessage(ChatColor.GREEN + "Uploading debug info to mclogs...");
+        sender.sendMessage(NamedTextColor.GREEN + "Uploading debug info to mclogs...");
         String url = null;
         try {
             url = MCLogs.postInfo();
-        } catch (IOException e) {
+        } catch (Exception e) {
             String error = e.getMessage();
-            sender.sendMessage(ChatColor.RED + "Failed to upload debug info to mclogs: " + error);
+            sender.sendMessage(NamedTextColor.RED + "Failed to upload debug info to mclogs: " + error);
             return;
         }
-        sender.sendMessage(ChatColor.GREEN + "Debug info uploaded to " + url);
+        sender.sendMessage(NamedTextColor.GREEN + "Debug info uploaded to " + url);
     }
 
 
@@ -56,19 +53,10 @@ public class MainCommand extends CommandInstance {
         String pluginName = TerminatorPlusPlus.getInstance().getName();
 
         message.append(ChatUtils.LINE + "\n");
-        message.append(ChatColor.GOLD + pluginName + ChatColor.GRAY + " [v" + TerminatorPlusPlus.getVersion() + "]\n");
+        message.append(NamedTextColor.GOLD + pluginName + NamedTextColor.GRAY + " [v" + TerminatorPlusPlus.getVersion() + "]\n");
         message.append("\nPlugin Information:\n");
-        message.append(ChatUtils.BULLET_FORMATTED + "Author" + ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "HorseNuggets\n");
-        message.append(ChatUtils.BULLET_FORMATTED + "Links" + ChatUtils.BULLET_FORMATTED);
-        message.append(ChatColor.RED + "YouTube");
-        message.event(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://youtube.com/horsenuggets"));
-        message.event(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Click to visit HorseNuggets' " + ChatColor.RED + "YouTube" + ChatColor.RESET + "!")));
-        message.append(", ");
-        message.event((ClickEvent) null);
-        message.event((HoverEvent) null);
-        message.append(ChatColor.BLUE + "Discord");
-        message.event(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://discord.gg/vZVSf2D6mz"));
-        message.event(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Click to visit HorseNuggets' " + ChatColor.BLUE + "Discord" + ChatColor.RESET + "!")));
+        message.append(ChatUtils.BULLET_FORMATTED + "Author" + ChatUtils.BULLET_FORMATTED + NamedTextColor.LIGHT_PURPLE
+            + "Noodle" + ChatUtils.BULLET_FORMATTED + NamedTextColor.YELLOW + "HorseNuggets\n");
         message.append("\n");
         message.event((ClickEvent) null);
         message.event((HoverEvent) null);
@@ -76,7 +64,7 @@ public class MainCommand extends CommandInstance {
 
         commandHandler.getCommands().forEach((name, command) -> {
             if (!name.equalsIgnoreCase(pluginName)) {
-                message.append(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "/" + name + ChatUtils.BULLET_FORMATTED + command.getDescription() + "\n");
+                message.append(ChatUtils.BULLET_FORMATTED + NamedTextColor.YELLOW + "/" + name + ChatUtils.BULLET_FORMATTED + command.getDescription() + "\n");
             }
         });
 

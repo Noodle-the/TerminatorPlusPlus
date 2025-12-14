@@ -78,8 +78,61 @@ public class WorldUtils {
         return null;
     }
 
+    private static enum LiquidMode {
+        Prevent,
+        TreatAsAir,
+        TreatAsSolid,
+    }
+    public static class SearchBlockMode {
+        public final boolean isStandable;
+        public final LiquidMode waterMode;
+        public final LiquidMode lavaMode;
+        private SearchBlockMode(boolean isStandable, LiquidMode waterMode, LiquidMode lavaMode) {
+            this.isStandable = isStandable;
+            this.waterMode = waterMode;
+            this.lavaMode = lavaMode;
+        }
+
+        public static SearchBlockMode MoveMode() {
+            return new SearchBlockMode(true, LiquidMode.TreatAsSolid, LiquidMode.Prevent);
+        }
+        public static SearchBlockMode PlaceMode() {
+            return new SearchBlockMode(false, LiquidMode.Prevent, LiquidMode.Prevent);
+        }
+    }
+    private static boolean isM1Valid(Material m0, Material m1, SearchBlockMode searchMode) {
+        boolean m0Solid;
+        if (m0.equals(Material.WATER)) {
+            if (searchMode.waterMode.equals(LiquidMode.Prevent))
+                return false;
+            m0Solid = searchMode.waterMode.equals(LiquidMode.TreatAsSolid);
+        } else if (m0.equals(Material.LAVA)) {
+            if (searchMode.lavaMode.equals(LiquidMode.Prevent))
+                return false;
+            m0Solid = searchMode.lavaMode.equals(LiquidMode.TreatAsSolid);
+        }
+        else
+            m0Solid = !(searchMode.isStandable ? LegacyMats.CAN_STAND_IN : LegacyMats.CAN_BLOCK_UP).contains(m0);
+
+        boolean m1Solid;
+        if (m1.equals(Material.WATER)) {
+            if (searchMode.waterMode.equals(LiquidMode.Prevent))
+                return false;
+            m1Solid = searchMode.waterMode.equals(LiquidMode.TreatAsSolid);
+        } else if (m1.equals(Material.LAVA)) {
+            if (searchMode.lavaMode.equals(LiquidMode.Prevent))
+                return false;
+            m1Solid = searchMode.lavaMode.equals(LiquidMode.TreatAsSolid);
+        }
+        else
+            m1Solid = !(searchMode.isStandable ? LegacyMats.CAN_STAND_IN : LegacyMats.CAN_BLOCK_UP).contains(m1);
+            
+        
+        return m0Solid && !m1Solid;
+    }
+
     private static final int MAX_RANDOM_TRIES = 6;
-    public static Location getRandomBlockAboveGround(Location center, double minRadius, double maxRadius) {
+    public static Location getRandomBlockAboveGround(Location center, double minRadius, double maxRadius, SearchBlockMode searchMode) {
         Random rand = new Random();
         double theta, radius;
         Location loc = null, temp;
@@ -92,7 +145,7 @@ public class WorldUtils {
             //    + String.format("%.1f", loc.getX()) + ", "
             //    + String.format("%.1f", loc.getY()) + ", "
             //    + String.format("%.1f", loc.getZ()) + ")");
-            temp = getBlockAboveGroundSameXZ(loc);
+            temp = getBlockAboveGroundSameXZ(loc, searchMode);
             if (temp != null) {
                 loc = temp;
                 break;
@@ -107,27 +160,21 @@ public class WorldUtils {
     }
 
     private static final int HEIGHT_SEARCH = 15;
-    public static Location getBlockAboveGroundSameXZ(Location loc) {
+    public static Location getBlockAboveGroundSameXZ(Location loc, SearchBlockMode searchMode) {
         // return loc;
         World w = loc.getWorld();
         int x = loc.getBlockX(), y = loc.getBlockY(), z = loc.getBlockZ();
 
         // Try above
         for (int dy = 0; dy <= HEIGHT_SEARCH; ++dy) {
-            if (LegacyMats.AIR.contains(w.getBlockAt(x, y + dy, z).getType())
-                && !LegacyMats.AIR.contains(w.getBlockAt(x, y + dy - 1, z).getType()))
-            {
+            if (isM1Valid(w.getBlockAt(x, y + dy - 1, z).getType(), w.getBlockAt(x, y + dy, z).getType(), searchMode))
                 return new Location(w, x + 0.5, y + dy, z + 0.5);
-            }
         }
 
         // Try below
         for (int dy = -1; dy >= -HEIGHT_SEARCH; --dy) {
-            if (LegacyMats.AIR.contains(w.getBlockAt(x, y + dy, z).getType())
-                && !LegacyMats.AIR.contains(w.getBlockAt(x, y + dy - 1, z).getType()))
-            {
+            if (isM1Valid(w.getBlockAt(x, y + dy - 1, z).getType(), w.getBlockAt(x, y + dy, z).getType(), searchMode))
                 return new Location(w, x + 0.5, y + dy, z + 0.5);
-            }
         }
 
         return null;

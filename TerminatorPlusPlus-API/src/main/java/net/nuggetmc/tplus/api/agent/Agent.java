@@ -16,6 +16,7 @@ import org.bukkit.scheduler.BukkitScheduler;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 public abstract class Agent {
 
@@ -80,10 +81,10 @@ public abstract class Agent {
     }
 
     public void onBotKilledByPlayer(BotKilledByPlayerEvent event) {
-        Player player = event.getPlayer();
+        UUID botUUID = event.getPlayer().getUniqueId();
 
         scheduler.runTaskAsynchronously(plugin, () -> {
-            Terminator bot = manager.getBot(player);
+            Terminator bot = manager.getBot(botUUID);
 
             if (bot != null) {
                 bot.incrementKills();

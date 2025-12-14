@@ -2,6 +2,9 @@ package net.nuggetmc.tplus.api.goals;
 
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.utils.WorldUtils;
+import net.nuggetmc.tplus.api.utils.WorldUtils.SearchBlockMode;
+
+import java.util.UUID;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -17,22 +20,10 @@ public class WanderGoal implements Goal {
     
     public WanderGoal(int boredomTicks, Location loc, boolean randomizePos) {
         this.boredomTicks = boredomTicks;
-        if (randomizePos) { // randomize the position a little bit
-            this.loc = WorldUtils.getRandomBlockAboveGround(loc, DEFAULT_WANDER_MIN_DIST, DEFAULT_WANDER_MAX_DIST);
-            // Random rand = new Random();
-            // double theta = rand.nextDouble() * 2.0 * Math.PI;
-            // double radius = rand.nextDouble(DEFAULT_WANDER_MIN_DIST, DEFAULT_WANDER_MAX_DIST);
-            // this.loc = loc.clone().add(
-            //     Math.sin(theta) * radius,
-            //     rand.nextDouble(-DEFAULT_WANDER_HEIGHT, DEFAULT_WANDER_HEIGHT),
-            //     Math.cos(theta) * radius);
-            // Location temp = WorldUtils.getBlockAboveGroundSameXZ(this.loc);
-            // if (temp != null)
-            //     this.loc = temp;
-        }
-        else { // just use the position given
+        if (randomizePos) // randomize the position a little bit
+            this.loc = WorldUtils.getRandomBlockAboveGround(loc, DEFAULT_WANDER_MIN_DIST, DEFAULT_WANDER_MAX_DIST, SearchBlockMode.MoveMode());
+        else // just use the position given
             this.loc = loc;
-        }
     }
 
     @Override
@@ -49,10 +40,20 @@ public class WanderGoal implements Goal {
     public EnumTargetGoal getTargetType() {
         return null;
     }
+    
+    @Override
+    public UUID getOverridingUUID() {
+        return null;
+    }
 
     @Override
     public boolean isGoingTowards() {
         return true;
+    }
+
+    @Override
+    public double getOffsetRadius() {
+        return 0.0;
     }
 
     @Override
