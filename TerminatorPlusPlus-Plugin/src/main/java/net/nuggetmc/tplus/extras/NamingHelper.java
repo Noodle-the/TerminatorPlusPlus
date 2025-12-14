@@ -1,8 +1,8 @@
-package net.nuggetmc.tplus.bonus_hc;
+package net.nuggetmc.tplus.extras;
 
 import java.util.Random;
 
-public class BonusHC {
+public class NamingHelper {
     public class NamePair {
         public String displayName;
         public String skinName;
@@ -26,7 +26,7 @@ public class BonusHC {
     private int namePairIndex;
     private int backupSkinIndex;
 
-    public BonusHC() {
+    public NamingHelper() {
         // Just initialize some constants we'll use later
         backupSkinNames = new String[]
         {

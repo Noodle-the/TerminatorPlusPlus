@@ -38,5 +38,6 @@ public interface Goal {
     Material getBlockData();
     Location getLocation();
     boolean getBooleanData();
+    double getDoubleData();
     // ~ Misc section end! ~
 }

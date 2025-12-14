@@ -2,7 +2,7 @@ package net.nuggetmc.tplus.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import org.bukkit.Bukkit;
 
 import java.io.BufferedReader;
@@ -35,14 +35,14 @@ public class MCLogs {
 
     public static String postInfo() throws IOException {
         String serverVersion = Bukkit.getVersion();
-        String pluginVersion = TerminatorPlus.getVersion();
+        String pluginVersion = TerminatorPlusPlus.getVersion();
         String serverSoftware = Bukkit.getName();
         String serverPlugins = Arrays.stream(Bukkit.getPluginManager().getPlugins()).map(plugin -> plugin.getName() + " v" + plugin.getDescription().getVersion()).reduce((s, s2) -> s + ", " + s2).orElse("No plugins");
         String serverTPS = Arrays.stream(Bukkit.getTPS()).mapToObj(tps -> String.format("%.2f", tps)).reduce((s, s2) -> s + ", " + s2).orElse("No TPS");
         String freeMemory = String.format("%.2f", (double) (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1024 / 1024) + "MB";
         String maxMemory = String.format("%.2f", (double) Runtime.getRuntime().maxMemory() / 1024 / 1024) + "MB";
 
-        String info = String.format(FORMAT, pluginVersion, serverVersion, serverSoftware, serverPlugins, serverTPS, freeMemory, maxMemory, TerminatorPlus.isCorrectVersion(), TerminatorPlus.REQUIRED_VERSION);
+        String info = String.format(FORMAT, pluginVersion, serverVersion, serverSoftware, serverPlugins, serverTPS, freeMemory, maxMemory, TerminatorPlusPlus.isCorrectVersion(), TerminatorPlusPlus.REQUIRED_VERSION);
         return pasteText(info);
     }
 

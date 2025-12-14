@@ -62,4 +62,8 @@ public class PlaceBlockGoal implements Goal {
     public boolean getBooleanData() {
         return false;
     }
+    @Override
+    public double getDoubleData() {
+        return 0;
+    }
 }

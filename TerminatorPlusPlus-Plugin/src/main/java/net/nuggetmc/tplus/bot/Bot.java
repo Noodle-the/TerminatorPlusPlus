@@ -5,6 +5,7 @@ import com.mojang.datafixers.util.Pair;
 
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.util.HSVLike;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
@@ -27,7 +28,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus.BotTalkingMode;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
@@ -37,7 +39,11 @@ import net.nuggetmc.tplus.api.event.BotDamageByPlayerEvent;
 import net.nuggetmc.tplus.api.event.BotFallDamageEvent;
 import net.nuggetmc.tplus.api.event.BotKilledByPlayerEvent;
 import net.nuggetmc.tplus.api.goals.*;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatMessageTopic;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatPersonality;
 import net.nuggetmc.tplus.api.utils.*;
+import net.nuggetmc.tplus.bot.stats.*;
 import net.nuggetmc.tplus.nms.MockConnection;
 import net.nuggetmc.tplus.utils.NMSUtils;
 import org.bukkit.*;
@@ -50,10 +56,12 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftArmorStand;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
 //import org.bukkit.entity.Damageable; // conflicts all around!! I hate it here!!!!
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.inventory.ItemStack;
@@ -65,32 +73,11 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import static java.util.Map.entry;
 
 public class Bot extends ServerPlayer implements Terminator {
-
-    private static Personality[] ALL_PERSONALITIES = null;
-    public static Personality getNamedOrRandomPersonality(String name) {
-        if (name == null)
-            return getRandomPersonality();
-
-        if (ALL_PERSONALITIES == null)
-            ALL_PERSONALITIES = Personality.values();
-
-        String lowerCaseName = name.toLowerCase().trim();
-        for (int i = 0; i < ALL_PERSONALITIES.length; ++i)
-            if (ALL_PERSONALITIES[i].name().toLowerCase().equals(lowerCaseName))
-                return ALL_PERSONALITIES[i];
-
-        return getRandomPersonality();
-    }
-    public static Personality getRandomPersonality() {
-        if (ALL_PERSONALITIES == null)
-            ALL_PERSONALITIES = Personality.values();
-
-        return ALL_PERSONALITIES[(int)(Math.random() * ALL_PERSONALITIES.length)];
-    }
     
-    private final TerminatorPlus plugin;
+    private final TerminatorPlusPlus plugin;
     private final BukkitScheduler scheduler;
     private final Agent agent;
     private final Vector offset;
@@ -119,12 +106,59 @@ public class Bot extends ServerPlayer implements Terminator {
     private Location oldLocation;
     private List<Double> mostRecentMovements;
 
-    // Noodle-added variables relating bot customization and personalization
-    public static final int MAX_LEVEL = 5; // [0,5]
-    private int level;
+    // Bot stats & other personalization stuff
     private Personality personality;
+    private static final Map<Personality, Integer> personalityCosts = Map.ofEntries(
+        entry(Personality.Normal, 0),
+        entry(Personality.Aggressive, 4),
+        entry(Personality.Mellow, -3),
+        entry(Personality.Fearful, -6),
+        entry(Personality.Pyromaniac, 6)
+    );
+    private int usedSkillPoints;
+    private StatArmor statArmor;
+    private StatHealth statHealth;
+    private StatMobility statMobility;
+    private StatOffense statOffense;
+    private StatToolsAndWeapons statToolsAndWeapons;
     private Goal goal;
     private int boredomTicks;
+
+    // Chat
+    private BotChatPersonality chatPersonality;
+    private static final double TALKATIVENESS_MAX = 0.8;
+    private static final double TALKATIVENESS_MIN = 0.35;
+    private double talkativeness;
+    private float associatedHue;
+    private TextColor chatMessageColor;
+    private static final int MESSAGE_ABOVE_HEAD_LIFETIME = 120;
+    private static final int MESSAGE_MAX_COUNT = 3;
+    private static class MessageEntity {
+        public final String message;
+        public final org.bukkit.entity.Entity entity;
+        public final org.bukkit.entity.Entity spacer;
+        public int lifetime;
+        public MessageEntity(String message, org.bukkit.entity.Entity entity, org.bukkit.entity.Entity spacer, int startingLifetime)
+        {
+            this.message = message;
+            this.entity = entity;
+            this.spacer = spacer;
+            this.lifetime = startingLifetime;
+        }
+        public void removeEntities() {
+            if (entity != null) entity.remove();
+            if (spacer != null) spacer.remove();
+        }
+    }
+    private final List<MessageEntity> messageEntities;
+    private static final double PROXIMITY_CHAT_DISTANCE = 18.5;
+    private float panicChatProportionOfHeath;
+    private long timeLastSentPanicText;
+
+    // Cached values
+    private static final double REUSE_BUILDING_BLOCK_CHANCE = 0.825;
+    private Material desiredRepeatBuildingBlock;
+    private int attacksBlockedByShieldCount;
 
     // Tools
     private ItemStack sword;
@@ -133,10 +167,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private ItemStack shovel;
     private ItemStack hoe;
     // Armor
-    private ItemStack helmet;
-    private ItemStack chestplate;
-    private ItemStack leggings;
-    private ItemStack boots;
+    // no values to store! just always on its person.
 
     // Debug stuff
     private CraftArmorStand debugArmorStand;
@@ -144,7 +175,9 @@ public class Bot extends ServerPlayer implements Terminator {
     private Bot(MinecraftServer minecraftServer, ServerLevel worldServer, GameProfile profile, boolean addToPlayerList) {
         super(minecraftServer, worldServer, profile, ClientInformation.createDefault());
 
-        this.plugin = TerminatorPlus.getInstance();
+        Random rand = new Random();
+
+        this.plugin = TerminatorPlusPlus.getInstance();
         this.scheduler = Bukkit.getScheduler();
         this.agent = plugin.getManager().getAgent();
         this.defaultItem = new ItemStack(Material.AIR);
@@ -154,9 +187,25 @@ public class Bot extends ServerPlayer implements Terminator {
         this.attackTicks = 0;
         this.blockTicks = 0;
         this.waterBucketTicks = 0;
-        this.level = 0;
-        this.personality = Personality.Normal;
+        this.usedSkillPoints = 0;
+        this.statArmor = new StatArmor();
+        this.statHealth = new StatHealth();
+        this.statMobility = new StatMobility();
+        this.statOffense = new StatOffense();
+        this.statToolsAndWeapons = new StatToolsAndWeapons();
+        this.attacksBlockedByShieldCount = 0;
+        this.setBotPersonalityOrRandomize(null);
+        this.talkativeness = rand.nextDouble() * (TALKATIVENESS_MAX - TALKATIVENESS_MIN) + TALKATIVENESS_MIN;
+        this.associatedHue = rand.nextFloat();
+        this.chatMessageColor = TextColor.color(HSVLike.hsvLike(
+            associatedHue,     // hue
+            rand.nextFloat(0.65f, 1.0f),    // saturation
+            rand.nextFloat(0.915f, 1.0f)));   // value
+        this.messageEntities = new ArrayList<MessageEntity>(5);
+        this.panicChatProportionOfHeath = rand.nextFloat(0.15f, 0.45f);
+        this.timeLastSentPanicText = Long.MIN_VALUE;
         this.boredomTicks = 0;
+        this.desiredRepeatBuildingBlock = null;
         this.removeOnDeath = true;
         this.oldLocation = null;
         this.mostRecentMovements = new ArrayList<Double>(RECENT_MOVEMENTS_STORED + 1);
@@ -172,18 +221,18 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     public static Bot createBot(Location loc, String name) {
-        return createBot(loc, name, MojangAPI.getSkin(name), 0, Personality.Normal);
+        return createBot(loc, name, MojangAPI.getSkin(name), 0, null);
     }
 
-    public static Bot createBot(Location loc, String name, int level, Personality personality) {
-        return createBot(loc, name, MojangAPI.getSkin(name), level, personality);
+    public static Bot createBot(Location loc, String name, int skillPoints, Personality personality) {
+        return createBot(loc, name, MojangAPI.getSkin(name), skillPoints, personality);
     }
 
     public static Bot createBot(Location loc, String name, String[] skin) {
-        return createBot(loc, name, skin, 0, Personality.Normal);
+        return createBot(loc, name, skin, 0, null);
     }
 
-    public static Bot createBot(Location loc, String name, String[] skin, int level, Personality personality) {
+    public static Bot createBot(Location loc, String name, String[] skin, int skillPoints, Personality personality) {
         MinecraftServer nmsServer = ((CraftServer) Bukkit.getServer()).getServer();
         ServerLevel nmsWorld = ((CraftWorld) Objects.requireNonNull(loc.getWorld())).getHandle();
 
@@ -191,17 +240,51 @@ public class Bot extends ServerPlayer implements Terminator {
 
         CustomGameProfile profile = new CustomGameProfile(uuid, ChatUtils.trim16(name), skin);
 
-        boolean addPlayerList = TerminatorPlus.getInstance().getManager().addToPlayerList();
+        boolean addPlayerList = TerminatorPlusPlus.getInstance().getManager().addToPlayerList();
 
         Bot bot = new Bot(nmsServer, nmsWorld, profile, addPlayerList);
 
         bot.connection = new ServerGamePacketListenerImpl(nmsServer, new MockConnection(), bot, CommonListenerCookie.createInitial(bot.getGameProfile(), false));
+        
+        // Set the personality
+        bot.setBotPersonalityOrRandomize(personality);
+        // Give more/less skill points based on personality
+        if (personalityCosts.containsKey(personality))
+            skillPoints -= personalityCosts.get(personality);
+        else
+            System.out.println("WARNING: no personality cost tied to value \"" + personality.name()
+                + "\". There are likely other present bugs because of this");
 
-        bot.level = level;
-        bot.personality = personality;
+        // ALLOCATE SKILL POINTS
+        Random rand = new Random();
+        int pointsLeft = skillPoints;
+        List<BotStat> stats = new ArrayList<BotStat>(List.of(bot.statArmor, bot.statHealth, bot.statMobility, bot.statOffense, bot.statToolsAndWeapons));
+        int i;
+        while (pointsLeft > 0 && stats.size() > 0) {
+            i = rand.nextInt(stats.size());
+
+            // System.out.println("++ considering \"" + stats.get(i).getClass().getName()
+            //     + "\", level: " + stats.get(i).getLevel() + "/" + stats.get(i).getMaxLevel());
+            
+            // Don't increment it if it's max level (in fact, remove it entirely)
+            if (stats.get(i).isMaxLevel()) {
+                stats.remove(i);
+                continue;
+            }
+            // Otherwise, just increment it. And that's it, really
+            stats.get(i).incrementLevel();
+            pointsLeft--;
+        }
+        bot.usedSkillPoints += skillPoints - pointsLeft;
+        System.out.println("LEVELS (skill points to allocate: " + skillPoints + "):");
+        System.out.println("- Armor: " + bot.statArmor.getLevel());
+        System.out.println("- Health: " + bot.statHealth.getLevel());
+        System.out.println("- Mobility: " + bot.statMobility.getLevel());
+        System.out.println("- Offense: " + bot.statOffense.getLevel());
+        System.out.println("- Tools/Weapons: " + bot.statToolsAndWeapons.getLevel());
 
         // Does some debug stuff maybe
-        bot.updateDebugVerbosity(TerminatorPlus.getDebugVerbosity());
+        bot.updateDebugVerbosity(TerminatorPlusPlus.getDebugVerbosity());
 
         bot.setPos(loc.getX(), loc.getY(), loc.getZ());
         bot.setRot(loc.getYaw(), loc.getPitch());
@@ -217,16 +300,11 @@ public class Bot extends ServerPlayer implements Terminator {
         }
         bot.renderAll();
 
-        bot.initTools(bot.level);
-        // Chance to take 1 level down in armor to trade for a totem
-        int baseArmorLevel = bot.level;
-        if (baseArmorLevel >= 1 && Math.random() < 0.07) {
-            baseArmorLevel -= 1;
-            bot.setItemOffhand(new ItemStack(Material.TOTEM_OF_UNDYING));
-        }
-        bot.initArmor(baseArmorLevel);
+        // Initialize items & such
+        bot.statArmor.generateArmor(bot);
+        bot.statToolsAndWeapons.generateToolsAndWeapons(bot);
 
-        TerminatorPlus.getInstance().getManager().add(bot);
+        TerminatorPlusPlus.getInstance().getManager().add(bot);
 
         return bot;
     }
@@ -241,21 +319,6 @@ public class Bot extends ServerPlayer implements Terminator {
         return getId();
     }
 
-    @Override
-    public NeuralNetwork getNeuralNetwork() {
-        return network;
-    }
-
-    @Override
-    public void setNeuralNetwork(NeuralNetwork network) {
-        this.network = network;
-    }
-
-    @Override
-    public boolean hasNeuralNetwork() {
-        return network != null;
-    }
-
     private void renderAll() {
         Packet<?>[] packets = getRenderPacketsNoInfo();
         this.entityData.set(new EntityDataAccessor<>(17, EntityDataSerializers.BYTE), (byte) 0x7F);
@@ -263,29 +326,34 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     private void render(ServerGamePacketListenerImpl connection, Packet<?>[] packets, boolean login) {
-        connection.send(packets[0]);
-        connection.send(packets[1]);
-        connection.send(packets[2]);
+        int i = 0;
+        connection.send(packets[i++]);
+        // (removed second send here because actual packet was entirely redundant. we love it folks!)
+        connection.send(packets[i++]);
 
         if (login) {
-            scheduler.runTaskLater(plugin, () -> connection.send(packets[3]), 10);
+            final int delayedI = i++;
+            scheduler.runTaskLater(plugin, () -> connection.send(packets[delayedI]), 10);
         } else {
-            connection.send(packets[3]);
+            connection.send(packets[i++]);
         }
     }
 
     private void renderNoInfo(ServerGamePacketListenerImpl connection, Packet<?>[] packets, boolean login) {
-        connection.send(packets[0]);
-        connection.send(packets[1]);
+        int i = 0;
+        connection.send(packets[i++]);
+        connection.send(packets[i++]);
 
         if (login) {
-            scheduler.runTaskLater(plugin, () -> connection.send(packets[2]), 10);
+            final int delayedI = i++;
+            scheduler.runTaskLater(plugin, () -> connection.send(packets[delayedI]), 10);
         } else {
-            connection.send(packets[2]);
+            connection.send(packets[i++]);
         }
     }
 
     public void render(ServerGamePacketListenerImpl connection, boolean login) {
+        // this was bugged in the original code and always threw an error. Oh joy joy! I love open source code!
         render(connection, getRenderPackets(), login);
     }
 
@@ -300,8 +368,8 @@ public class Bot extends ServerPlayer implements Terminator {
     private Packet<?>[] getRenderPackets() {
         return new Packet[]{
                 new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, this),
-                new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, this),
-                //new ClientboundSetEntityDataPacket(this.getId(), this.entityData, true),
+                //new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, this),
+                // ^ repeat line for no reason??? what is with this code...
                 new ClientboundSetEntityDataPacket(this.getId(), NMSUtils.getEntityData(this.entityData)),
                 new ClientboundRotateHeadPacket(this, (byte) ((this.yHeadRot * 256f) / 360f))
         };
@@ -397,9 +465,47 @@ public class Bot extends ServerPlayer implements Terminator {
         if (blockTicks > 0) --blockTicks;
         if (waterBucketTicks > 0) --waterBucketTicks;
         if (boredomTicks > 0) --boredomTicks;
+        if (this.tickDelay(75) && attacksBlockedByShieldCount > 0)
+            --attacksBlockedByShieldCount;
+        
+        // Orient all the messages above its head correctly. And maybe remove them!
+        if (messageEntities != null && messageEntities.size() > 0) {
+            MessageEntity me;
+            org.bukkit.entity.Entity mule;
+            //Location baseLocation = this.getBukkitEntity().getEyeLocation().add(0.0, 0.25, 0.0);
+            for (int i = 0; i < messageEntities.size(); i++) {
+                me = messageEntities.get(i);
+    
+                // Tick down lifetime and maybe remove it!
+                if (--me.lifetime <= 0) {
+                    // Make it not ride anything anymore
+                    mule = i == 0 ? this.getBukkitEntity() : messageEntities.get(i - 1).entity;
+                    mule.removePassenger(me.entity);
+                    // Go up the ladder and correct any incorrect passengers
+                    if (messageEntities.size() > i + 1)
+                        mule.addPassenger(messageEntities.get(i + 1).spacer);
+                    // for (int j = i + 1; j < messageEntities.size(); ++j) {
+                    //     mule.addPassenger(messageEntities.get(j).entity);
+                    //     mule = messageEntities.get(j).entity;
+                    //     mule.addPassenger(messageEntities.get(j).invisibleThingRidingIt);
+                    //     mule = messageEntities.get(j).invisibleThingRidingIt;
+                    // }
+                    // Remove entities & list entry
+                    me.removeEntities();
+                    messageEntities.remove(i);    
+                    // so the loop still works
+                    --i;
+                    continue;
+                }
+    
+                // Place it above the bot's head, with some space between messages
+                // (doesn't need to do this because they're riding each other now)
+                // me.entity.teleport(baseLocation.clone().add(0.0, i * 0.8, 0.0));
+            }
+        }
 
         // Update some debug info in the name if it has to
-        if (TerminatorPlus.isDebugVerbosity(1)) {
+        if (TerminatorPlusPlus.isDebugVerbosity(1)) {
             setDebugInfoAsName();
         }
 
@@ -415,14 +521,10 @@ public class Bot extends ServerPlayer implements Terminator {
 
         float health = getHealth();
         float maxHealth = getMaxHealth();
-        float regenAmount = 0.025f;
+        float regenAmount = getRegenPerTick();
         float amount;
 
-        if (health < maxHealth - regenAmount) {
-            amount = health + regenAmount;
-        } else {
-            amount = maxHealth;
-        }
+        amount = Math.min(health + regenAmount, maxHealth);
 
         setHealth(amount);
 
@@ -582,11 +684,11 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     @Override
-    public void changeVel(Vector vel) {
+    public void setVelButOnlyIfOnGround(Vector vel) {
         // To make it a little less OP, it can only change direction while on the ground
         // (also this includes jumping, so it needs to be on the ground for that too obviously)
         if (groundTicks > 1) {
-            // previously resets the so called "jumpTicks" to 4
+            // previously resets the so called "jumpTicks" to 4, but this isn't just done while jumping now
             velocity = vel;
         }
     }
@@ -594,7 +696,7 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public void jump() {
         if (calcCanJump())
-            changeVel(velocity.add(new Vector(0, this.getJumpSpeed(), 0)));
+            setVelButOnlyIfOnGround(velocity.add(new Vector(0, this.getJumpSpeed(), 0)));
     }
 
     @Override
@@ -607,9 +709,34 @@ public class Bot extends ServerPlayer implements Terminator {
         // but doing something with personality might be fun...
     }
 
+    public float getRegenPerTick() {
+        // specialized attribute they have to spec into
+        return 1f / statHealth.getRegenTime();
+    }
+
+    @Override
+    public double getReach() {
+        // 3 is the minecraft default, so this makes them a tad bit more powerful, but with latency it's really whatever
+        return 3.125;
+    }
+
+    @Override
+    public double getScaredDistance() {
+        // This is a square distance I believe?
+        // Currently this only applies to explosive hazards, and a TNT's radius is 4(?)
+        //  (at least in terms of most block damage)
+        // so like double that kinda almost idk
+        return 8.5;
+    }
+
+    @Override
+    public double getPyromaniacLavaBucketChance() {
+        return statOffense.getPyromaniacLavaBucketChance();
+    }
+
     @Override
     public void walk(Vector vel) {
-        double max = 0.4;
+        double max = 0.4; // (seems like default is actually like .21???)
 
         Vector sum = velocity.clone().add(vel);
         if (sum.length() > max) sum.normalize().multiply(max);
@@ -622,21 +749,123 @@ public class Bot extends ServerPlayer implements Terminator {
         // Don't do it if the delay isn't up
         if (attackTicks != 0)
             return false;
-        attackTicks = getAttackDelay();
 
-        ItemStack weapon = getWeapon();
-        faceLocation(entity.getLocation());
+        Random rand = new Random();
+
+        // Get the weapon we'll be using
+        ItemStack weapon;
+        double attackDelayMultiplier = 1.0;
+        // Exception if we want to use the axe to disarm a shield or just because
+        if (rand.nextDouble() < statOffense.getAxeChanceNotAgainstShield() ||
+            ((attacksBlockedByShieldCount >= statOffense.getShieldCountToUseAxe()
+            || rand.nextDouble() < statOffense.getAxeChanceAgainstShield())
+            && entity instanceof LivingEntity
+            && PlayerUtils.isShieldActive((LivingEntity)entity)))
+        {
+            weapon = this.getAxe();
+            attackDelayMultiplier = 1.55;
+        }
+        else
+            weapon = this.getBaseWeapon();
+
+        // Set the delay
+        this.setAttackDelay(attackDelayMultiplier);
+
+        // Decide if it will be a hit or miss
+        // Largely based on how fast the target is moving perpendicular to the bot
+        // (towards or away doesn't make it any harder to hit)
+        boolean whiffsIt;
+        Vector crossProduct;
+        Location attackLoc = (entity instanceof LivingEntity) ? ((LivingEntity)entity).getEyeLocation() : entity.getLocation();
+        Vector relVector;
+        {
+            // First, get the two vectors (target's movement & bot desired facing loc)
+            Vector targetVel = entity.getVelocity();
+            if (entity instanceof LivingEntity) // if looking at the eye
+                relVector = attackLoc.toVector().subtract(this.getBukkitEntity().getEyeLocation().toVector());
+            else
+                relVector = attackLoc.toVector().subtract(this.getLocation().toVector());
+            relVector.normalize();
+            // The cross product of these vectors will be: targetSpeed * sin(angle between them)
+            crossProduct = relVector.getCrossProduct(targetVel);
+            // we don't care about going left or right or whatever so just take the absolute value
+            double whiffFactor = Math.abs(crossProduct.length());
+            // from here its max is targetSpeed, and min is 0 if target isn't moving perpendicular at all
+            // (0.28 is about sprinting speed I think)
+            whiffFactor = Math.clamp(whiffFactor / 0.28, 0.0, 1.0);
+            // Turn it into whiffChance!
+            whiffFactor = statOffense.getBaseWhiffAttackChance()
+                + whiffFactor * statOffense.getDynamicWhiffAttackChance();
+            // Then just roll it
+            whiffsIt = Math.random() < whiffFactor;
+        }
+
+        if (whiffsIt) {
+            // Calculate some vector to the side & kinda up or down
+            Vector whiffOffset = new Vector(0.0, 1.0, 0.0).getCrossProduct(relVector);
+            whiffOffset.multiply((rand.nextDouble() < 0.5 ? entity.getWidth() : -entity.getWidth()) * rand.nextDouble(1.0, 1.2));
+            whiffOffset.setY(whiffOffset.getY() + rand.nextDouble() * 0.8 - 0.4);
+            faceLocation(attackLoc.clone().add(whiffOffset));
+        }
+        else
+            faceLocation(attackLoc);
         setItem(weapon);
         punch();
 
-        // Note that this is NOT the default damage! but some dumbfuck (sorry)
-        // custom mapping made by the original plugin devs
-        double damage = ItemUtils.getLegacyAttackDamage(weapon);
-
+        if (whiffsIt)
+            return false;
+        
+        // Do damage!
         if (entity instanceof org.bukkit.entity.Damageable) {
-            ((org.bukkit.entity.Damageable) entity).damage(damage, getBukkitEntity());
+            // Note that this is NOT the default damage! but some dumbfuck (sorry)
+            // custom mapping made by the original plugin devs
+            double damage = ItemUtils.getLegacyAttackDamage(weapon);
+
+            org.bukkit.entity.Damageable damageable = (org.bukkit.entity.Damageable) entity;
+            double healthBeforeHit = damageable.getHealth();
+            
+            var ds = org.bukkit.damage.DamageSource.builder(DamageType.PLAYER_ATTACK);
+            ds.withCausingEntity(this.getBukkitEntity());
+            ds.withDirectEntity(this.getBukkitEntity());
+            ds.withDamageLocation(this.getLocation());
+            damageable.damage(damage, ds.build());
+
+            boolean didAnyDamage = healthBeforeHit > damageable.getHealth();
+
+            // Send a gloating message if it killed it
+            if (entity.isDead()) {
+                // Check if this is the final player
+                boolean killedLastPlayer = true;
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (!PlayerUtils.isInvincible(p.getGameMode()) && !p.isDead()) {
+                        killedLastPlayer = false;
+                        break;
+                    }
+                }
+                this.trySendChatMessage(new BotChatPrompt(
+                    killedLastPlayer ? BotChatMessageTopic.GotTheFinalKill : BotChatMessageTopic.GotAKill
+                    ), true);
+            }
+            // Send a different gloting message if it just hit
+            else if (didAnyDamage) {
+                this.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.GotAHit), 0.675);
+            }
+
+            // If it didn't do any damage, check if it's probably) due to it shielding
+            if (!didAnyDamage && entity instanceof LivingEntity) {
+                // this only checks if its shield is active. It could have resistance or something,
+                // but I'm okay with that bug
+                if (PlayerUtils.isShieldActive((LivingEntity)entity))
+                {
+                    // I'm also okay with the bug of multiple people shielding around it
+                    if (attacksBlockedByShieldCount < 5)
+                        attacksBlockedByShieldCount++;
+                }
+            }
+
             return true;
         }
+        // just give up if you can't damage it... we've already done the animation
         return false;
     }
 
@@ -732,9 +961,7 @@ public class Bot extends ServerPlayer implements Terminator {
         byte delay = 10; // minimum delay of 10. They're (not quite) perfect!
 
         // Delay mostly based upon level
-        // (max delay is only 1.5 seconds, and doesn't go down that much with level
-        //  because the attacks get more powerful with level so it's dangerous as hell)
-        delay += (1.0 - this.level / (double)MAX_LEVEL) * 15;
+        delay += statOffense.getBaseAttackDelay();
         
         // Also add some randomization, just for fun!
         // at max, changes it by a second in either direction
@@ -756,21 +983,16 @@ public class Bot extends ServerPlayer implements Terminator {
         return delay;
     }
     @Override
+    public void setAttackDelay(double multiplier) {
+        attackTicks = (byte)Math.ceil(getAttackDelay() * multiplier);
+    }
+    @Override
     public byte getBlockDelay() {
-        byte delay = 0; // minimum delay of 0. They're too perfect!
-
-        // Delay mostly based upon level
-        // max delay is only 1 second, they need to build kinda fast
-        delay += (1.0 - this.level / (double)MAX_LEVEL) * 15;
-        
-        // Also add some randomization, just for fun!
-        // at max, only changes it by a little over a second in either direction
-        delay += Math.round((Math.random() * 2.0 - 1.0) *
-            ((1.0 - this.level / (double)MAX_LEVEL) * 20.0));
+        byte delay = statMobility.calcRandomizedBlockDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
-            delay = 0; // the zen mindset of the mellow bots makes them perfect builders
+            delay /= 2; // the zen mindset of the mellow bots makes them nearly perfect builders!
         
         // Clamp it, just in case
         if (delay < 0)
@@ -780,18 +1002,7 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public byte getWaterBucketDelay() {
-        byte delay = 0; // minimum delay of 0. They're too perfect!
-
-        // Delay mostly based upon level
-        // max typical delay is 4 seconds, which should hopefully give
-        // enough time to juke them out and maybe kill them from fall damage?
-        //  also the randomization of this and the chance helps too
-        delay += (1.0 - this.level / (double)MAX_LEVEL) * 60;
-        
-        // Also add some randomization, just for fun!
-        // (max ranges from 0 to 30)
-        delay += Math.round(Math.random() *
-            ((1.0 - this.level / (double)MAX_LEVEL) * 30.0));
+        byte delay = statMobility.calcRandomizedWaterBucketDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
@@ -805,21 +1016,13 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public byte getJumpDelay() {
-        byte delay = 4; // original base delay of 4
-
-        // Delay mostly based upon level
-        delay += (1.0 - this.level / (double)MAX_LEVEL) * 7;
+        byte delay = statMobility.calcRandomizedJumpDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
-            delay += 2;
+            delay += 5;
         else if (isBotOfPersonality(Personality.Fearful))
-            delay -= 2;
-        
-        // Also add some randomization, just for fun!
-        // (max ranges from 6 to 0 in both directions)
-        delay += Math.round((Math.random() * 2.0 - 1.0) *
-            ((1.0 - this.level / (double)MAX_LEVEL) * 6.0));
+            delay -= 5;
         
         // Clamp it, just in case
         if (delay < 3)
@@ -837,11 +1040,11 @@ public class Bot extends ServerPlayer implements Terminator {
         {
             // Slight changes to speed based upon level
             // from 90% to 105%
-            factor *= (this.level / (double)MAX_LEVEL) * 0.12 + 0.95;
+            factor *= statMobility.getBaseSpeedMultiplier();
     
             // Other changes to speed based on personality
             if (isBotOfPersonality(Personality.Mellow))
-                factor *= .8;
+                factor *= .85;
         }
         // Changes based upon distance (i.e. rubber banding)
         {
@@ -852,7 +1055,7 @@ public class Bot extends ServerPlayer implements Terminator {
             else if (distance >= 1.25)
                 factor *= 0.825;
             else
-                factor *= 0.6; // this is pretty much to avoid it jumping back and forth
+                factor *= 0.525; // this is pretty much to avoid it jumping back and forth too much
         }
 
         return factor;
@@ -860,18 +1063,23 @@ public class Bot extends ServerPlayer implements Terminator {
 
     @Override
     public double getMaxAtypicalMovementSpeed() {
-        // typical walking speed is ~0.4 I believe.
-        return (this.level / (double)MAX_LEVEL) * 0.225 + 0.3;
+        return statMobility.getAtypicalMovementSpeed();
     }
 
     // Random chances (these have built in delays)
     @Override
     public boolean calcCanWaterBucket() {
-        if (waterBucketTicks != 0)
+        return calcCanWaterBucket(false);
+    }
+    @Override
+    public boolean calcCanWaterBucket(boolean prettyPlease) {
+        if (waterBucketTicks != 0 && (!prettyPlease || Math.random() < 0.5))
             return false;
 
-        // Chance ranges from 20% to 100%
-        double chance = (this.level / (double)MAX_LEVEL) * 0.8 + 0.2;
+        double chance = statMobility.getBaseWaterBucketChance();
+
+        if (prettyPlease)
+            chance *= 2.0;
 
         // Modification based on personality
         if (isBotOfPersonality(Personality.Mellow))
@@ -889,9 +1097,7 @@ public class Bot extends ServerPlayer implements Terminator {
         if (jumpTicks != 0)
             return false;
 
-        // Chance ranges from 05% to 60%
-        // note that these are low because they are run 15 times a second
-        double chance = (this.level / (double)MAX_LEVEL) * 0.55 + 0.05;
+        double chance = statMobility.getBaseJumpChance();
 
         // changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
@@ -914,11 +1120,16 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public boolean calcCanPlaceBlock() {
-        if (blockTicks != 0)
+        return calcCanPlaceBlock(false);
+    }
+    @Override
+    public boolean calcCanPlaceBlock(boolean emergency) {
+        // chance to bypass timer if it's REALLY important
+        if (blockTicks != 0)// && (!emergency || Math.random() < 0.667))
             return false;
 
         // Chance ranges from 50% to 100%
-        double chance = (this.level / (double)MAX_LEVEL) * 0.5 + 0.5;
+        double chance = statMobility.getBasePlaceBlockChance();
 
         // changes based on personality
         if (isBotOfPersonality(Personality.Aggressive))
@@ -939,26 +1150,37 @@ public class Bot extends ServerPlayer implements Terminator {
         // the roll that decides it all...
         double rand = Math.random();
 
+        // Reuse last used building block most of the time
+        if (desiredRepeatBuildingBlock != null
+            && rand < REUSE_BUILDING_BLOCK_CHANCE)
+            return desiredRepeatBuildingBlock;
+        
+        boolean canReuseBlock = true;
+        Material block;
+
         // Changes based upon dimension
         if (this.getDimension() == World.Environment.NETHER) {
             // Most common is blackstone
             if (rand < 0.6)
-                return Material.BLACKSTONE;
+                block = Material.BLACKSTONE;
 
             // Then cobble
-            if (rand < 0.9)
-                return Material.COBBLESTONE;
+            else if (rand < 0.9)
+                block = Material.COBBLESTONE;
 
             // And sometimes fleshstone
-            return Material.NETHERRACK;
+            else
+                block = Material.NETHERRACK;
         }
         else {
             // Personality overrides some rolls
             if (isBotOfPersonality(Personality.Pyromaniac)) {
-                if (rand < 0.075)
-                    return Material.TNT; // :)
+                if (rand < 0.075) {
+                    canReuseBlock = false;
+                    block = Material.TNT; // :)
+                }
                 else if (rand < 0.265)
-                    return Material.WHITE_WOOL;
+                    block = Material.WHITE_WOOL;
             }
                 
 
@@ -971,27 +1193,34 @@ public class Bot extends ServerPlayer implements Terminator {
                 if (y < 32)
                 {
                     if (Math.random() > (y + 16.0) / 23.0)
-                        return Material.COBBLED_DEEPSLATE;
+                        block = Material.COBBLED_DEEPSLATE;
                 }
                 else
                 {
                     if (Math.random() < (y - 64.0) / 136.0)
-                        return Material.OAK_PLANKS;
+                        block = Material.OAK_PLANKS;
                 }
-                return Material.COBBLESTONE;
+                block = Material.COBBLESTONE;
             }
 
             // Then dirt
-            if (rand < 0.8)
-                return Material.DIRT;
+            else if (rand < 0.8)
+                block = Material.DIRT;
 
             // Then the other types of stone, for some reason
-            if (rand < 0.80667)
-                return Material.GRANITE;
-            if (rand < 0.91333)
-                return Material.ANDESITE;
-            return Material.DIORITE;
+            else if (rand < 0.80667)
+                block = Material.GRANITE;
+            else if (rand < 0.91333)
+                block = Material.ANDESITE;
+            else
+                block = Material.DIORITE;
         }
+
+        if (canReuseBlock)
+            desiredRepeatBuildingBlock = block;
+        else
+            desiredRepeatBuildingBlock = null;
+        return block;
     }
     @Override
     public ItemStack getFunnyItem() {
@@ -1024,8 +1253,111 @@ public class Bot extends ServerPlayer implements Terminator {
         }
         return item;
     }
+    @Override
+    public float getBotAssociatedHue() {
+        return associatedHue;
+    }
 
     // ~ SECTION OVER! ~
+
+    // Chat stuff
+    @Override
+    public double getTalkativeness() {
+        return talkativeness;
+    }
+    @Override
+    public boolean trySendChatMessage(BotChatPrompt prompt, boolean alwaysSend) {
+        return trySendChatMessage(prompt, 0.0, false);
+    }
+    @Override
+    public boolean trySendChatMessage(BotChatPrompt prompt, double extraFailChance) {
+        return trySendChatMessage(prompt, extraFailChance, false);
+    }
+    private boolean trySendChatMessage(BotChatPrompt prompt, double extraFailChance, boolean alwaysSend) {
+        if (TerminatorPlusPlus.doBotsTalk() &&
+            (alwaysSend ||
+            (Math.random() < this.talkativeness
+            && Math.random() >= extraFailChance)))
+        {
+            // Get the message first
+            var genMessage = prompt.generateFullChatMessage(
+                this.displayName,
+                this.chatPersonality,
+                TerminatorPlusPlus.doBotsTalkInChat());
+            
+            // Sending it in chat is easy
+            if (TerminatorPlusPlus.doBotsTalkInChat()) {
+                if (!TerminatorPlusPlus.isBotChatProximity())
+                    TerminatorPlusPlus.getInstance().sendGlobalChatMessage(genMessage.chatMessage);
+                // Except for if it has to have a proximity check
+                else {
+                    Location botLoc = this.getLocation();
+                    for (Player p : TerminatorPlusPlus.getInstance().getServer().getOnlinePlayers()) {
+                        if (botLoc.distance(p.getLocation()) <= PROXIMITY_CHAT_DISTANCE)
+                            p.sendMessage(genMessage.chatMessage);
+                    }
+                }
+            }
+            // Putting it above its head is a little more difficult
+            if (TerminatorPlusPlus.doBotsTalkAboveHeads())
+            {
+                // But we don't have to worry about it. Send it off to another method to worry about!
+                createOverheadChatMessage(genMessage.plainMessage, this.chatMessageColor);
+            }
+            return true;
+        }
+        return false;
+    }
+    private void createOverheadChatMessage(String message, TextColor col) {
+        // Create the entity itself
+        Location loc = this.getLocation();
+        org.bukkit.entity.Item item = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
+        item.customName(net.kyori.adventure.text.Component.text(message, col));
+        item.setCustomNameVisible(true);
+        item.setInvulnerable(true);
+        item.setNoPhysics(true);
+        item.setGravity(false);
+        item.setPersistent(true);
+        item.setPortalCooldown(Integer.MAX_VALUE);
+        item.setUnlimitedLifetime(true);
+        item.setCanMobPickup(false);
+        item.setCanPlayerPickup(false);
+        item.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
+
+        // Create an invisible little thing for it to ride so it can be more spaced out
+        org.bukkit.entity.Item item2 = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
+        item2.setInvulnerable(true);
+        item2.setNoPhysics(true);
+        item2.setGravity(false);
+        item2.setPersistent(true);
+        item2.setPortalCooldown(Integer.MAX_VALUE);
+        item2.setUnlimitedLifetime(true);
+        item2.setCanMobPickup(false);
+        item2.setCanPlayerPickup(false);
+        item2.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
+        
+        // other good(?) items
+        // Material.POLISHED_BLACKSTONE_BUTTON
+
+        // Remove the oldest message(s?) if there's too many
+        for (int i = messageEntities.size() - 1; i > MESSAGE_MAX_COUNT; --i) {
+            messageEntities.get(i).removeEntities();
+            messageEntities.remove(i);
+        }
+
+        // Make it ride the bot (and make any messages above it ride this one)
+        this.getBukkitEntity().addPassenger(item2);
+        item2.addPassenger(item);
+        if (messageEntities.size() >= 1)
+            item.addPassenger(messageEntities.get(0).spacer);
+
+        // Save it for later
+        messageEntities.addFirst(new MessageEntity(message, item, item2, MESSAGE_ABOVE_HEAD_LIFETIME));
+
+        // Make a little plink sound to add the "game feel" or whatever
+        var soundData = BotChatPrompt.getChatSound(this.chatPersonality);
+        loc.getWorld().playSound(loc, soundData.sound, 1f, soundData.basePitch + (float)Math.random() * 0.4f - 0.2f);
+    }
 
     // The higher this value is, the closer the Y is to the original (asymptotically)
     // - if target's below, it prioritizes horizontal movement
@@ -1055,16 +1387,6 @@ public class Bot extends ServerPlayer implements Terminator {
     public boolean calcLineOfSight(Object entity) {
         return this.hasLineOfSight((Entity)entity);
     }
-    
-    @Override
-    public int getBotLevel() {
-        return this.level;
-    }
-    
-    @Override
-    public void setBotLevel(int level) {
-        this.level = level;
-    }
 
     @Override
     public Personality getBotPersonality() {
@@ -1072,8 +1394,13 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     @Override
-    public void setBotPersonality(Personality p) {
+    public void setBotPersonalityOrRandomize(Personality p) {
+        if (p == null) {
+            p = Terminator.getRandomPersonality();
+        }
+
         this.personality = p;
+        this.chatPersonality = BotChatPrompt.convertToChatPersonality(this.personality);
     }
 
     @Override
@@ -1136,8 +1463,8 @@ public class Bot extends ServerPlayer implements Terminator {
                 this.debugArmorStand.setGlowing(true);
                 this.debugArmorStand.setGravity(false);
                 this.debugArmorStand.setInvulnerable(true);
-                this.debugArmorStand.setCustomName("[" + this.level + "] " + this.displayName + "'s Target");
-                //this.debugArmorStand.setCustomName(net.minecraft.network.chat.Component.literal("[" + this.level + "] " + this.getDisplayName() + "'s Target"));
+                this.debugArmorStand.setCustomName(this.displayName + "'s Target");
+                //this.debugArmorStand.setCustomName(net.minecraft.network.chat.Component.literal(this.getDisplayName() + "'s Target"));
                 this.debugArmorStand.setCustomNameVisible(true);
             }
         }
@@ -1198,8 +1525,8 @@ public class Bot extends ServerPlayer implements Terminator {
         else
             this.setBoredomDelay(goal.getBaseBoredomTicks());
         this.goal = goal;
-        if (TerminatorPlus.isDebugVerbosity(2))
-            TerminatorPlus.getInstance().sendGlobalChatMessage("Bot \""
+        if (TerminatorPlusPlus.isDebugVerbosity(2))
+            TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Bot \""
                 + this.displayName + "\" changed goal to: "
                 + (goal == null ? "null" : goal.getName())
                 + ", boredom ticks: " + this.boredomTicks);
@@ -1232,7 +1559,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     // otherwise it builds some bullshit
                     else
                         newGoal = new PlaceBlockGoal(
-                            WorldUtils.getRandomBlockAboveGround(this.getLocation(), 6.0),
+                            WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 6.5),
                             this.getBuildingBlock(), 150);
                     // this one doesn't attack if not provoked.
                     break;
@@ -1246,7 +1573,7 @@ public class Bot extends ServerPlayer implements Terminator {
                         Location fireLoc = WorldUtils.findBlockInRange(Material.TNT, this.getLocation(), 10);
                         // Otherwise, just light some random block on fire, that's still fun
                         if (fireLoc == null)
-                            fireLoc = WorldUtils.getRandomBlockAboveGround(this.getLocation(), 8.0);
+                            fireLoc = WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 8.0);
                         newGoal = new IgniteGoal(375, fireLoc);
                     }
                     // chance to wander
@@ -1264,7 +1591,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     // chance to build some bullshit
                     else if (rand < 0.5)
                         newGoal = new PlaceBlockGoal(
-                            WorldUtils.getRandomBlockAboveGround(this.getLocation(), 8.0),
+                            WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 8.0),
                             this.getBuildingBlock(), 325);
                     // chance to try to attack for a little bit
                     else
@@ -1319,6 +1646,14 @@ public class Bot extends ServerPlayer implements Terminator {
         // Remove the debug stuff if it exists
         updateDebugVerbosity(0);
 
+        // Remove any chat messages if they still exist
+        if (messageEntities.size() > 0) {
+            for (int i = messageEntities.size() - 1; i >= 0; --i) {
+                messageEntities.get(i).removeEntities();
+            }
+            messageEntities.clear();
+        }
+
         if (Bukkit.isPrimaryThread()) {
             this.remove(RemovalReason.DISCARDED);
         } else {
@@ -1353,7 +1688,11 @@ public class Bot extends ServerPlayer implements Terminator {
             // this should fix the concurrentmodificationexception mentioned above, I used the ConcurrentHashMap.newKeySet to make a "ConcurrentHashSet"
             plugin.getManager().remove(this);
 
-            scheduler.runTaskLater(plugin, this::removeBot, 20);
+            // Remove the bot entirely after a short death delay
+            scheduler.runTaskLater(plugin, () -> {
+                // Remove the bot itself
+                this.removeBot();
+            }, 20);
 
             this.removeTab();
         }
@@ -1367,9 +1706,11 @@ public class Bot extends ServerPlayer implements Terminator {
         Random rand = new Random();
 
         // Possibly drop items/tools
-        for (ItemStack item : getAllTools()) {
-            this.randomlyDropItem(item, 0.1);
-        }
+        this.randomlyDropItem(getSword(), 0.25);
+        this.randomlyDropItem(getPickaxe(), 0.085);
+        this.randomlyDropItem(getAxe(), 0.075);
+        this.randomlyDropItem(getShovel(), 0.05);
+        this.randomlyDropItem(getHoe(), 0.05);
         // Possibly drop armor
         var equipment = this.getBukkitEntity().getEquipment();
         this.randomlyDropItem(equipment.getHelmet(), 0.06);
@@ -1378,24 +1719,68 @@ public class Bot extends ServerPlayer implements Terminator {
         this.randomlyDropItem(equipment.getBoots(), 0.06);
         // DON'T DROP THE OFFHAND ITEM!! totems are OP and if it has a shield or whatever that's useless
         // Randomly drop some building blocks maybe too
-        for (int i = 0; i < 3; i++)
-            this.randomlyDropItem(getBuildingBlock(), (int)Math.round(rand.nextDouble() * 2 * (level)) + 2, 0.06);
+        if (desiredRepeatBuildingBlock != null && !desiredRepeatBuildingBlock.equals(Material.AIR))
+            this.randomlyDropItem(desiredRepeatBuildingBlock,
+                (int)Math.round(rand.nextDouble() * 3 * (statMobility.levelFactor())) + 4, 0.135);
         // And maybe a funny item on rare occasion...
-        if (rand.nextDouble() < 0.03) {
+        if (rand.nextDouble() < 0.03)
             for (int i = 0; i < 2; i++)
                 this.randomlyDropItem(getFunnyItem(), 0.75);
-        }
 
         // Also drop some XP (doesn't try to check if player caused the kill because that's too finicky)
         // normal zombie experience is 5. A level 0 bot should give a little under 3x that
         // A fully leveled bot should give ~12x that or something
         for (int i = 0; i < 3; i++) {
             ExperienceOrb xpOrb = this.getLocation().getWorld().spawn(this.getLocation(), ExperienceOrb.class);
-            xpOrb.setExperience((int)Math.round(3 * (level * 0.725 + 1) + rand.nextDouble(-1.0, 1.0)));
+            xpOrb.setExperience(Math.max(1, (int)Math.round(this.usedSkillPoints * 0.725 + rand.nextDouble(-1.0, 1.0))));
         }
+
+        // Remove all items from the body (because that's what happens to a player model when they die)
+        ItemStack emptyItem = new ItemStack(Material.AIR);
+        for (var slot : EquipmentSlot.values())
+            this.setItem(emptyItem, slot);
 
         super.die(damageSource);
         this.dieCheck();
+
+        // Have a possibility for other bots to mourn
+        if (TerminatorPlusPlus.doBotsTalk()) {
+            int thisID = this.getEntityId();
+            var botManager = TerminatorPlusPlus.getInstance().getManager();
+            if (botManager.getBotCount() > 0) {
+                // Do a search for bots that might want to mourn (if they're in vicinity)
+                List<Terminator> possibleMourners = new ArrayList<Terminator>();
+                Location botLoc = this.getLocation();
+                botManager.forEachBot((Terminator bot) -> {
+                    if (bot.getEntityId() != thisID
+                        && bot.getLocation().distance(botLoc) <= 37.5)
+                    {
+                        possibleMourners.add(bot);
+                    }
+                });
+
+                // Calculate the chance for them to mourn
+                // (chance becomes less likely the more bots there are so the # of messages should about stay the same)
+                // (but only when in chat, because above head mode doesn't clog up anything if you're not near them)
+                double baseChanceToMourn;
+                if (TerminatorPlusPlus.doBotsTalkInChat())
+                    baseChanceToMourn = .75 / (double)botManager.getBotCount();
+                else
+                    baseChanceToMourn = 0.4;
+
+                // Have a possibility of making any number of them mourn
+                for (Terminator bot : possibleMourners) {
+                    if (rand.nextDouble() < baseChanceToMourn
+                        && rand.nextDouble() < bot.getTalkativeness())
+                    {
+                        // Because of the delay here, to not burden the system with expensive delays, we just do all the checks ahead of time
+                        scheduler.runTaskLater(plugin, () -> {
+                            bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Mourn), true);
+                        }, rand.nextInt(5, 35));
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -1436,6 +1821,7 @@ public class Bot extends ServerPlayer implements Terminator {
         float damage;
 
         boolean playerInstance = attacker != null && attacker instanceof ServerPlayer;
+        boolean alreadySentChatMessage = false;
 
         Player killer;
 
@@ -1453,10 +1839,14 @@ public class Bot extends ServerPlayer implements Terminator {
             damage = event.getDamage();
 
             // unless it's scared, ATTACK THAT FUCKING PLAYER!!!!
-            if (isBotOfPersonality(Personality.Fearful))
-                this.setGoal(new FleeGoal(75 + (int)(Math.random() * 100), attacker.getUUID()));
-            else if (!damagesource.isCreativePlayer())
+            if (isBotOfPersonality(Personality.Fearful)) {
+                if (!(this.getGoal() instanceof FleeGoal))
+                    alreadySentChatMessage = this.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Scared), 0.0);
+                this.setGoal(new FleeGoal(75 + (int)(Math.random() * 100), attacker.getUUID(), 20.0));
+            }
+            else if (!damagesource.isCreativePlayer()) {
                 setAttackGoal();
+            }
         } else {
             killer = null;
             damage = f;
@@ -1477,20 +1867,30 @@ public class Bot extends ServerPlayer implements Terminator {
             }
         }
 
+        
+        // Possibly send a chat message if it got below a certain threshold
+        if (!alreadySentChatMessage && this.isAlive() &&
+            (this.getBotHealth() - damage) <= this.getBotMaxHealth() * panicChatProportionOfHeath &&
+            (System.currentTimeMillis() - this.timeLastSentPanicText) > 20_000)
+        {
+            if (this.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.InDanger), 0.0))
+                this.timeLastSentPanicText = System.currentTimeMillis();
+        }
+
         return damaged;
     }
 
     private void kb(Location loc1, Location loc2, Entity attacker) {
         Vector vel = loc1.toVector().subtract(loc2.toVector()).setY(0).normalize().multiply(0.3);
 
-        if (isBotOnGround()) vel.multiply(0.8).setY(0.4);
+        if (isBotOnGround()) vel.multiply(0.8).setY(getJumpSpeed());
         if (attacker.getBukkitEntity() instanceof Player && ((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta() != null) {
             if (((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta().hasEnchant(Enchantment.KNOCKBACK) && attacker.getBukkitEntity() instanceof Player) {
                 int kbLevel = ((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta().getEnchants().get(Enchantment.KNOCKBACK);
                 if (kbLevel == 1) {
-                    vel.multiply(1.05).setY(.4);
+                    vel.multiply(1.05).setY(getJumpSpeed());
                 } else {
-                    vel.multiply(1.9).setY(.4);
+                    vel.multiply(1.9).setY(getJumpSpeed());
                 }
             }
         }
@@ -1512,152 +1912,9 @@ public class Bot extends ServerPlayer implements Terminator {
         return getBukkitEntity().getLocation();
     }
 
-    @Override
-    public double getReach() {
-        // 3 is the minecraft default, so this makes them a tad bit more powerful, but with latency it's really whatever
-        return 3.125;
-    }
-
     // Tools stuff!
-    private static class BotItemEnchant {
-        public Enchantment enchant;
-        public int maxLevel;
-        public BotItemEnchant(Enchantment enchant, int maxLevel) {
-            this.enchant = enchant;
-            this.maxLevel = maxLevel;
-        }
-    }
-    private static ItemStack generateBotItem(int itemLevel, Material[] possibleItems, int enchantCount, BotItemEnchant[] possibleEnchants) {
-        if (possibleItems == null || possibleItems.length == 0)
-            return null;
-        
-        Random rand = new Random();
-        int itemIndex = itemLevel;
-        if (itemIndex < 0) itemIndex = 0;
-        if (itemIndex > possibleItems.length) itemIndex = 0;
-        ItemStack item = new ItemStack(possibleItems[itemIndex]);
-
-        // Possibly enchant item
-        if (enchantCount > 0
-            && item != null && !item.getType().equals(Material.AIR)
-            && possibleEnchants != null && possibleEnchants.length > 0) {
-                
-            List<BotItemEnchant> enchantPool = new ArrayList<BotItemEnchant>(possibleEnchants.length);
-            for (BotItemEnchant element : possibleEnchants)
-                enchantPool.add(element);
-            if (enchantCount > enchantPool.size())
-                enchantCount = enchantPool.size();
-            BotItemEnchant curr = null;
-            int enchantLevel;
-
-            for (int i = 0; i < enchantCount; i++) {
-                curr = enchantPool.remove(rand.nextInt(enchantPool.size()));
-                enchantLevel = 1;
-                if (curr.maxLevel > 1)
-                    enchantLevel = rand.nextInt(1, curr.maxLevel);
-                item.addEnchantment(curr.enchant, enchantLevel);
-            }
-        }
-
-        ItemMeta itemMetaData = item.getItemMeta();
-
-        // Randomize their damage (only applicable once/if it drops)
-        if (itemMetaData instanceof org.bukkit.inventory.meta.Damageable) {
-            org.bukkit.inventory.meta.Damageable damageable = (org.bukkit.inventory.meta.Damageable)itemMetaData;
-            int maxDamage = item.getType().getMaxDurability(); // damageable.getMaxDamage(); <-- this one just doesn't work at all, by the way
-            int damage = (int)Math.round(rand.nextDouble(0.5, 0.9) * maxDamage);
-            damageable.setDamage(Math.min(damage, maxDamage - 1));
-        }
-        
-        // Dye them randomly if they're leather; why not?
-        if (itemMetaData != null && itemMetaData instanceof LeatherArmorMeta) {
-            ((LeatherArmorMeta)itemMetaData).setColor(ColorUtils.getRandomColor(rand.nextFloat(0.75f, 0.975f), rand.nextFloat(0.8f, 1.f)));
-        }
-
-        item.setItemMeta(itemMetaData);
-        return item;
-    }
-    private final static Material[] possibleSwords = new Material[] {
-        Material.AIR,           Material.WOODEN_SWORD,  Material.STONE_SWORD,
-        Material.IRON_SWORD,    Material.DIAMOND_SWORD, Material.NETHERITE_SWORD
-    };
-    private final static BotItemEnchant[] possibleSwordEnchants = new BotItemEnchant[] {
-        new BotItemEnchant(Enchantment.SHARPNESS, 2),
-        new BotItemEnchant(Enchantment.KNOCKBACK, 2),
-        new BotItemEnchant(Enchantment.FIRE_ASPECT, 1),
-    };
-    private final static Material[] possiblePickaxes = new Material[] {
-        Material.AIR,           Material.WOODEN_PICKAXE,  Material.STONE_PICKAXE,
-        Material.IRON_PICKAXE,  Material.DIAMOND_PICKAXE, Material.NETHERITE_PICKAXE
-    };
-    private final static Material[] possibleAxes = new Material[] {
-        Material.AIR,       Material.WOODEN_AXE,  Material.STONE_AXE,
-        Material.IRON_AXE,  Material.DIAMOND_AXE, Material.NETHERITE_AXE
-    };
-    private final static Material[] possibleShovels = new Material[] {
-        Material.AIR,          Material.WOODEN_SHOVEL,  Material.STONE_SHOVEL,
-        Material.IRON_SHOVEL,  Material.DIAMOND_SHOVEL, Material.NETHERITE_SHOVEL
-    };
-    private final static Material[] possibleHoes = new Material[] {
-        Material.AIR,       Material.WOODEN_HOE,  Material.STONE_HOE,
-        Material.IRON_HOE,  Material.DIAMOND_HOE, Material.NETHERITE_HOE
-    };
-    private final static BotItemEnchant[] possibleToolEnchants = new BotItemEnchant[] {
-        new BotItemEnchant(Enchantment.EFFICIENCY, 3),
-    };
-    private final static Material[] possibleHelmets = new Material[] {
-        Material.AIR,           Material.LEATHER_HELMET, Material.CHAINMAIL_HELMET,
-        Material.GOLDEN_HELMET, Material.IRON_HELMET,    Material.DIAMOND_HELMET
-    };
-    private final static Material[] possibleChestplates = new Material[] {
-        Material.AIR,               Material.LEATHER_CHESTPLATE, Material.CHAINMAIL_CHESTPLATE,
-        Material.GOLDEN_CHESTPLATE, Material.IRON_CHESTPLATE,    Material.DIAMOND_CHESTPLATE
-    };
-    private final static Material[] possibleLeggings = new Material[] {
-        Material.AIR,             Material.LEATHER_LEGGINGS, Material.CHAINMAIL_LEGGINGS,
-        Material.GOLDEN_LEGGINGS, Material.IRON_LEGGINGS,    Material.DIAMOND_LEGGINGS
-    };
-    private final static Material[] possibleBoots = new Material[] {
-        Material.AIR,          Material.LEATHER_BOOTS, Material.CHAINMAIL_BOOTS,
-        Material.GOLDEN_BOOTS, Material.IRON_BOOTS,    Material.DIAMOND_BOOTS
-    };
-    private final static BotItemEnchant[] possibleArmorEnchants = new BotItemEnchant[] {
-        new BotItemEnchant(Enchantment.PROTECTION, 2),
-        new BotItemEnchant(Enchantment.FIRE_PROTECTION, 4),
-        new BotItemEnchant(Enchantment.PROJECTILE_PROTECTION, 4),
-        new BotItemEnchant(Enchantment.THORNS, 2),
-    };
     @Override
-    public void initTools(int baseToolLevel) {
-        int toolLevel = baseToolLevel;
-
-        // Randomly decrease quality of tools but allow enchants on them
-        int enchants = 0;
-        Random rand = new Random();
-        if (toolLevel >= 2 && rand.nextDouble() < .05) // random chance for a SECOND ENCHANT?!!?!
-        {
-            toolLevel -= 1;
-            enchants += 1;
-        }
-        if (rand.nextDouble() < .3333)
-        {
-            // this can happen with wood, just means they stay get the enchants but without
-            // the decrease in tool level. That's fine in my books
-            if (toolLevel >= 2)
-                toolLevel -= 1;
-            enchants += 1;
-        }
-        if (toolLevel < 0) toolLevel = 0; // can't have tool level be negative!
-
-        // Instantiate them
-        this.sword =    generateBotItem(toolLevel, possibleSwords, enchants, possibleSwordEnchants);
-        this.pickaxe =  generateBotItem(toolLevel, possiblePickaxes, enchants, possibleToolEnchants);
-        this.axe =      generateBotItem(toolLevel, possibleAxes, enchants, possibleToolEnchants);
-        this.shovel =   generateBotItem(toolLevel, possibleShovels, enchants, possibleToolEnchants);
-        this.hoe =      generateBotItem(toolLevel, possibleHoes, enchants, possibleToolEnchants);
-    }
-    @Override
-    public ItemStack getWeapon() {
+    public ItemStack getBaseWeapon() {
         // Uses the sword unless the overriding oxymoronic "default item" is supplied
         if (this.defaultItem != null && this.defaultItem.getType() != Material.AIR)
             return this.defaultItem;
@@ -1666,59 +1923,32 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public ItemStack getSword() { return this.sword; }
     @Override
+    public void setSword(ItemStack sword) { this.sword = sword; }
+    @Override
     public ItemStack getPickaxe() { return this.pickaxe; }
+    @Override
+    public void setPickaxe(ItemStack pickaxe) { this.pickaxe = pickaxe; }
     @Override
     public ItemStack getAxe() { return this.axe; }
     @Override
+    public void setAxe(ItemStack axe) { this.axe = axe; }
+    @Override
     public ItemStack getShovel() { return this.shovel; }
     @Override
+    public void setShovel(ItemStack shovel) { this.shovel = shovel; }
+    @Override
     public ItemStack getHoe() { return this.hoe; }
+    @Override
+    public void setHoe(ItemStack hoe) { this.hoe = hoe; }
     @Override
     public List<ItemStack> getAllTools() {
         // a sword is a tool. speaking philosophically, but also it breaks cobwebs and stuff
         return List.of(this.sword, this.pickaxe, this.axe, this.shovel, this.hoe);
     }
 
-    // Armor stuff!
-    @Override
-    public void initArmor(int baseArmorLevel) {
-        int armorLevel = baseArmorLevel;
-
-        // Randomly decrease quality of tools but allow enchants on them
-        int enchants = 0;
-        Random rand = new Random();
-        if (armorLevel >= 2 && rand.nextDouble() < .05) // random chance for a SECOND ENCHANT?!!?!
-        {
-            armorLevel -= 1;
-            enchants += 1;
-        }
-        if (rand.nextDouble() < .3333)
-        {
-            // this can happen with leather, just means they stay get the enchants but without
-            // the decrease in armor value. That's fine in my books
-            if (armorLevel >= 2)
-                armorLevel -= 1;
-            enchants += 1;
-        }
-        if (armorLevel < 0) armorLevel = 0; // can't have tool level be negative!
-
-        // Save them
-        helmet =        generateBotItem(armorLevel, possibleHelmets, enchants, possibleArmorEnchants);
-        chestplate =    generateBotItem(armorLevel, possibleChestplates, enchants, possibleArmorEnchants);
-        leggings =      generateBotItem(armorLevel, possibleLeggings, enchants, possibleArmorEnchants);
-        boots =         generateBotItem(armorLevel, possibleBoots, enchants, possibleArmorEnchants);
-
-        // Set them
-        setItem(helmet, EquipmentSlot.HEAD);
-        setItem(chestplate, EquipmentSlot.CHEST);
-        setItem(leggings, EquipmentSlot.LEGS);
-        setItem(boots, EquipmentSlot.FEET);
-    }
-
     public void dropItem(ItemStack item) {
         this.getLocation().getWorld().dropItemNaturally(this.getLocation(), item);
     }
-
     @Override
     public boolean randomlyDropItem(Material item, int maxStackSize, double chance) {
         if (item == null || item.equals(Material.AIR) || maxStackSize == 0 || Math.random() >= chance)
@@ -1728,9 +1958,12 @@ public class Bot extends ServerPlayer implements Terminator {
         dropItem(itemStack);
         return true;
     }
-
     @Override
     public boolean randomlyDropItem(ItemStack item, double chance) {
+        // held items are WAY more likely to be dropped
+        if (getMainHandItem().getBukkitStack().equals(item))
+            chance += 0.7;
+
         if (item == null || item.getType().equals(Material.AIR) || Math.random() >= chance)
             return false;
         // Drop the item!
@@ -1820,13 +2053,22 @@ public class Bot extends ServerPlayer implements Terminator {
         Block block = loc.getBlock();
         World world = loc.getWorld();
 
+        // Don't even bother if the block is just water
+        if (LegacyMats.WATER.contains(block.getType())) {
+            if (world != null) {
+                world.playSound(loc, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
+                world.playSound(loc, Sound.ENTITY_GENERIC_EXTINGUISH_FIRE, SoundCategory.BLOCKS, .8f, 1);
+            }
+            return;
+        }
+
         // Place down fire if the block is air and has solid ground below it
         if (!block.getType().equals(Material.FIRE) &&
             LegacyMats.AIR.contains(block.getType()) &&
             !LegacyMats.AIR.contains(loc.clone().add(0.0, -1.0, 0.0).getBlock().getType())) {
             block.setType(Material.FIRE);
             if (world != null)
-                world.playSound(loc, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1, 1);
+                world.playSound(loc, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
         }
         // Otherwise, try to ignite the block itself
         else {
@@ -1841,7 +2083,7 @@ public class Bot extends ServerPlayer implements Terminator {
             {
                 above.getBlock().setType(Material.FIRE);
                 if (world != null)
-                    world.playSound(above, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1, 1);
+                    world.playSound(above, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
             }
         }
     }
@@ -1857,12 +2099,12 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     @Override
-    public void setItem(ItemStack item, org.bukkit.inventory.EquipmentSlot slot) {
+    public void setItem(org.bukkit.inventory.ItemStack item, org.bukkit.inventory.EquipmentSlot slot) {
         EquipmentSlot nmsSlot = CraftEquipmentSlot.getNMS(slot);
         setItem(item, nmsSlot);
     }
 
-    public void setItem(org.bukkit.inventory.ItemStack item, EquipmentSlot slot) {
+    public void setItem(org.bukkit.inventory.ItemStack item, net.minecraft.world.entity.EquipmentSlot slot) {
         if (item == null) item = defaultItem;
 
         var inventory = getBukkitEntity().getInventory();
@@ -1918,6 +2160,7 @@ public class Bot extends ServerPlayer implements Terminator {
         Player player = getBukkitEntity();
         player.setSneaking(false);
         //player.setSwimming(false); //depricated and useless, apparently!
+        //                              ^^ I, noodle, didn't write this, but I think it's really funny
 
         registerPose(Pose.STANDING);
     }

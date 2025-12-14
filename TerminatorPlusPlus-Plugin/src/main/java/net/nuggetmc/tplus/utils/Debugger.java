@@ -1,7 +1,7 @@
 package net.nuggetmc.tplus.utils;
 
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
@@ -12,7 +12,6 @@ import net.nuggetmc.tplus.api.utils.MathUtils;
 import net.nuggetmc.tplus.api.utils.MojangAPI;
 import net.nuggetmc.tplus.api.utils.PlayerUtils;
 import net.nuggetmc.tplus.bot.Bot;
-import net.nuggetmc.tplus.command.commands.AICommand;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.ArmorStand;
@@ -164,7 +163,6 @@ public class Debugger {
                 case 3: {
                     for (int i = 0; i < 30; i++) {
                         Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
-                        bot.setNeuralNetwork(NeuralNetwork.generateRandomNetwork());
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.STONE_AXE));
                     }
@@ -174,7 +172,6 @@ public class Debugger {
                 case 4: {
                     for (int i = 0; i < 40; i++) {
                         Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
-                        bot.setNeuralNetwork(NeuralNetwork.generateRandomNetwork());
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.IRON_AXE));
                     }
@@ -184,7 +181,6 @@ public class Debugger {
                 case 5: {
                     for (int i = 0; i < 50; i++) {
                         Bot bot = Bot.createBot(MathUtils.getRandomSetElement(locs), name, skin);
-                        bot.setNeuralNetwork(NeuralNetwork.generateRandomNetwork());
                         bot.setShield(true);
                         bot.setDefaultItem(new ItemStack(Material.DIAMOND_AXE));
                     }
@@ -200,7 +196,7 @@ public class Debugger {
 
     public void renderBots() {
         int rendered = 0;
-        for (Terminator fetch : TerminatorPlus.getInstance().getManager().fetch()) {
+        for (Terminator fetch : TerminatorPlusPlus.getInstance().getManager().fetch()) {
             rendered++;
             Bot bot = (Bot) fetch;
             ServerGamePacketListenerImpl connection = bot.getBukkitEntity().getHandle().connection;
@@ -223,7 +219,7 @@ public class Debugger {
 
         String[] skin = MojangAPI.getSkin("Kubepig");
 
-        TerminatorPlus plugin = TerminatorPlus.getInstance();
+        TerminatorPlusPlus plugin = TerminatorPlusPlus.getInstance();
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             for (int n = 1; n <= 40; n++) {
@@ -244,36 +240,31 @@ public class Debugger {
 
     public void tpall() {
         Player player = (Player) sender;
-        TerminatorPlus.getInstance().getManager().fetch().stream().filter(Terminator::isBotAlive).forEach(bot -> bot.getBukkitEntity().teleport(player));
-    }
-
-    public void viewsession() {
-        IntelligenceAgent session = ((AICommand) TerminatorPlus.getInstance().getHandler().getCommand("ai")).getSession();
-        Bukkit.getOnlinePlayers().stream().filter(ServerOperator::isOp).forEach(session::addUser);
+        TerminatorPlusPlus.getInstance().getManager().fetch().stream().filter(Terminator::isBotAlive).forEach(bot -> bot.getBukkitEntity().teleport(player));
     }
 
     public void block() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(bot -> bot.block(10, 10));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.block(10, 10));
     }
 
     public void shield() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(bot -> bot.setShield(true));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.setShield(true));
     }
 
     public void totem() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItemOffhand(new ItemStack(Material.TOTEM_OF_UNDYING)));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItemOffhand(new ItemStack(Material.TOTEM_OF_UNDYING)));
     }
 
     public void clearMainHand() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItem(new ItemStack(Material.AIR)));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItem(new ItemStack(Material.AIR)));
     }
 
     public void clearOffHand() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItemOffhand(new ItemStack(Material.AIR)));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(bot -> bot.setItemOffhand(new ItemStack(Material.AIR)));
     }
 
     public void offsets(boolean b) {
-        Agent agent = TerminatorPlus.getInstance().getManager().getAgent();
+        Agent agent = TerminatorPlusPlus.getInstance().getManager().getAgent();
         if (!(agent instanceof LegacyAgent)) {
             print("This method currently only supports " + ChatColor.AQUA + "LegacyAgent" + ChatColor.RESET + ".");
             return;
@@ -313,7 +304,7 @@ public class Debugger {
 
         print("Processing request asynchronously...");
 
-        Bukkit.getScheduler().runTaskAsynchronously(TerminatorPlus.getInstance(), () -> {
+        Bukkit.getScheduler().runTaskAsynchronously(TerminatorPlusPlus.getInstance(), () -> {
             try {
                 print("Fetching skin data from the Mojang API for:");
 
@@ -339,7 +330,7 @@ public class Debugger {
 
                 double f = .004 * players.size();
 
-                Bukkit.getScheduler().runTask(TerminatorPlus.getInstance(), () -> {
+                Bukkit.getScheduler().runTask(TerminatorPlusPlus.getInstance(), () -> {
                     skinCache.forEach((name, skin) -> {
                         Bot bot = Bot.createBot(loc, name, skin);
                         bot.setVelocity(new Vector(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize().multiply(f));
@@ -357,11 +348,11 @@ public class Debugger {
     }
 
     public void item() {
-        TerminatorPlus.getInstance().getManager().fetch().forEach(b -> b.setDefaultItem(new ItemStack(Material.IRON_SWORD)));
+        TerminatorPlusPlus.getInstance().getManager().fetch().forEach(b -> b.setDefaultItem(new ItemStack(Material.IRON_SWORD)));
     }
 
     public void j(boolean b) {
-        TerminatorPlus.getInstance().getManager().joinMessages = b;
+        TerminatorPlusPlus.getInstance().getManager().joinMessages = b;
     }
 
     public void epic(int n) {
@@ -381,7 +372,7 @@ public class Debugger {
     }
 
     public void tp() {
-        Terminator bot = MathUtils.getRandomSetElement(TerminatorPlus.getInstance().getManager().fetch().stream().filter(Terminator::isBotAlive).collect(Collectors.toSet()));
+        Terminator bot = MathUtils.getRandomSetElement(TerminatorPlusPlus.getInstance().getManager().fetch().stream().filter(Terminator::isBotAlive).collect(Collectors.toSet()));
 
         if (bot == null) {
             print("Failed to locate a bot.");
@@ -405,13 +396,13 @@ public class Debugger {
 
         Player player = (Player) sender;
 
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(TerminatorPlus.getInstance(), () -> {
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(TerminatorPlusPlus.getInstance(), () -> {
             print(player.getVelocity().getY());
         }, 0, 1);
     }
 
     public void hideNametags() { // this works for some reason
-        Set<Terminator> bots = TerminatorPlus.getInstance().getManager().fetch();
+        Set<Terminator> bots = TerminatorPlusPlus.getInstance().getManager().fetch();
 
         for (Terminator bot : bots) {
             Location loc = bot.getLocation();
@@ -434,7 +425,7 @@ public class Debugger {
     }
 
     public void sit() {
-        Set<Terminator> bots = TerminatorPlus.getInstance().getManager().fetch();
+        Set<Terminator> bots = TerminatorPlusPlus.getInstance().getManager().fetch();
 
         for (Terminator bot : bots) {
             Location loc = bot.getLocation();
@@ -465,13 +456,13 @@ public class Debugger {
 
         Player player = (Player) sender;
 
-        for (Terminator bot : TerminatorPlus.getInstance().getManager().fetch()) {
+        for (Terminator bot : TerminatorPlusPlus.getInstance().getManager().fetch()) {
             bot.faceLocation(player.getEyeLocation());
         }
     }
 
     public void toggleAgent() {
-        Agent agent = TerminatorPlus.getInstance().getManager().getAgent();
+        Agent agent = TerminatorPlusPlus.getInstance().getManager().getAgent();
 
         boolean b = agent.isEnabled();
         agent.setEnabled(!b);

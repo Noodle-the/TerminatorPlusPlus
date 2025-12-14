@@ -5,15 +5,14 @@ import net.nuggetmc.tplus.api.BotManager;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.TerminatorPlusAPI;
 import net.nuggetmc.tplus.api.agent.Agent;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.BotData;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.BotNode;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import net.nuggetmc.tplus.api.event.BotDamageByPlayerEvent;
 import net.nuggetmc.tplus.api.event.BotDeathEvent;
 import net.nuggetmc.tplus.api.event.BotFallDamageEvent;
 import net.nuggetmc.tplus.api.event.TerminatorLocateTargetEvent;
 import net.nuggetmc.tplus.api.goals.*;
 import net.nuggetmc.tplus.api.goals.Goal.EndGoal;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.nuggetmc.tplus.api.utils.BotUtils;
 import net.nuggetmc.tplus.api.utils.MathUtils;
 import net.nuggetmc.tplus.api.utils.PlayerUtils;
@@ -44,16 +43,16 @@ public class LegacyAgent extends Agent {
     private final LegacyBlockCheck blockCheck;
     private final Map<LivingEntity, BukkitRunnable> miningAnim = new HashMap<>();
     private final Set<Boat> boats = new HashSet<>();
-    private static final int CENTER_CHECK_DELAY = 20;
+    private static final int SAVE_LOCATION_DELAY = 25;
+    private static final int SCARED_CHECK_DELAY = 13;
     // previous position list
     private final Map<LivingEntity, Location> btList = new HashMap<>();
-    // if the bots are in the same position they were last center() check, every second or two
+    // if the bots are in the same position they were last saveLocation() check, every second or two
     private final Map<LivingEntity, Boolean> btCheck = new HashMap<>();
     private final Map<LivingEntity, Location> towerList = new HashMap<>();
     private final Set<Terminator> boatCooldown = new HashSet<>();
     private final Map<Block, Short> crackList = new HashMap<>();
     private final Map<BukkitRunnable, Byte> mining = new HashMap<>();
-    private final Set<Terminator> fallDamageCooldown = new HashSet<>();
     public boolean offsets = true;
     private List<LivingEntity> botsInPlayerList;
     private EnumTargetGoal goal;
@@ -87,7 +86,7 @@ public class LegacyAgent extends Agent {
     	manager.fetch().forEach(this::tickBot);
     }
 
-    private void center(Terminator bot) {
+    private void saveLocation(Terminator bot) {
         if (bot == null || !bot.isBotAlive()) {
             return;
         }
@@ -117,16 +116,63 @@ public class LegacyAgent extends Agent {
             return;
         }
 
-        if (bot.tickDelay(CENTER_CHECK_DELAY)) {
-            center(bot);
+        // Occasionally save the current location to detect if it's actually moving
+        if (bot.tickDelay(SAVE_LOCATION_DELAY)) {
+            saveLocation(bot);
         }
 
-        // Get some basic info to work off of
+        // Get some basic info to work off of (pt. 1)
         Location botLoc = bot.getLocation();
+
+        // FEAR CHECK
+        // Occasionally interrupt what it's doing and run away from some imminent hazards
+        // (this means explosives)
+        // (TNT minecarts could be abused because of their lack of ticking)
+        if (bot.tickDelay(SCARED_CHECK_DELAY)) {
+            int minScaredTicks = Integer.MAX_VALUE;
+            int currScaredTicks;
+            UUID spookiestEntity = null;
+
+            for (Entity entity : botLoc.getWorld().getNearbyEntities(
+                bot.getBotBoundingBox().expand(bot.getScaredDistance()),
+                e -> {
+                    var type = e.getType();
+                    return type.equals(EntityType.TNT) ||
+                        (type.equals(EntityType.CREEPER) && ((Creeper)e).getFuseTicks() > 0);
+                })) {
+                // If it found something to be scared of! find out how long it should be scared for
+                if (entity.getType().equals(EntityType.TNT))
+                    currScaredTicks = ((TNTPrimed)entity).getFuseTicks();
+                else // creeper ticks are inverted because they're always an entity or something idk
+                {
+                    Creeper c = (Creeper)entity;
+                    currScaredTicks = c.getMaxFuseTicks() - c.getFuseTicks();
+                    // ^ this technically might be an off-by-one, but idk how to check
+                    // and also it doesn't matter whatsoever
+                }
+
+                if (currScaredTicks < minScaredTicks) {
+                    minScaredTicks = currScaredTicks;
+                    spookiestEntity = entity.getUniqueId();
+                }
+            }
+
+            if (spookiestEntity != null) {
+                if (!(bot.getGoal() instanceof FleeGoal))
+                    bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Scared), 0.0);
+                // clamp the ticks just in case someone puts down a 10-hour fuse TNT or something...
+                minScaredTicks = Math.max(Math.min(minScaredTicks + 7, 120), 15);
+                bot.setGoal(new FleeGoal(minScaredTicks, spookiestEntity, 11.0));
+            }
+        }
+
+        // Get some basic info to work off of (pt. 2)
         Goal goal = bot.getGoal();
 
-        // Get a new goal (no preference) if there is none
+        // Get a new goal (no preference) if there is none or it's bored
         if (goal == null || bot.getBoredomDelay() == 0) {
+            if (bot.getBoredomDelay() == 0)
+                bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Boredom), 0.865);
             bot.selfSetNewGoal(goal == null);
         }
 
@@ -141,7 +187,10 @@ public class LegacyAgent extends Agent {
             }
             else { // otherwise, target location set manually
                 livingTarget = null;
-                targetLoc = goal.getLocation().clone();
+                targetLoc = goal.getLocation();
+                if (targetLoc != null)
+                    // just in case the goal was recklessly sending us an object already in use
+                    targetLoc = targetLoc.clone();
             }
         }
 
@@ -160,6 +209,7 @@ public class LegacyAgent extends Agent {
 
         // Invert the target location if it's going away from it
         // (there isn't really a better way to do this without changing a TON of different code)
+        Location baseTargetLoc = targetLoc.clone();
         if (!goal.isGoingTowards()) {
             // get vector from bot pos to "target", then subtract that from bot pos to get anti-vector
             targetLoc = botLoc.clone().subtract(targetLoc.clone().subtract(botLoc));
@@ -179,7 +229,6 @@ public class LegacyAgent extends Agent {
         LivingEntity botPlayer = bot.getBukkitEntity();
         Location targetOffset = offsets ? targetLoc.clone().add(bot.getOffset()) : targetLoc;
         // ^ not really sure what the offsets are for? might lead to bugs later so maybe remove it
-        boolean ai = bot.hasNeuralNetwork();
 
         // Everything after this can override it, but just as a default look where you're going please
         bot.faceLocation(targetOffset);
@@ -190,10 +239,9 @@ public class LegacyAgent extends Agent {
         blockCheck.clutch(bot, targetLoc);
 
         fallDamageCheck(bot);
-        miscellaneousChecks(bot, targetLoc);
 
         // ~~~~~~~~ Movement, in air, water, or land ~~~~~~~~
-        this.checkAllDirectionsAndMove(bot, botLoc, botPlayer, targetLoc, targetOffset, ai);
+        this.checkAllDirectionsAndMove(bot, botLoc, botPlayer, targetLoc, targetOffset);
 
         // Location is probably (hopefully) different after the movement calls, so update it
         botLoc = bot.getLocation();
@@ -203,27 +251,49 @@ public class LegacyAgent extends Agent {
         int excitementTicks = 0; // extra ticks to stave off boredom. If it's getting real close to its goal
         switch (goal.getEndGoal()) {
             case EndGoal.Burn:
+                Location burnBlockLoc = new Location(
+                    targetLoc.getWorld(),
+                    targetLoc.blockX(),
+                    targetLoc.blockY(),
+                    targetLoc.blockZ());
+                Material blockType = burnBlockLoc.getBlock().getType();
                 // If it's trying to ignite an entity, and it's already done that (or it fails the random delay check),
                 // then try to attack it instead! (aka fall through to case below it)
-                if (livingTarget == null || (livingTarget.getFireTicks() <= 0 && bot.tickDelay(3))) {
-                    if (!miningAnim.containsKey(botPlayer) && bot.calcCanPlaceBlock()) {
-                        Location blockCenter = new Location(
-                            targetLoc.getWorld(),
-                            targetLoc.blockX() + 0.5,
-                            targetLoc.blockY() + 0.5,
-                            targetLoc.blockZ() + 0.5);
-                        if (botLoc.distance(blockCenter) <= bot.getReach()) {
+                if (livingTarget == null || (livingTarget.getFireTicks() <= 0 && bot.tickDelay(5)
+                    && !LegacyMats.WATER.contains(blockType) && !blockType.equals(Material.LAVA))) {
+
+                    if (!miningAnim.containsKey(botPlayer) && (goal.getBooleanData() || bot.calcCanPlaceBlock())) {
+                        Location blockCenter = burnBlockLoc.clone().add(0.5, 0.5, 0.5);
+                        double distanceFromBlock = botLoc.distance(blockCenter);
+                        if (distanceFromBlock <= bot.getReach()) {
                             // Also check if you have eyeline to the block itself, meaning to the air right up until the block could exist
                             // I hope I did my math here right.
                             Vector upUntilBlock = blockCenter.clone().subtract(botLoc).toVector();
                             upUntilBlock = upUntilBlock.clone().normalize().multiply(Math.max(upUntilBlock.length() - 0.75, 0.0001));
                             if (LegacyUtils.checkFreeSpace(botLoc, blockCenter) || LegacyUtils.checkFreeSpace(botLoc,
-                                    new Location(targetLoc.getWorld(), upUntilBlock.getX(), upUntilBlock.getY(), upUntilBlock.getZ())))
+                                new Location(targetLoc.getWorld(), upUntilBlock.getX(), upUntilBlock.getY(), upUntilBlock.getZ())))
                             {
-                                // These special goal blocks are always placed. No check here
-                                bot.attemptIgniteBlock(blockCenter);
-                                if (goal.getBooleanData())
+                                // static target (single location)
+                                if (goal.getBooleanData()) {
+                                    // These special goal blocks are always placed. No check here
+                                    bot.attemptIgniteBlock(blockCenter);
                                     completedGoal = true;
+                                }
+                                // dynamic target (attacking entity)
+                                else {
+                                    // Chance to use a lava bucket instead if it's lucky and not too far away
+                                    if (Math.random() < bot.getPyromaniacLavaBucketChance()
+                                        && distanceFromBlock >= 0.85)
+                                    {
+                                        placeLiquidDown(bot, blockCenter.getWorld(), blockCenter, true);
+                                    }
+                                    else
+                                        bot.attemptIgniteBlock(blockCenter); // see comment above
+                                    excitementTicks = Math.clamp(150 - bot.getBoredomDelay(), 0, 70);
+
+                                    // Also set attack delay because we don't want it like spamming you with an axe right after this
+                                    bot.setAttackDelay(0.875);
+                                }
                             }
                         }
                     }
@@ -234,22 +304,19 @@ public class LegacyAgent extends Agent {
                 if (livingTarget != null && !miningAnim.containsKey(botPlayer)) {
                     Location botEyeLoc = botPlayer.getEyeLocation();
                     Location targetEyeLoc = livingTarget == null ? targetLoc.clone() : livingTarget.getEyeLocation();
+                    double distFromTarget = botEyeLoc.distance(targetEyeLoc);
 
-                    if (ai) {
-                        NeuralNetwork network = bot.getNeuralNetwork();
-                        network.feed(BotData.generate(bot, livingTarget,
-                            livingTarget == null ? false : livingTarget instanceof Player && ((Player) livingTarget).isBlocking()));
-                        if (network.check(BotNode.BLOCK) && botLoc.distance(targetLoc) < 6) {
-                            bot.block(10, 10);
-                        }
+                    // Possibly send a chat message if it's near the target but not quite close enough to attack
+                    if (distFromTarget > 4.0 && distFromTarget < 25.0 && bot.tickDelay(150)) {
+                        bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Nearby), 0.3);
                     }
 
-                    if (botEyeLoc.distance(targetEyeLoc) < 2.75 * bot.getReach() &&
+                    if (distFromTarget < 2.75 * bot.getReach() &&
                         (LegacyUtils.checkFreeSpace(botEyeLoc, targetEyeLoc) || //bot.calcLineOfSight(livingTarget)
                         LegacyUtils.checkFreeSpace(botEyeLoc, targetLoc))) {
                         if (attack(bot, livingTarget, botLoc)) {
                             // add a little excitement if it's getting too bored and it actually hit something
-                            excitementTicks = Math.clamp(90 - bot.getBoredomDelay(), 0, 15);
+                            excitementTicks = Math.clamp(140 - bot.getBoredomDelay(), 0, 50);
                         }
                     }
                 }
@@ -271,7 +338,12 @@ public class LegacyAgent extends Agent {
                 break;
             case EndGoal.Move:
                 // Goal completed if it got to the location
-                completedGoal = targetOffset.distance(botLoc) <= 1.5;
+                if (goal.isGoingTowards())
+                    completedGoal = targetOffset.distance(botLoc) <= 1.5;
+                // If it's running away, and it's far enough away, then good enough
+                else {
+                    completedGoal = baseTargetLoc.distance(botLoc) >= goal.getDoubleData();
+                }
                 break;
             case EndGoal.None:
                 // nothing to do really
@@ -288,9 +360,11 @@ public class LegacyAgent extends Agent {
 
     // Have to split this up because of the way it uses return statements
     // and there's no arbitrary goto's in Java! Grrrrrr.....
-    private void checkAllDirectionsAndMove(Terminator bot, Location botLoc, LivingEntity botPlayer, Location targetLoc, Location targetOffset, boolean ai) {
+    private void checkAllDirectionsAndMove(Terminator bot, Location botLoc, LivingEntity botPlayer, Location targetLoc, Location targetOffset) {
         boolean waterGround = (LegacyMats.WATER.contains(botLoc.clone().add(0, -0.1, 0).getBlock().getType())
                 && !LegacyMats.AIR.contains(botLoc.clone().add(0, -0.6, 0).getBlock().getType()));
+        boolean submerged = LegacyMats.WATER.contains(botLoc.getBlock().getType())
+            && LegacyMats.WATER.contains(botLoc.clone().add(0, 1, 0).getBlock().getType());
 
         // Calculate factor for trying to get unstuck
         // (there's a problem where it won't realize it's on the corner of a block and therefore won't
@@ -327,43 +401,63 @@ public class LegacyAgent extends Agent {
         
         // Does most of the checks which include mining only if it's on the ground or some equivalent
         boolean isSturdy = waterGround || bot.isBotOnGround() || onBoat(botPlayer);
+        
+        // Block clutches and blocks up fire/lava, and deals with other hazards
+        miscellaneousChecks(bot, targetLoc, submerged);
 
         // Possibly breaks blocks above itself/in front of its face, and maybe pillars upwards
         // this has to be outside the normal "sturdy ground" checks because the pillaring does have to be done in the air
         // (the first check here used to be bothXZ, but I don't think it should be like that? POSSIBLE REMOVE???????????)
-        if (withinTargetXZ && checkUp(bot, targetLoc, botPlayer, sameXZ, isSturdy)) return;
+        if (withinTargetXZ && checkUp(bot, targetLoc, botPlayer, sameXZ, isSturdy, submerged)) {
+            //System.out.println("- exited at checkUp()");
+            return;
+        }
 
         if (isSturdy) {
             // Checks surroundings and breaks blocks or otherwise reacts
-            if (checkAt(bot, block, botPlayer)) return;
+            if (checkAt(bot, block, botPlayer)) {
+                //System.out.println("- exited at checkAt()");
+                return;
+            }
     
-            if (checkFenceAndGates(bot, botLoc.getBlock(), botPlayer)) return;
+            if (checkFenceAndGates(bot, botLoc.getBlock(), botPlayer)) {
+                //System.out.println("- exited at checkFenceAndGates()");
+                return;
+            }
             
-            if (checkObstacles(bot, botLoc.getBlock(), botPlayer)) return;
+            if (checkObstacles(bot, botLoc.getBlock(), botPlayer)) {
+                //System.out.println("- exited at checkObstacles()");
+                return;
+            }
             
             // Possibly mine down if we're above the target and somewhat close?
-            if (checkDown(bot, botPlayer, targetLoc, bothXZ)) return;
+            if (checkDown(bot, botPlayer, targetLoc, bothXZ)) {
+                //System.out.println("- exited at checkDown()");
+                return;
+            }
             
             if (bothXZ) sideResult = checkSide(bot, targetLoc, botPlayer);
 
             switch (sideResult) {
                 case 1:
                     resetHand(bot, targetLoc, botPlayer);
-                    if (!noJump.contains(botPlayer) && !waterGround) move(bot, targetLoc, botLoc, targetOffset, ai, stuckCorrection);
+                    if (!noJump.contains(botPlayer) && !waterGround) move(bot, targetLoc, botLoc, targetOffset, stuckCorrection);
                     break; // this used to be a return. but it didn't have to be!
     
                 case 2:
-                    if (!waterGround) move(bot, targetLoc, botLoc, targetOffset, ai, stuckCorrection);
+                    if (!waterGround) move(bot, targetLoc, botLoc, targetOffset, stuckCorrection);
                     break;
             }
         }
         else if (LegacyMats.WATER.contains(botLoc.getBlock().getType())) {
+            // "anim" is a check for if it's actually swimming or just wading in water
+            // (or otherwise walking on the ground while submerged)
             swim(bot, targetOffset, botPlayer, targetLoc,
                 LegacyMats.WATER.contains(botLoc.clone().add(0, -1, 0).getBlock().getType()), stuckCorrection);
         }
     }
 
-    private void move(Terminator bot, Location targetLoc, Location loc, Location target, boolean ai, double stuckCorrection) {
+    private void move(Terminator bot, Location targetLoc, Location loc, Location target, double stuckCorrection) {
         Vector position = loc.toVector();
         Vector vel = target.toVector().subtract(position);
         vel.setY(0.0);
@@ -409,63 +503,7 @@ public class LegacyAgent extends Agent {
         // ????? idk what this was doing here. I just removed it
         // vel.setY(vel.getY() - Math.random() * 0.05);
         
-        if (ai) {
-            NeuralNetwork network = bot.getNeuralNetwork();
-
-            if (network.dynamicLR()) {
-                if (bot.isBotBlocking()) {
-                    vel.multiply(0.6);
-                }
-
-                if (distance <= 6) {
-
-                    // positive y rotation means left, negative means right
-                    // if left > right, value will be positive
-
-                    double value = network.value(BotNode.LEFT) - network.value(BotNode.RIGHT);
-
-                    vel.rotateAroundY(value * Math.PI / 8);
-
-                    if (network.check(BotNode.JUMP)) {
-                        bot.changeVel(vel);
-                    } else {
-                        bot.walk(vel.clone().setY(0));
-                        scheduler.runTaskLater(plugin, () -> bot.changeVel(vel), 10);
-                    }
-
-                    return;
-                }
-            } else {
-                boolean left = network.check(BotNode.LEFT);
-                boolean right = network.check(BotNode.RIGHT);
-
-                if (bot.isBotBlocking()) {
-                    vel.multiply(0.6);
-                }
-
-                if (left != right && distance <= 6) {
-
-                    if (left) {
-                        vel.rotateAroundY(Math.PI / 4);
-                    }
-
-                    if (right) {
-                        vel.rotateAroundY(-Math.PI / 4);
-                    }
-
-                    if (network.check(BotNode.JUMP)) {
-                        bot.changeVel(vel);
-                    } else {
-                        bot.walk(vel.clone().setY(0));
-                        scheduler.runTaskLater(plugin, () -> bot.changeVel(vel), 10);
-                    }
-
-                    return;
-                }
-            }
-        }
-        
-        bot.changeVel(vel);
+        bot.setVelButOnlyIfOnGround(vel);
     }
 
     private void fallDamageCheck(Terminator bot) {
@@ -565,6 +603,9 @@ public class LegacyAgent extends Agent {
             	loc.getBlock().setType(placeType);
             world.playSound(loc, sound, 1, 1);
 
+            // Send a message about it maybe
+            bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Clutch), 0.25);
+
             if (itemType == Material.WATER_BUCKET) {
                 bot.setItem(new ItemStack(Material.BUCKET));
 
@@ -598,13 +639,14 @@ public class LegacyAgent extends Agent {
         Vector vector = targetLocOffset.toVector().subtract(botPos.toVector());
         double distance = vector.length();
 
+        // NEVER swim down if it's above you
         if (botPos.getBlockY() < targetLoc.getBlockY()) {
             vector.setY(0);
         }
 
         vector.normalize().multiply(0.05);
-        vector.setY(vector.getY() * 1.2);
         vector.multiply(bot.getSpeedFactor(distance));
+        vector.setY(vector.getY() * 1.2);
 
         if (miningAnim.containsKey(playerNPC)) {
             BukkitRunnable task = miningAnim.get(playerNPC);
@@ -617,6 +659,8 @@ public class LegacyAgent extends Agent {
         if (anim) {
             bot.swim();
         } else {
+            // If it's walking while submerged, don't swim vertically
+            // and just walk slowly
             vector.setY(0);
             vector.multiply(0.7);
         }
@@ -628,8 +672,26 @@ public class LegacyAgent extends Agent {
         // if (!towards)
         //     vector.multiply(-1.0);
 
+        // Retain original velocity (BUT NOT ANY POSITIVE VERTICAL PART IF IT'S SWIMMING DOWN,
+        //  because swimming entities automatically float without AI and stuff I think?)
+        Vector origVel = bot.getVelocity();
+        if (vector.getY() < 0) {
+            if (origVel.getY() > 0) {
+                origVel.setY(0f);
+                vector.setY(vector.getY() * 3.0f);
+            }
+            else
+                vector.setY(vector.getY() * 2.6f);
+        }
+        vector.add(origVel);
+        // clamp swimming down speed    
+        double maxSwimSpeed = -0.3 * Math.min((1.0 - bot.getSpeedFactor(distance)) * 0.3 + 1.0, 0.85);
+        if (vector.getY() <= maxSwimSpeed)
+            vector.setY(maxSwimSpeed);
+
         bot.faceLocation(targetLoc);
-        bot.addVelocity(vector);
+        // bot.addVelocity(vector);
+        bot.setVelocity(vector);
     }
 
     private void tryCenterOnBlock(Terminator bot, LivingEntity botPlayer, Location targetLoc, boolean alsoJump) {
@@ -641,11 +703,12 @@ public class LegacyAgent extends Agent {
         // Gets velocity to center itself on that block
         Vector vector = locBlock.toVector().subtract(botPlayer.getLocation().toVector());
         if (vector.length() > 1) vector = vector.normalize();
-        vector.multiply(bot.getSpeedFactor(botPlayer.getLocation().distance(targetLoc)) * 0.1);
+        double dist = targetLoc == null ? 5.0 : botPlayer.getLocation().distance(targetLoc);
+        vector.multiply(bot.getSpeedFactor(dist) * 0.175);
 
         // Adds it to the original vel and clamps it
-        // Vector move = bot.getVelocity().add(vector); // DEBUG
-        Vector move = vector.clone();
+        Vector move = bot.getVelocity().add(vector); // DEBUG
+        //Vector move = vector.clone();
         if (move.length() > bot.getMaxAtypicalMovementSpeed()) // you telling me there's no clampLength function!?!!?
             move = move.normalize().multiply(bot.getMaxAtypicalMovementSpeed());
         
@@ -947,7 +1010,7 @@ public class LegacyAgent extends Agent {
                 	check = null;
             }
             if (LegacyMats.AIR.contains(player.getLocation().add(0, 2, 0).getBlock().getType())
-                && LegacyMats.AIR.contains(check.getType()))
+                && (check == null || LegacyMats.AIR.contains(check.getType())))
                 return null;
         }
 
@@ -959,7 +1022,8 @@ public class LegacyAgent extends Agent {
                 }, 15);
                 
         		npc.look(BlockFace.DOWN);
-        		downMine(npc, player, get);
+                tryCenterOnBlock(npc, player, targetLoc, false);
+        		// downMine(npc, player, get);
         	} else if (level == LegacyLevel.ABOVE)
         		npc.look(BlockFace.UP);
             preBreak(npc, player, get, level);
@@ -968,14 +1032,16 @@ public class LegacyAgent extends Agent {
         return level;
     }
 
-    private boolean checkUp(Terminator bot, Location targetLoc, LivingEntity botPlayer, boolean sameXZ, boolean isSturdy) {
-        Location a = botPlayer.getLocation();
-        Location b = targetLoc.clone();
+    private boolean checkUp(Terminator bot, Location targetLoc, LivingEntity botPlayer, boolean sameXZ, boolean isSturdy, boolean submerged) {
+        Location botLoc = botPlayer.getLocation();
 
-        a.setY(0);
-        b.setY(0);
+        // Location a = botLoc.clone();
+        // Location b = targetLoc.clone();
 
-        // boolean above = LegacyWorldManager.aboveGround(botPlayer.getLocation());
+        // a.setY(0);
+        // b.setY(0);
+
+        // boolean above = LegacyWorldManager.aboveGround(botLoc);
 
         // BlockFace dir = botPlayer.getFacing();
         // Block get;
@@ -1006,16 +1072,19 @@ public class LegacyAgent extends Agent {
         // }
 
         // Do some checks if it has to/will have to travel up
-        if (botPlayer.getLocation().getBlockY() < targetLoc.getBlockY() - 1) {
+        if (botLoc.getBlockY() < targetLoc.getBlockY() - 1) {// || !isSturdy) {
             // Gets 2 blocks the bot is in, plus the one above it
             // I'll call this its "vertical line" I guess
-            Material m0 = botPlayer.getLocation().getBlock().getType();
-            Material m1 = botPlayer.getLocation().add(0, 1, 0).getBlock().getType();
-            Material m2 = botPlayer.getLocation().add(0, 2, 0).getBlock().getType();
+            Material m0 = botLoc.getBlock().getType();
+            Material m1 = botLoc.clone().add(0, 1, 0).getBlock().getType();
+            Material m2 = botLoc.clone().add(0, 2, 0).getBlock().getType();
 
-            // If its vertical line is open, try to pillar up
-            if (LegacyMats.BREAK.contains(m0) && LegacyMats.BREAK.contains(m1) && LegacyMats.BREAK.contains(m2)) {
-
+            // If its vertical line is open (and it can't swim there), try to pillar up
+            if (!submerged &&
+                LegacyMats.BREAK.contains(m0) && LegacyMats.BREAK.contains(m1) // body needs to be not in substantial blocks (i.e. free to move)
+                && (LegacyMats.BREAK.contains(m2) // and either the block above must be free (so it can jump)
+                    || (!bot.isBotOnGround()))) // or the bot is currently in the middle of a jump
+            {
                 // This line doesn't account for the different blocks I added. It's also redundant anyway, this is set in a nested function.
                 // npc.setItem(new ItemStack(Material.COBBLESTONE));
 
@@ -1031,7 +1100,7 @@ public class LegacyAgent extends Agent {
                 bot.look(BlockFace.DOWN);
 
                 // this is m(-1) effectively
-                Block place = botPlayer.getLocation().getBlock().getRelative(BlockFace.DOWN);
+                Block place = botLoc.getBlock().getRelative(BlockFace.DOWN);
 
                 // Attempts to jump/center itself on the pillaring axis
                 if (bot.isBotOnGround()) {
@@ -1095,19 +1164,15 @@ public class LegacyAgent extends Agent {
                         bot.look(BlockFace.DOWN);
                     }, 1);
 
-                    System.out.println("Trying to place pillar block!");
                     if (bot.calcCanPlaceBlock()) {
                         // this old function is long and most if it is seemingly purposeless... I think it's time to put it down.
                         // (actually it prevents some bugs where it clips through the block so maybe it's doing something right...)
-                        System.out.println("--actually placed it!!!");
                         blockCheck.placeBlock(bot, botPlayer, place);
-                        // bot.attemptBlockPlace(botPlayer.getLocation().subtract(0, -1, 0), bot.getBuildingBlock(), true);
+                        // bot.attemptBlockPlace(botLoc.clone().subtract(0, -1, 0), bot.getBuildingBlock(), true);
                     }
 
                     if (!towerList.containsKey(botPlayer)) {
-                        if (sameXZ) {
-                            towerList.put(botPlayer, botPlayer.getLocation());
-                        }
+                        towerList.put(botPlayer, botLoc.clone());
                     }
                 }
                 
@@ -1134,11 +1199,12 @@ public class LegacyAgent extends Agent {
                 // but only if it's near the target? I don't get this one.
                 else if (sameXZ && LegacyMats.BREAK.contains(m1)) {
                     Block block = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
-                    if (block != null && block.getLocation().getBlockY() == botPlayer.getLocation().getBlockY()
+                    if (block != null && block.getLocation().getBlockY() == botLoc.getBlockY()
                         && !LegacyMats.BREAK.contains(block.getType())) {
                             bot.look(BlockFace.DOWN);
     
-                        downMine(bot, botPlayer, block);
+                        // downMine(bot, botPlayer, block);
+                        tryCenterOnBlock(bot, botPlayer, targetLoc, false);
                         preBreak(bot, botPlayer, block, LegacyLevel.BELOW);
                         return true;
                     }
@@ -1163,7 +1229,8 @@ public class LegacyAgent extends Agent {
             	return false;
             bot.look(BlockFace.DOWN);
 
-            downMine(bot, botPlayer, block);
+            // downMine(bot, botPlayer, block);
+            tryCenterOnBlock(bot, botPlayer, targetLoc, false);
             preBreak(bot, botPlayer, block, LegacyLevel.BELOW);
             return true;
         } else {
@@ -1181,7 +1248,8 @@ public class LegacyAgent extends Agent {
                 	return false;
                 bot.look(BlockFace.DOWN);
 
-                downMine(bot, botPlayer, block);
+                // downMine(bot, botPlayer, block);
+                tryCenterOnBlock(bot, botPlayer, null, false);
                 preBreak(bot, botPlayer, block, LegacyLevel.BELOW);
                 return true;
 
@@ -1191,40 +1259,25 @@ public class LegacyAgent extends Agent {
         }
     }
 
-    private void downMine(Terminator npc, LivingEntity player, Block block) {
-        if (!LegacyMats.NO_CRACK.contains(block.getType())) {
-            Location locBlock = player.getLocation();
-            locBlock.setX(locBlock.getBlockX() + 0.5);
-            locBlock.setZ(locBlock.getBlockZ() + 0.5);
-
-            Vector vector = locBlock.toVector().subtract(player.getLocation().toVector());
-            if (vector.length() > 1) vector = vector.normalize();
-            vector.setY(0);
-            vector.multiply(0.1);
-            npc.setVelocity(vector);
-        }
-
-        if (npc.isBotInWater()) {
-            Location locBlock = player.getLocation();
-            locBlock.setX(locBlock.getBlockX() + 0.5);
-            locBlock.setZ(locBlock.getBlockZ() + 0.5);
-
-            Vector vector = locBlock.toVector().subtract(player.getLocation().toVector());
-            if (vector.length() > 1) vector = vector.normalize();
-            vector.multiply(0.3);
-            vector.setY(-1);
-
-            if (!fallDamageCooldown.contains(npc)) {
-                fallDamageCooldown.add(npc);
-
-                scheduler.runTaskLater(plugin, () -> {
-                    fallDamageCooldown.remove(npc);
-                }, 10);
-            }
-
-            npc.setVelocity(vector);
-        }
-    }
+    // Seemingly useless function that I just removed below:
+    // private void downMine(Terminator npc, LivingEntity player, Block block) {
+    //     if (!LegacyMats.NO_CRACK.contains(block.getType())) {
+    //         tryCenterOnBlock(npc, player, null, false);
+    //     }
+    //     // If it's in water... it also tries to center itself?
+    //     // Why is this function like this...
+    //     if (npc.isBotInWater()) {
+    //         Location locBlock = player.getLocation();
+    //         locBlock.setX(locBlock.getBlockX() + 0.5);
+    //         locBlock.setZ(locBlock.getBlockZ() + 0.5);
+    //         // Tries to center itself but also makes it move down???
+    //         Vector vector = locBlock.toVector().subtract(player.getLocation().toVector());
+    //         if (vector.length() > 1) vector = vector.normalize();
+    //         vector.multiply(0.3);
+    //         vector.setY(-1);
+    //         npc.setVelocity(vector);
+    //     }
+    // }
 
     private boolean checkFenceAndGates(Terminator bot, Block block, LivingEntity player) {
         if (LegacyMats.FENCE.contains(block.getType()) || LegacyMats.GATES.contains(block.getType())) {
@@ -1428,46 +1481,53 @@ public class LegacyAgent extends Agent {
     }
 
     private void placeWaterDown(Terminator bot, World world, Location loc) {
-        if (loc.getBlock().getType() == Material.WATER) return;
+        placeLiquidDown(bot, world, loc, false);
+    }
+    private void placeLiquidDown(Terminator bot, World world, Location loc, boolean isLava) {
+        if (isLava ? (loc.getBlock().getType() == Material.LAVA)
+            : (loc.getBlock().getType() == Material.WATER))
+            return;
 
         bot.look(BlockFace.DOWN);
         bot.punch();
-        loc.getBlock().setType(Material.WATER);
-        world.playSound(loc, Sound.ITEM_BUCKET_EMPTY, 1, 1);
+        loc.getBlock().setType(isLava ? Material.LAVA : Material.WATER);
+        world.playSound(loc, isLava ? Sound.ITEM_BUCKET_EMPTY_LAVA : Sound.ITEM_BUCKET_EMPTY, 1, 1);
         bot.setItem(new org.bukkit.inventory.ItemStack(Material.BUCKET));
 
         scheduler.runTaskLater(plugin, () -> {
             Block block = loc.getBlock();
 
-            if (block.getType() == Material.WATER) {
-                bot.look(BlockFace.DOWN);
-                bot.setItem(new ItemStack(Material.WATER_BUCKET));
-                world.playSound(loc, Sound.ITEM_BUCKET_FILL, 1, 1);
+            if (isLava ? (block.getType() == Material.LAVA)
+                : (block.getType() == Material.WATER))
+            {
+                bot.faceLocation(loc);
+                bot.setItem(new ItemStack(isLava ? Material.LAVA_BUCKET : Material.WATER_BUCKET));
+                world.playSound(loc, isLava ? Sound.ITEM_BUCKET_FILL_LAVA : Sound.ITEM_BUCKET_FILL, 1, 1);
                 block.setType(Material.AIR);
             }
         }, 5);
     }
 
-    private void miscellaneousChecks(Terminator bot, Location targetLoc) {
+    private void miscellaneousChecks(Terminator bot, Location targetLoc, boolean submerged) {
         LivingEntity botPlayer = bot.getBukkitEntity();
         World world = botPlayer.getWorld();
-        String worldName = world.getName();
+        //String worldName = world.getName();
         Location loc = bot.getLocation();
 
         if (bot.isBotOnFire()) {
-            if (bot.getDimension() != World.Environment.NETHER) {
+            if (bot.getDimension() != World.Environment.NETHER && bot.calcCanWaterBucket(true)) {
                 placeWaterDown(bot, world, loc);
             }
         }
 
         Material atType = loc.getBlock().getType();
 
-        // Extinguishes fire if it's standing on it
+        // Extinguishes fire if it's standing in it
         if (atType == Material.FIRE || atType == Material.SOUL_FIRE) {
-            if (bot.getDimension() != World.Environment.NETHER) {
+            if (bot.getDimension() != World.Environment.NETHER && bot.calcCanWaterBucket()) {
                 placeWaterDown(bot, world, loc);
                 world.playSound(loc, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 1, 1);
-            } else {
+            } else if (bot.calcCanPlaceBlock()) {
                 bot.look(BlockFace.DOWN);
                 bot.punch();
                 world.playSound(loc, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 1, 1);
@@ -1477,9 +1537,9 @@ public class LegacyAgent extends Agent {
 
         // Extinguishes lava if it's standing in it
         if (atType == Material.LAVA) {
-            if (bot.getDimension() == World.Environment.NETHER) {
+            if (bot.getDimension() == World.Environment.NETHER && bot.calcCanPlaceBlock(true)) {
                 bot.attemptBlockPlace(loc, bot.getBuildingBlock(), false);
-            } else {
+            } else if (bot.calcCanWaterBucket(true)) {
                 placeWaterDown(bot, world, loc);
             }
         }
@@ -1489,21 +1549,21 @@ public class LegacyAgent extends Agent {
 
         // Extinguishes lava if its head is in it
         if (headType == Material.LAVA) {
-            if (bot.getDimension() == World.Environment.NETHER) {
+            if (bot.getDimension() == World.Environment.NETHER && bot.calcCanPlaceBlock(true)) {
                 bot.attemptBlockPlace(head, bot.getBuildingBlock(), false);
-            } else {
+            } else if (bot.calcCanWaterBucket(true)) {
                 placeWaterDown(bot, world, head);
             }
         }
 
         // Extinguishes fire if its head is in it
         if (headType == Material.FIRE || headType == Material.SOUL_FIRE) {
-            if (bot.getDimension() == World.Environment.NETHER) {
+            if (bot.getDimension() == World.Environment.NETHER && bot.calcCanPlaceBlock()) {
                 bot.look(BlockFace.DOWN);
                 bot.punch();
                 world.playSound(head, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 1, 1);
                 head.getBlock().setType(Material.AIR);
-            } else {
+            } else if (bot.calcCanWaterBucket()) {
                 placeWaterDown(bot, world, head);
             }
         }
@@ -1512,7 +1572,7 @@ public class LegacyAgent extends Agent {
         Material underType = under.getBlock().getType();
 
         // Extinguishes fire beneath it
-        if (underType == Material.FIRE || underType == Material.SOUL_FIRE) {
+        if ((underType == Material.FIRE || underType == Material.SOUL_FIRE) && bot.calcCanPlaceBlock()) {
             Block place = under.getBlock();
             bot.look(BlockFace.DOWN);
             bot.punch();
@@ -1525,7 +1585,7 @@ public class LegacyAgent extends Agent {
 
         // Replaces magma if it's standing on it
         if (under2Type == Material.MAGMA_BLOCK) {
-            if (LegacyMats.SPAWN.contains(under2Type)) {
+            if (LegacyMats.SPAWN.contains(under2Type) && bot.calcCanPlaceBlock()) {
                 bot.attemptBlockPlace(under2, bot.getBuildingBlock(), true);
             }
         }
@@ -1533,7 +1593,9 @@ public class LegacyAgent extends Agent {
         // This places a block beneath itself if it's falling, but not falling too far
         // but also it only does it if it's above water??
         // but only if it's below the target entity? All I know is that it's not pillaring
-        if (botPlayer.getLocation().getBlockY() <= targetLoc.getBlockY() + 1) {
+        // (also I made it not do it underwater because I think it's trying to stop its fall,
+        //      but that's obviously not necessary when swimming)
+        if (!submerged && botPlayer.getLocation().getBlockY() <= targetLoc.getBlockY() + 1) {
             if (!miningAnim.containsKey(botPlayer)) {
                 Vector vel = botPlayer.getVelocity();
                 double y = vel.getY();
@@ -1544,7 +1606,9 @@ public class LegacyAgent extends Agent {
                             && botPlayer.getEyeLocation().getBlock().getType().isAir()) {
 
                         Block place = loc.clone().add(0, -1, 0).getBlock();
-                        if (LegacyMats.WATER.contains(place.getType())) {
+                        if (LegacyMats.WATER.contains(place.getType()) && bot.calcCanPlaceBlock()) {
+                            //                        not really sure if this is an emergency.  ^^^
+
                             // Location mlgLoc = place.getLocation(); // literally just unused. okay???
 
                             bot.attemptBlockPlace(place.getLocation(), bot.getBuildingBlock(), true);
@@ -1556,6 +1620,7 @@ public class LegacyAgent extends Agent {
 
         underType = loc.clone().add(0, -0.6, 0).getBlock().getType();
 
+        // Boat clutching over lava
         if (underType == Material.LAVA) {
             if (!boatCooldown.contains(bot)) {
                 boatCooldown.add(bot);
@@ -1588,7 +1653,7 @@ public class LegacyAgent extends Agent {
                 Vector move = bot.getVelocity().add(vector).setY(0);
                 if (move.length() > 1) move = move.normalize();
                 move.multiply(0.5);
-                move.setY(0.42);
+                move.setY(bot.getJumpSpeed());
                 bot.setVelocity(move);
 
                 scheduler.runTaskLater(plugin, () -> {

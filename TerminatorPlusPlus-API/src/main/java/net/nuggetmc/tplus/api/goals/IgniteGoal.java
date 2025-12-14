@@ -6,19 +6,19 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
 public class IgniteGoal implements Goal {
-    private final boolean dynamicLocation;
+    private final boolean entityTarget;
     private final int boredomTicks;
     private final Location loc;
     private EnumTargetGoal targetType;
     
     public IgniteGoal(int boredomTicks, Location loc) {
-        this.dynamicLocation = false;
+        this.entityTarget = false;
         this.boredomTicks = boredomTicks;
         this.loc = loc;
         this.targetType = null;
     }
     public IgniteGoal(int boredomTicks, EnumTargetGoal targetType) {
-        this.dynamicLocation = true;
+        this.entityTarget = true;
         this.boredomTicks = boredomTicks;
         this.loc = null;
         this.targetType = targetType;
@@ -36,7 +36,7 @@ public class IgniteGoal implements Goal {
 
     @Override
     public EnumTargetGoal getTargetType() {
-        return dynamicLocation ? targetType : null;
+        return entityTarget ? targetType : null;
     }
 
     @Override
@@ -61,12 +61,16 @@ public class IgniteGoal implements Goal {
     }
     @Override
     public Location getLocation() {
-        return dynamicLocation ? null : loc;
+        return entityTarget ? null : loc;
     }
     @Override
     public boolean getBooleanData() {
         // this one returns if the bot should stop when it successfully ignites the location,
         // if it's an entity it's going after, it shouldn't!
-        return !dynamicLocation;
+        return !entityTarget;
+    }
+    @Override
+    public double getDoubleData() {
+        return 0;
     }
 }

@@ -2,7 +2,7 @@ package net.nuggetmc.tplus.bot;
 
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.BotManager;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.Terminator.Personality;
@@ -41,7 +41,7 @@ public class BotManagerImpl implements BotManager, Listener {
     private boolean addPlayerList = false;
 
     public BotManagerImpl() {
-        this.agent = new LegacyAgent(this, TerminatorPlus.getInstance());
+        this.agent = new LegacyAgent(this, TerminatorPlusPlus.getInstance());
         this.bots = ConcurrentHashMap.newKeySet(); //should fix concurrentmodificationexception
         this.numberFormat = NumberFormat.getInstance(Locale.US);
     }
@@ -191,7 +191,6 @@ public class BotManagerImpl implements BotManager, Listener {
             Bot bot = Bot.createBot(loc, name.replace("%", String.valueOf(i)), skin, level, personality);
 
             if (network != null) {
-                bot.setNeuralNetwork(network == NeuralNetwork.RANDOM ? NeuralNetwork.generateRandomNetwork() : network);
                 bot.setShield(true);
                 bot.setDefaultItem(new ItemStack(Material.WOODEN_AXE));
                 //bot.setRemoveOnDeath(false);
@@ -257,6 +256,14 @@ public class BotManagerImpl implements BotManager, Listener {
         return null;
     }
 
+    public int getBotCount() {
+        return bots.size();
+    }
+
+    public void forEachBot(java.util.function.Consumer<? super Terminator> task) {
+        bots.forEach(task);
+    }
+
     @Override
     public boolean isMobTarget() {
         return mobTarget;
@@ -296,7 +303,8 @@ public class BotManagerImpl implements BotManager, Listener {
     public void onMobTarget(EntityTargetLivingEntityEvent event) {
         if (mobTarget || event.getTarget() == null)
             return;
-        Bot bot = (Bot) getBot(event.getTarget().getUniqueId());
+        Terminator bot = (Terminator) getBot(event.getTarget().getUniqueId());
+        // ^ this previously said Bot. It's supposed to be the interface! dumbass!
         if (bot != null) {
             event.setCancelled(true);
         }

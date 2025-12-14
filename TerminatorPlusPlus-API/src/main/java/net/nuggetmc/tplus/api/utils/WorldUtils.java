@@ -78,15 +78,15 @@ public class WorldUtils {
         return null;
     }
 
-    private static final int MAX_RANDOM_TRIES = 4;
-    public static Location getRandomBlockAboveGround(Location center, double maxRadius) {
+    private static final int MAX_RANDOM_TRIES = 6;
+    public static Location getRandomBlockAboveGround(Location center, double minRadius, double maxRadius) {
         Random rand = new Random();
         double theta, radius;
         Location loc = null, temp;
 
         for (int i = 0; i < MAX_RANDOM_TRIES; i++) {
             theta = rand.nextDouble() * 2.0 * Math.PI;
-            radius = rand.nextDouble() * maxRadius;
+            radius = rand.nextDouble() * (maxRadius - minRadius) + minRadius;
             loc = center.clone().add(Math.sin(theta) * radius, 0.0, Math.cos(theta) * radius);
             //System.out.println("-loc in contention: ("
             //    + String.format("%.1f", loc.getX()) + ", "
@@ -106,7 +106,7 @@ public class WorldUtils {
         return loc; // so it still returns something even if the final one doesn't work out
     }
 
-    private static final int HEIGHT_SEARCH = 12;
+    private static final int HEIGHT_SEARCH = 15;
     public static Location getBlockAboveGroundSameXZ(Location loc) {
         // return loc;
         World w = loc.getWorld();

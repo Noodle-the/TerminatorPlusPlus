@@ -1,11 +1,16 @@
 package net.nuggetmc.tplus.command.commands;
 
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.kyori.adventure.util.TriState;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.LivingEntity;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus.BotTalkingMode;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
+import net.nuggetmc.tplus.api.utils.WorldUtils;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
 import net.nuggetmc.tplus.command.CommandHandler;
 import net.nuggetmc.tplus.command.CommandInstance;
@@ -14,6 +19,7 @@ import net.nuggetmc.tplus.utils.Debugger;
 import net.nuggetmc.tplus.bot.Bot;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -28,20 +34,19 @@ import java.util.stream.Collectors;
 
 public class BotCommand extends CommandInstance {
 
-    private final TerminatorPlus plugin;
+    private final TerminatorPlusPlus plugin;
     private final CommandHandler handler;
     private final BotManagerImpl manager;
     private final LegacyAgent agent;
     private final BukkitScheduler scheduler;
     private final DecimalFormat formatter;
     private final Map<String, ItemStack[]> armorTiers;
-    private AICommand aiManager;
 
     public BotCommand(CommandHandler handler, String name, String description, String... aliases) {
         super(handler, name, description, aliases);
 
         this.handler = commandHandler;
-        this.plugin = TerminatorPlus.getInstance();
+        this.plugin = TerminatorPlusPlus.getInstance();
         this.manager = plugin.getManager();
         this.agent = (LegacyAgent) manager.getAgent();
         this.scheduler = Bukkit.getScheduler();
@@ -61,21 +66,17 @@ public class BotCommand extends CommandInstance {
             desc = "Create a bot.",
             autofill = "createAutofill"
     )
-    public void create(CommandSender sender, @Arg("name") String name, @Arg("botLevel") int level, @OptArg("botPersonality") String givenPersonality, @TextArg @OptArg("loc") String loc) {
-        // for invalid level
-        if (level < 0)
+    public void create(CommandSender sender, @Arg("name") String name, @Arg("skillPoints") int skillPoints, @OptArg("botPersonality") String givenPersonality, @TextArg @OptArg("loc") String loc) {
+        // for invalid skill points
+        if (skillPoints < 0)
         {
-            sender.sendMessage("Cannot create bot with negative level of: " + level + ".");
+            sender.sendMessage("Cannot create bot with negative skill points of: " + skillPoints + ".");
             return;
         }
-        if (level > Bot.MAX_LEVEL)
-        {
-            sender.sendMessage("Cannot create bot with level " + level + ", when maximum is " + Bot.MAX_LEVEL + ".");
-            return;
-        }
+        // fuckin' no given max skill level
         
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
-        Personality personality = Bot.getNamedOrRandomPersonality(givenPersonality);
+        Personality personality = Terminator.getNamedPersonalityOrRandom(givenPersonality);
         if (loc != null && !loc.isEmpty()) {
             Player player = Bukkit.getPlayer(loc);
             if (player != null) {
@@ -103,7 +104,7 @@ public class BotCommand extends CommandInstance {
                 sender.sendMessage("Spawning bot at 0, 0, 0 in world " + location.getWorld().getName() + " because no location was specified.");
             }
         }
-        manager.createBots(sender, name, name, 1, location, level, personality);
+        manager.createBots(sender, name, name, 1, location, skillPoints, personality);
     }
 
     @Autofill
@@ -111,9 +112,11 @@ public class BotCommand extends CommandInstance {
         List<String> output = new ArrayList<>();
 
         if (args.length == 3) {
-            // Level
-            for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
-                output.add(String.valueOf(i));
+            // Skill points
+            // (unfortunately no max anymore really)
+
+            // for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
+            //     output.add(String.valueOf(i));
         } else if (args.length == 4) {
             // Personality
             for (Personality p : Terminator.Personality.values())
@@ -128,49 +131,39 @@ public class BotCommand extends CommandInstance {
             desc = "Spawns a random player bot somewhere near the executing player.",
             autofill = "createNearbyAutofill"
     )
-    public void createNearby(CommandSender sender, @Arg("botLevel") int level, @TextArg @OptArg("botPersonality") String givenPersonality) {
+    public void createNearby(CommandSender sender, @Arg("skillPoints") int skillPoints, @TextArg @OptArg("botPersonality") String givenPersonality) {
         // Error handling for no given player
         if (!(sender instanceof Player))
         {
             sender.sendMessage("Cannot create a bot nearby player, because command sender is not a player.");
             return;
         }
-        // for invalid level
-        if (level < 0)
+        // for invalid skill points
+        if (skillPoints < 0)
         {
-            sender.sendMessage("Cannot create bot with negative level of: " + level + ".");
+            sender.sendMessage("Cannot create bot with negative skill points of: " + skillPoints + ".");
             return;
         }
-        if (level > Bot.MAX_LEVEL)
-        {
-            sender.sendMessage("Cannot create bot with level " + level + ", when maximum is " + Bot.MAX_LEVEL + ".");
-            return;
-        }
+        // unfortunately no given max for skill points. might implement something to figure it out though...
 
         // Randomize location to somewhere kinda nearby
-        Location location = ((Player) sender).getLocation();
-        Random rand = new Random();
-        double theta = rand.nextDouble() * 2.0 * Math.PI;
-        double radius = rand.nextDouble() * 45.0 + 85.0;
-        location.set(
-            location.getX() + Math.sin(theta) * radius,
-            location.getY(),
-            location.getZ() + Math.cos(theta) * radius);
-        // Just put it at the highest part of the world, because that's good enough and
-        // they can water bucket anyways (most of the time)
-        location.setY(location.getWorld().getHighestBlockYAt(location) + 1.0);
-        
+        Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), 80.0, 170.0);
+        // sometimes it fails so just fail if it fails!
+        if (location == null) {
+            sender.sendMessage("Could not generate a spawn location for bot.");
+            return;
+        }
         
         // Randomize name & personality and spawn it
-        var namePair = TerminatorPlus.getInstance().getBonusHCStuff().GenerateNewNamePair();
-        var personality = Bot.getNamedOrRandomPersonality(givenPersonality);
-        manager.createBots(sender, namePair.displayName, namePair.skinName, 1, location, level, personality);
-        TerminatorPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby..."
-            + (TerminatorPlus.isDebugVerbosity(1) ? " (and they're located at "
+        var namePair = TerminatorPlusPlus.getInstance().getNamingHelper().GenerateNewNamePair();
+        var personality = Terminator.getNamedPersonalityOrRandom(givenPersonality);
+        manager.createBots(sender, namePair.displayName, namePair.skinName, 1, location, skillPoints, personality);
+        TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby..."
+            + (TerminatorPlusPlus.isDebugVerbosity(1) ? " (and they're located at "
                 + String.format("%.1f", location.getX()) + ", "
                 + String.format("%.1f", location.getY()) + ", "
-                + String.format("%.1f", location.getZ()) + "). Level: "
-                + level + ", Personality: " + personality
+                + String.format("%.1f", location.getZ()) + "). Skill Points: "
+                + skillPoints + ", Personality: " + personality
             : ""));
     }
 
@@ -179,9 +172,11 @@ public class BotCommand extends CommandInstance {
         List<String> output = new ArrayList<>();
 
         if (args.length == 2) {
-            // Level
-            for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
-                output.add(String.valueOf(i));
+            // Skill Points
+            // (no way to do this anymore because there's so many values now :) )
+
+            // for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
+            //     output.add(String.valueOf(i));
         } else if (args.length == 3) {
             // Personality
             for (Personality p : Terminator.Personality.values())
@@ -420,14 +415,6 @@ public class BotCommand extends CommandInstance {
         int size = manager.fetch().size();
         manager.reset();
         sender.sendMessage("Removed " + ChatColor.RED + ChatUtils.NUMBER_FORMAT.format(size) + ChatColor.RESET + " entit" + (size == 1 ? "y" : "ies") + ".");
-
-        if (aiManager == null) {
-            this.aiManager = (AICommand) handler.getCommand("ai");
-        }
-
-        if (aiManager != null && aiManager.hasActiveSession()) {
-            Bukkit.dispatchCommand(sender, "ai stop");
-        }
     }
 
     /*
@@ -576,18 +563,37 @@ public class BotCommand extends CommandInstance {
             }
         } else if (arg1.equalsIgnoreCase("debugverbosity")) {
             if (arg2 == null) {
-                sender.sendMessage("Current debug verbosity level is: " + TerminatorPlus.getDebugVerbosity());
+                sender.sendMessage("Current debug verbosity level is: " + TerminatorPlusPlus.getDebugVerbosity());
                 return;
             }
             try {
                 int debugLevel = Integer.parseInt(arg2.trim());
                 if (debugLevel < 0) debugLevel = 0;
-                TerminatorPlus.setDebugVerbosity(debugLevel);
+                TerminatorPlusPlus.setDebugVerbosity(debugLevel);
                 sender.sendMessage("Debug versbosity set to level " + debugLevel + ".");
             }
             catch (NumberFormatException e) {
                 sender.sendMessage("Verbosity argument \"" + arg2 + "\" is not a valid integer.");
             }
+        } else if (arg1.equalsIgnoreCase("talkingBots")) {
+            if (arg2 == null) {
+                sender.sendMessage("Current bot talking mode: " + TerminatorPlusPlus.getBotTalking().name() + ".");
+                return;
+            }
+            BotTalkingMode mode = null;
+            String namedMode = arg2.trim().toLowerCase();
+            for (BotTalkingMode possibleMode : BotTalkingMode.values()) {
+                if (namedMode.equals(possibleMode.name().toLowerCase())) {
+                    mode = possibleMode;
+                    break;
+                }
+            }
+            if (mode == null) {
+                sender.sendMessage("Invalid bot talking mode given of \"" + arg2.trim() + "\"");
+                return;
+            }
+            TerminatorPlusPlus.setBotTalking(mode);
+            sender.sendMessage("Bot talking mode set to: " + mode + ".");
         } else {
             noActualOptions = true;
         }
@@ -595,12 +601,13 @@ public class BotCommand extends CommandInstance {
         if (noActualOptions) {
             sender.sendMessage(ChatUtils.LINE);
             sender.sendMessage(ChatColor.GOLD + "Bot Settings" + extra);
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "talkingBots" + ChatUtils.BULLET_FORMATTED + "Whether/in what way bots send messages (disabled, in chat, or above their heads).");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "setgoal" + ChatUtils.BULLET_FORMATTED + "Set the global bot target selection method.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "mobtarget" + ChatUtils.BULLET_FORMATTED + "Allow all bots to be targeted by hostile mobs.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "playertarget" + ChatUtils.BULLET_FORMATTED + "Sets a player name for spawned bots to focus on if the goal is PLAYER.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addplayerlist" + ChatUtils.BULLET_FORMATTED + "Adds newly spawned bots to the player list. This allows the bots to be affected by player selectors like @a and @p.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "region" + ChatUtils.BULLET_FORMATTED + "Sets a region for the bots to prioritize entities inside.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
             sender.sendMessage(ChatUtils.LINE);
         }
     }
@@ -620,34 +627,40 @@ public class BotCommand extends CommandInstance {
         // ^^ what is that about? those are referenced nowhere else here
 
         if (args.length == 2) {
+            output.add("debugverbosity");
+            output.add("talkingBots");
             output.add("setgoal");
             output.add("mobtarget");
             output.add("playertarget");
             output.add("addplayerlist");
             output.add("region");
-            output.add("debugverbosity");
         } else if (args.length == 3) {
-            if (args[1].equalsIgnoreCase("setgoal")) {
-                Arrays.stream(EnumTargetGoal.values()).forEach(goal -> output.add(goal.name().replace("_", "").toLowerCase()));
-            }
-            if (args[1].equalsIgnoreCase("mobtarget")) {
-                output.add("true");
-                output.add("false");
-            }
-            if (args[1].equalsIgnoreCase("playertarget")) {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    output.add(player.getName());
-                }
-            }
-            if (args[1].equalsIgnoreCase("addplayerlist")) {
-                output.add("true");
-                output.add("false");
-            }
             if (args[1].equalsIgnoreCase("debugverbosity")) {
                 output.add("0");
                 output.add("1");
                 output.add("2");
                 output.add("3"); // might go more than that but whatever
+            }
+            else if (args[1].equalsIgnoreCase("talkingBots")) {
+                for (var possibleMode : BotTalkingMode.values()) {
+                    output.add(possibleMode.name());
+                }
+            }
+            else if (args[1].equalsIgnoreCase("setgoal")) {
+                Arrays.stream(EnumTargetGoal.values()).forEach(goal -> output.add(goal.name().replace("_", "").toLowerCase()));
+            }
+            else if (args[1].equalsIgnoreCase("mobtarget")) {
+                output.add("true");
+                output.add("false");
+            }
+            else if (args[1].equalsIgnoreCase("playertarget")) {
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    output.add(player.getName());
+                }
+            }
+            else if (args[1].equalsIgnoreCase("addplayerlist")) {
+                output.add("true");
+                output.add("false");
             }
         }
 

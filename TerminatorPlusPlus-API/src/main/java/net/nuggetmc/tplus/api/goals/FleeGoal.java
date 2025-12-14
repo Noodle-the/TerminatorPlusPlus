@@ -7,24 +7,39 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
 
 public class FleeGoal implements Goal {
     private final int boredomTicks;
+    private final double acceptableDist;
     private UUID attacker;
 
     public FleeGoal() {
         this(null);
     }
+    public FleeGoal(double acceptableDist) {
+        this(null, acceptableDist);
+    }
     public FleeGoal(UUID attacker) {
-        this(187, attacker); // 12.5 seconds by default
+        this(attacker, Double.POSITIVE_INFINITY);
+    }
+    public FleeGoal(UUID attacker, double acceptableDist) {
+        this(187, attacker, acceptableDist); // 12.5 seconds by default
     }
     public FleeGoal(int boredomTicks) {
         this(boredomTicks, null);
     }
+    public FleeGoal(int boredomTicks, double acceptableDist) {
+        this(boredomTicks, null, acceptableDist);
+    }
     public FleeGoal(int boredomTicks, UUID attacker) {
+        this(boredomTicks, attacker, Double.POSITIVE_INFINITY);
+    }
+    public FleeGoal(int boredomTicks, UUID attacker, double acceptableDist) {
         this.boredomTicks = boredomTicks;
         this.attacker = attacker;
+        this.acceptableDist = acceptableDist;
     }
 
     @Override
@@ -34,7 +49,7 @@ public class FleeGoal implements Goal {
 
     @Override
     public EndGoal getEndGoal() {
-        return EndGoal.None;
+        return EndGoal.Move;
     }
 
     @Override
@@ -66,11 +81,18 @@ public class FleeGoal implements Goal {
     @Override
     public Location getLocation() {
         // specify location this way if that's how it's done
-        return attacker == null ? null : Bukkit.getEntity(attacker).getLocation();
+        if (attacker == null)
+            return null;
+        Entity e = Bukkit.getEntity(attacker);
+        return e == null ? null : e.getLocation();
         // this doesn't account for the entity being in another dimension but... whatever I don't care that much
     }
     @Override
     public boolean getBooleanData() {
         return false;
+    }
+    @Override
+    public double getDoubleData() {
+        return acceptableDist;
     }
 }

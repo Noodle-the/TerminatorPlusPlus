@@ -3,6 +3,7 @@ package net.nuggetmc.tplus.api;
 import com.mojang.authlib.GameProfile;
 import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import net.nuggetmc.tplus.api.goals.Goal;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,7 +12,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -27,13 +27,33 @@ public interface Terminator {
         Pyromaniac,
         Fearful,
     }
+    public static final Personality[] PERSONALITIES = Personality.values();
+    public static Personality getNamedPersonalityOrNull(String name) {
+        if (name == null)
+            return null;
+
+        String lowerCaseName = name.toLowerCase().trim();
+        for (int i = 0; i < PERSONALITIES.length; ++i)
+            if (PERSONALITIES[i].name().toLowerCase().equals(lowerCaseName))
+                return PERSONALITIES[i];
+
+        return null;
+    }
+    public static Personality getNamedPersonalityOrRandom(String name) {
+        Personality p = getNamedPersonalityOrNull(name);
+        if (name != null)
+            return p;
+        return getRandomPersonality();
+    }
+    public static Personality getRandomPersonality() {
+        return PERSONALITIES[(int)(Math.random() * PERSONALITIES.length)];
+    }
 
     String getBotName();
 
-    int getBotLevel(); // gets the difficulty level of the bot
-
     Personality getBotPersonality();
     boolean isBotOfPersonality(Personality p);
+    void setBotPersonalityOrRandomize(Personality p);
 
     int getEntityId();
 
@@ -41,30 +61,23 @@ public interface Terminator {
 
     LivingEntity getBukkitEntity();
 
-    NeuralNetwork getNeuralNetwork();
-
-    void setNeuralNetwork(NeuralNetwork neuralNetwork);
-
-    boolean hasNeuralNetwork();
-
     Goal getGoal();
 
     Location getLocation();
 
-    double getReach();
-
     // Tools/weapon stuff!
-    void initTools(int baseToolLevel);
-    ItemStack getWeapon();
+    ItemStack getBaseWeapon();
     ItemStack getSword();
+    void setSword(ItemStack sword);
     ItemStack getPickaxe();
+    void setPickaxe(ItemStack pickaxe);
     ItemStack getAxe();
+    void setAxe(ItemStack axe);
     ItemStack getShovel();
+    void setShovel(ItemStack shovel);
     ItemStack getHoe();
+    void setHoe(ItemStack hoe);
     List<ItemStack> getAllTools();
-
-    // Armor stuff
-    void initArmor(int baseArmorLevel);
 
     boolean randomlyDropItem(Material item, int maxStackSize, double chance);
 
@@ -96,6 +109,7 @@ public interface Terminator {
     
     // Tick delays
     byte getAttackDelay();
+    void setAttackDelay(double multiplier);
     byte getBlockDelay();
     byte getWaterBucketDelay();
     byte getJumpDelay();
@@ -104,17 +118,28 @@ public interface Terminator {
     double getSpeedFactor(double distance);
     double getMaxAtypicalMovementSpeed(); // fucked up name but means capping any movement that isn't through move() or swim()
     double getJumpSpeed();
+    double getReach();
+    double getScaredDistance();
+    double getPyromaniacLavaBucketChance();
 
     // Random chances (these have built in delays)
-    boolean calcCanWaterBucket(); // this one is done in LegacyAgent, so the tick check has to be done here
+    boolean calcCanWaterBucket();
+    boolean calcCanWaterBucket(boolean prettyPlease);
     boolean calcCanJump();
+    boolean calcCanPlaceBlock(boolean emergency);
     boolean calcCanPlaceBlock();
 
     // Other personality/context-based things
     Material getBuildingBlock();
     ItemStack getFunnyItem();
+    float getBotAssociatedHue();
 
     // ~ End of that section ~
+
+    // Chat message stuff
+    boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
+    boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
+    double getTalkativeness();
 
     // function to apply to the Y values of vectors for when the bot is figuring out where to go
     // (for dep-prioritizing vertical movement when tracking something far away)
@@ -134,10 +159,6 @@ public interface Terminator {
 
     void setBoredomDelay(int boredomTicks);
 
-    void setBotLevel(int level);
-
-    void setBotPersonality(Personality p);
-
     void trackNewTickLocation(Location loc);
 
     double getCurrentCumulativeSpeed(int collectiveTickCount);
@@ -153,7 +174,7 @@ public interface Terminator {
         setBotPitch(pitch);
     }
 
-    void changeVel(Vector velocity);
+    void setVelButOnlyIfOnGround(Vector velocity);
 
     void jump();
 
@@ -189,7 +210,7 @@ public interface Terminator {
 
     void setItem(ItemStack item);
 
-    void setItem(ItemStack item, EquipmentSlot slot);
+    void setItem(ItemStack item, org.bukkit.inventory.EquipmentSlot slot);
 
     void setItemOffhand(ItemStack item);
 

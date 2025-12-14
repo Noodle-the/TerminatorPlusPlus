@@ -1,6 +1,5 @@
 name: TerminatorPlusPlus
-main: net.nuggetmc.tplus.TerminatorPlus
-# main: io.papermc.tplusplus.TerminatorPlusPlus
+main: net.nuggetmc.tplus.TerminatorPlusPlus
 version: ${version}
 api-version: 1.16 # Set to 1.16 so the plugin loads, and we can tell the user that it may not be compatible with their version, because people can't scroll up.
 # api-version: '1.20'

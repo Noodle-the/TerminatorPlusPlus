@@ -192,26 +192,6 @@ public class IntelligenceAgent {
 
         Map<BotNode, Map<BotDataType, List<Double>>> lists = new HashMap<>();
 
-        winners.forEach(bot -> {
-            Map<BotNode, Map<BotDataType, Double>> data = bot.getNeuralNetwork().values();
-
-            data.forEach((nodeType, node) -> {
-                if (!lists.containsKey(nodeType)) {
-                    lists.put(nodeType, new HashMap<>());
-                }
-
-                Map<BotDataType, List<Double>> nodeValues = lists.get(nodeType);
-
-                node.forEach((dataType, value) -> {
-                    if (!nodeValues.containsKey(dataType)) {
-                        nodeValues.put(dataType, new ArrayList<>());
-                    }
-
-                    nodeValues.get(dataType).add(value);
-                });
-            });
-        });
-
         Set<Map<BotNode, Map<BotDataType, Double>>> profiles = new HashSet<>();
 
         double mutationSize = Math.pow(Math.E, 2); //MathUtils.getMutationSize(generation);

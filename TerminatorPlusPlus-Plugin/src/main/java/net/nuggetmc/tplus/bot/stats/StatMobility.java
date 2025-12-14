@@ -1,0 +1,68 @@
+package net.nuggetmc.tplus.bot.stats;
+
+public class StatMobility extends BotStat {
+    @Override
+    public int getMaxLevel() { return 9; }
+
+    // Movement stuff
+    public double getBaseSpeedMultiplier() {
+        // From 95% to like 107%? idk it's crazy when they're fast
+        return levelFactor() * 0.12 + 0.95;
+    }
+    public double getAtypicalMovementSpeed() {
+        // typical walking speed is ~0.4 I believe.
+        return levelFactor() * 0.225 + 0.3;
+    }
+    
+    // Tick delays
+    public byte calcRandomizedBlockDelay() {
+        return (byte)Math.ceil(
+            // Delay mostly based upon level
+            // max delay is only about 1 second, they need to build kinda fast
+            (1.0 - levelFactor()) * 35 +
+            // Also add some randomization, just for fun!
+            // at max, only changes it by a little over a second in either direction
+            (Math.random() * 2.0 - 1.0) *
+            ((1.0 - levelFactor()) * 30.0)
+            );
+    }
+    public byte calcRandomizedWaterBucketDelay() {
+        return (byte)Math.ceil(
+            // Delay mostly based upon level
+            // max typical delay is 4 seconds, which should hopefully give
+            // enough time to juke them out and maybe kill them from fall damage?
+            //  also the randomization of this and the chance helps too
+            (1.0 - levelFactor()) * 80 +
+            // Also add some randomization, just for fun!
+            // (max ranges from 0 to 40)
+            Math.random() *
+            ((1.0 - levelFactor()) * 40.0)
+            );
+    }
+    public byte calcRandomizedJumpDelay() {
+        return (byte)Math.ceil(
+            // Delay mostly based upon level
+            10 + (1.0 - levelFactor()) * 12 +
+            // Also add some randomization, just for fun!
+            // (max ranges half a second in either direction)
+            (Math.random() * 2.0 - 1.0) *
+            ((1.0 - levelFactor()) * 10.0)
+            );
+    }
+
+    // Probabilities/chances
+    public double getBaseWaterBucketChance() {
+        // Chance ranges from 20% to 100%
+        return levelFactor() * 0.8 + 0.2;
+    }
+    public double getBaseJumpChance() {
+        // Chance ranges from 10% to 40%
+        // note that these are low because they are run ~20 times a second
+        return levelFactor() * 0.40 + 0.10;
+    }
+    public double getBasePlaceBlockChance() {
+        // Chance ranges from 20% to 75%
+        // note that these are (kinda) low because they are (often) run ~20 times a second
+        return levelFactor() * 0.55 + 0.2;
+    }
+}

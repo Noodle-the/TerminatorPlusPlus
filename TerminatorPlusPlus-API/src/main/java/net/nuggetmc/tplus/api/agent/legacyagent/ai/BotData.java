@@ -4,6 +4,7 @@ import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.utils.MathUtils;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 
 import java.util.*;
 
@@ -12,7 +13,7 @@ public class BotData {
 
     private final Map<BotDataType, Double> values;
 
-    private BotData(Terminator bot, LivingEntity target, boolean targetBlocking) {
+    private BotData(Terminator bot, LivingEntity target) {
         this.values = new HashMap<>();
 
         Location a = bot.getLocation();
@@ -23,11 +24,11 @@ public class BotData {
         values.put(BotDataType.CRITICAL_HEALTH, health >= 5 ? 0 : 5D - health);
         values.put(BotDataType.DISTANCE_XZ, Math.sqrt(MathUtils.square(a.getX() - b.getX()) + MathUtils.square(a.getZ() - b.getZ())));
         values.put(BotDataType.DISTANCE_Y, b.getY() - a.getY());
-        values.put(BotDataType.ENEMY_BLOCKING, targetBlocking ? 1D : 0);
+        values.put(BotDataType.ENEMY_BLOCKING, target instanceof Player && ((Player) target).isBlocking() ? 1D : 0);
     }
 
-    public static BotData generate(Terminator bot, LivingEntity target, boolean targetBlocking) {
-        return new BotData(bot, target, targetBlocking);
+    public static BotData generate(Terminator bot, LivingEntity target) {
+        return new BotData(bot, target);
     }
 
     public Map<BotDataType, Double> getValues() {

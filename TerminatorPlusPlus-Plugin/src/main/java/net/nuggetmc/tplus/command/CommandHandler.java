@@ -1,12 +1,11 @@
 package net.nuggetmc.tplus.command;
 
 import com.google.common.collect.Sets;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.api.utils.DebugLogUtils;
 import net.nuggetmc.tplus.command.annotation.Command;
 import net.nuggetmc.tplus.command.annotation.Require;
-import net.nuggetmc.tplus.command.commands.AICommand;
 import net.nuggetmc.tplus.command.commands.BotCommand;
 import net.nuggetmc.tplus.command.commands.BotEnvironmentCommand;
 import net.nuggetmc.tplus.command.commands.MainCommand;
@@ -24,12 +23,12 @@ import java.util.stream.Collectors;
 
 public class CommandHandler {
 
-    private final TerminatorPlus plugin;
+    private final TerminatorPlusPlus plugin;
 
     private final Map<String, List<String>> help;
     private final Map<String, CommandInstance> commandMap;
 
-    public CommandHandler(TerminatorPlus plugin) {
+    public CommandHandler(TerminatorPlusPlus plugin) {
         this.plugin = plugin;
         this.help = new HashMap<>();
         this.commandMap = new HashMap<>();
@@ -44,7 +43,6 @@ public class CommandHandler {
         registerCommands(
                 new MainCommand(this, "terminatorplus", "The TerminatorPlus main command.", "tplus"),
                 new BotCommand(this, "bot", "The root command for bot management.", "npc"),
-                new AICommand(this, "ai", "The root command for bot AI training."),
                 new BotEnvironmentCommand(this, "botenvironment", "Do /botenvironment help for more information.", "botenv")
         );
     }

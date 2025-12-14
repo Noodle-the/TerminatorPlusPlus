@@ -4,31 +4,39 @@ import net.nuggetmc.tplus.api.TerminatorPlusAPI;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
 import net.nuggetmc.tplus.bridge.InternalBridgeImpl;
 import net.nuggetmc.tplus.command.CommandHandler;
-import net.nuggetmc.tplus.bonus_hc.BonusHC;
+import net.nuggetmc.tplus.extras.NamingHelper;
+
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
-import java.util.Collections;
 
-public class TerminatorPlus extends JavaPlugin {
+public class TerminatorPlusPlus extends JavaPlugin {
 
     public static final String REQUIRED_VERSION = "1.21.1";
+    
+    public enum BotTalkingMode {
+        Disabled,
+        Chat,
+        AboveHead,
+        Both,
+    }
 
-    private static TerminatorPlus instance;
+    private static TerminatorPlusPlus instance;
     private static String version;
     private static String mcVersion;
-    private static int debugVerbosity = 0; // true;
+    private static int debugVerbosity = 0;
+    private static BotTalkingMode botTalkingMode = BotTalkingMode.Both;
 
     private static boolean correctVersion;
 
     private BotManagerImpl manager;
     private CommandHandler handler;
-    private BonusHC bonusHCStuff;
+    private NamingHelper namingHelper;
 
-    public static TerminatorPlus getInstance() {
+    public static TerminatorPlusPlus getInstance() {
         return instance;
     }
 
@@ -48,6 +56,36 @@ public class TerminatorPlus extends JavaPlugin {
             });
         }
         debugVerbosity = verbosity;
+    }
+
+    public static boolean doBotsTalk() {
+        return !isBotTalkingMode(BotTalkingMode.Disabled);
+    }
+
+    public static boolean isBotTalkingMode(BotTalkingMode mode) {
+        return botTalkingMode.equals(mode);
+    }
+
+    public static boolean doBotsTalkInChat() {
+        return botTalkingMode.equals(BotTalkingMode.Chat)
+            || botTalkingMode.equals(BotTalkingMode.Both);
+    }
+
+    public static boolean isBotChatProximity() {
+        return botTalkingMode.equals(BotTalkingMode.Both);
+    }
+
+    public static boolean doBotsTalkAboveHeads() {
+        return botTalkingMode.equals(BotTalkingMode.AboveHead)
+            || botTalkingMode.equals(BotTalkingMode.Both);
+    }
+
+    public static BotTalkingMode getBotTalking() {
+        return botTalkingMode;
+    }
+
+    public static void setBotTalking(BotTalkingMode mode) {
+        botTalkingMode = mode;
     }
 
     public static String getVersion() {
@@ -70,8 +108,8 @@ public class TerminatorPlus extends JavaPlugin {
         return handler;
     }
 
-    public BonusHC getBonusHCStuff() {
-        return bonusHCStuff;
+    public NamingHelper getNamingHelper() {
+        return namingHelper;
     }
 
     @Override
@@ -88,7 +126,7 @@ public class TerminatorPlus extends JavaPlugin {
         this.handler = new CommandHandler(this);
         
         // Create Bonus HC-specific instance(s)
-        this.bonusHCStuff = new BonusHC();
+        this.namingHelper = new NamingHelper();
 
         TerminatorPlusAPI.setBotManager(manager);
         TerminatorPlusAPI.setInternalBridge(new InternalBridgeImpl());

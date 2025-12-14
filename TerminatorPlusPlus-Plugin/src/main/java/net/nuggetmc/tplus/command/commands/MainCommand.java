@@ -5,7 +5,7 @@ import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.hover.content.Text;
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.command.CommandHandler;
 import net.nuggetmc.tplus.command.CommandInstance;
@@ -53,10 +53,10 @@ public class MainCommand extends CommandInstance {
 
     private void rootInfoSetup() {
         ComponentBuilder message = new ComponentBuilder();
-        String pluginName = TerminatorPlus.getInstance().getName();
+        String pluginName = TerminatorPlusPlus.getInstance().getName();
 
         message.append(ChatUtils.LINE + "\n");
-        message.append(ChatColor.GOLD + pluginName + ChatColor.GRAY + " [v" + TerminatorPlus.getVersion() + "]\n");
+        message.append(ChatColor.GOLD + pluginName + ChatColor.GRAY + " [v" + TerminatorPlusPlus.getVersion() + "]\n");
         message.append("\nPlugin Information:\n");
         message.append(ChatUtils.BULLET_FORMATTED + "Author" + ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "HorseNuggets\n");
         message.append(ChatUtils.BULLET_FORMATTED + "Links" + ChatUtils.BULLET_FORMATTED);

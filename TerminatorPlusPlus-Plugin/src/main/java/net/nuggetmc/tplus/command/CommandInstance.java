@@ -1,6 +1,6 @@
 package net.nuggetmc.tplus.command;
 
-import net.nuggetmc.tplus.TerminatorPlus;
+import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.command.annotation.Arg;
 import net.nuggetmc.tplus.command.annotation.OptArg;
@@ -73,9 +73,9 @@ public abstract class CommandInstance extends BukkitCommand {
             sender.sendMessage(ChatColor.RED + "You do not have permission to use this command. (Check if you are OP.)");
             return false;
         }
-        if (!TerminatorPlus.isCorrectVersion()) {
+        if (!TerminatorPlusPlus.isCorrectVersion()) {
             sender.sendMessage(ChatColor.RED + "You are not running the correct server version of Minecraft!");
-            sender.sendMessage(ChatColor.RED + "You are using MC server version " + TerminatorPlus.getMcVersion() + " but this plugin requires " + TerminatorPlus.REQUIRED_VERSION);
+            sender.sendMessage(ChatColor.RED + "You are using MC server version " + TerminatorPlusPlus.getMcVersion() + " but this plugin requires " + TerminatorPlusPlus.REQUIRED_VERSION);
             return false;
         }
 

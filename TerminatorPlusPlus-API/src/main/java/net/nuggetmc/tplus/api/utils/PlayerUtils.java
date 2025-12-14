@@ -3,6 +3,8 @@ package net.nuggetmc.tplus.api.utils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.LivingEntity;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
@@ -21,6 +23,12 @@ public class PlayerUtils {
 
     public static boolean isInvincible(GameMode mode) {
         return mode != GameMode.SURVIVAL && mode != GameMode.ADVENTURE && mode != null;
+    }
+
+    public static boolean isShieldActive(LivingEntity le) {
+        return le.hasActiveItem()
+            && le.getActiveItem().getType().equals(Material.SHIELD)
+            && le.getActiveItemUsedTime() >= le.getShieldBlockingDelay();
     }
 
     public static String randomName() {

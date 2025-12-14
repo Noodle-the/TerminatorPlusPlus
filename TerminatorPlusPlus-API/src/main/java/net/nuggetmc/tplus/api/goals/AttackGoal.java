@@ -1,6 +1,9 @@
 package net.nuggetmc.tplus.api.goals;
 
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt;
+import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatMessageTopic;
+
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -45,7 +48,7 @@ public class AttackGoal implements Goal {
 
     @Override
     public ItemStack getDisplayItem() {
-        return bot.getWeapon();
+        return bot.getBaseWeapon();
     }
 
     // ~ Misc data for various ~
@@ -60,5 +63,9 @@ public class AttackGoal implements Goal {
     @Override
     public boolean getBooleanData() {
         return false;
+    }
+    @Override
+    public double getDoubleData() {
+        return 0;
     }
 }
