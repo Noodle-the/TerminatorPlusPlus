@@ -12,7 +12,7 @@ permissions:
     description: TerminatorPlusPlus parent permission.
     default: op
     children:
-      terminatorplus.manage: true
+      terminatorplusplus.manage: true
   terminatorplusplus.manage:
     description: Allows for TerminatorPlusPlus bot management.
     default: op

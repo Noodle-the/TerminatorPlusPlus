@@ -2,7 +2,6 @@ plugins {
     `java-library`
     kotlin("jvm") version "1.9.23"
     id("io.papermc.paperweight.userdev") version "1.7.5" // version "2.0.0-beta.12"
-    //id("net.nuggetmc.java-conventions")
 }
 
 group = "net.bonushc"

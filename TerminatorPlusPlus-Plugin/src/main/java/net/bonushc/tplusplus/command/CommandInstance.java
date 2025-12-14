@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 public abstract class CommandInstance extends BukkitCommand {
 
-    private static final String MANAGE_PERMISSION = "terminatorplus.manage";
+    private static final String MANAGE_PERMISSION = "terminatorplusplus.manage";
     protected final CommandHandler commandHandler;
     private final Map<String, CommandMethod> methods;
     private final Map<String, String> aliasesToNames;

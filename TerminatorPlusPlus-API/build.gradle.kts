@@ -1,7 +1,6 @@
 plugins {
     id("java")
     kotlin("jvm") version "1.9.23"
-    //id("net.nuggetmc.java-conventions")
 }
 
 group = "net.bonushc"
