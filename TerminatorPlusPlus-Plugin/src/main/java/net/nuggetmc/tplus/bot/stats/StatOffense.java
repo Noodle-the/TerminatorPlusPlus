@@ -46,8 +46,8 @@ public class StatOffense extends BotStat {
 
     // Non-Ranged Alt-Attacks
     public int getNonRangedAltAttackDelay() {
-        // Min is about ~12 seconds, max is like ~22
-        return 240 + (int)Math.ceil((1.0 - levelFactor()) * 200);
+        // Min is about ~16 seconds, max is like ~26
+        return 320 + (int)Math.ceil((1.0 - levelFactor()) * 200);
     }
     public int getTNTAttackWeight() {
         // Compared to ~1000 for no action being considered

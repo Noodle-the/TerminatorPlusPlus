@@ -1,12 +1,112 @@
 package net.nuggetmc.tplus.api.extras;
 
-import java.util.Random;
-
 import javax.annotation.Nullable;
 
 import net.nuggetmc.tplus.api.utils.MojangAPI;
+import net.nuggetmc.tplus.api.utils.ShuffledArray;
 
 public class NamingHelper {
+    public static final String NAM_NAP = "Nappy";
+    public static final String IGN_NAP = "Nappy3";
+    
+    public static final String NAM_NOD = "Noodle";
+    public static final String IGN_NOD = "In_No_Relation";
+    
+    public static final String NAM_LEG = "BlueLego";
+    public static final String IGN_LEG = "BlueLego_";
+    
+    public static final String NAM_HMY = "Hammy";
+    public static final String IGN_HMY = "Monday_________";
+    
+    public static final String NAM_ZAP = "Zapow";
+    public static final String IGN_ZAP = "DaZapow";
+    
+    public static final String NAM_ORC = "Orca";
+    public static final String IGN_ORC = "OrcaHedral";
+    
+    public static final String NAM_KAM = "Kamil";
+    public static final String IGN_KAM = "KingKamil";
+    
+    public static final String NAM_LIL = "Lilli";
+    public static final String IGN_LIL = "Lilli_B";
+    
+    public static final String NAM_COP = "Copper";
+    public static final String IGN_COP = "c0pper";
+    
+    public static final String NAM_ROY = "BroiledRoily"; // just so it's different
+    public static final String IGN_ROY = "Roily";
+    
+    public static final String NAM_STR = "Strato";
+    public static final String IGN_STR = "StratoBlast74";
+    
+    public static final String NAM_TRI = "Tri";
+    public static final String IGN_TRI = "TriforceDeLink";
+    
+    public static final String NAM_ZEK = "Zeke";
+    public static final String IGN_ZEK = "EzekielDudeMan";
+    
+    public static final String NAM_PNG = "Peng";
+    public static final String IGN_PNG = "AnAngryPenguin1";
+    
+    public static final String NAM_ATH = "Aether";
+    public static final String IGN_ATH = "AetherKnight64";
+    
+    public static final String NAM_JAM = "Jam";
+    public static final String IGN_JAM = "Jam_0800";
+    
+    public static final String NAM_GST = "Ghost";
+    public static final String IGN_GST = "Ghostcowz";
+    
+    public static final String NAM_KSH = "Kashino";
+    public static final String IGN_KSH = "Kashino55";
+    
+    public static final String NAM_NIK = "Nick";
+    public static final String IGN_NIK = "Nyecholas";
+    
+    public static final String NAM_DAR = "Dario";
+    public static final String IGN_DAR = "ddario";
+    
+    public static final String NAM_WAK = "Walker";
+    public static final String IGN_WAK = "wjstie";
+    
+    public static final String NAM_PAD = "Paddy";
+    public static final String IGN_PAD = "PaddyHarmonica";
+    
+    public static final String NAM_MAR = "Mario";
+    public static final String IGN_MAR = "Mariojaymen1";
+    
+    public static final String NAM_ENN = "Ennui";
+    public static final String IGN_ENN = "EnnuiPasquale";
+    
+    public static final String NAM_OZY = "Ozzy";
+    public static final String IGN_OZY = "ozzyntoby13";
+    
+    public static final String NAM_SOD = "Soda";
+    public static final String IGN_SOD = "RocketBooster556";
+    
+    public static final String NAM_LUK = "Luke";
+    public static final String IGN_LUK = "Bobblybob";
+    
+    public static final String NAM_FLT = "Fletchling";
+    public static final String IGN_FLT = "FletchlingBird";
+    
+    public static final String NAM_PEP = "Pepe";
+    public static final String IGN_PEP = "DumDumPeeps";
+    
+    public static final String NAM_NID = "Nidgey";
+    public static final String IGN_NID = "_Nidgey";
+    
+    public static final String NAM__AJ = "AJ";
+    public static final String IGN__AJ = "MrPtezd"; // Supa_Mario
+    
+    public static final String NAM_ELI = "Eli";
+    public static final String IGN_ELI = "elisquaredy";
+    
+    public static final String NAM_CRK = "Crackbox";
+    public static final String IGN_CRK = "Crackbox1"; // PolychromePerkeo // crackbox1
+
+    // We are missing someone, but. They're not one of the funny ones to joke about
+
     public static class NamePair {
         private String displayName;
         private String skinName;
@@ -60,10 +160,8 @@ public class NamingHelper {
             return new NamePair(this.displayName, this.skinName, this.skinTextures);
         }
     }
-    private final PotentialName[] usableNames;
-    private final Object[] backupSkins;
-    private int namePairIndex;
-    private int backupSkinIndex;
+    private final ShuffledArray<PotentialName> usableNames;
+    private final ShuffledArray<Object> backupSkins;
 
     private static class PotentialName {
         public String displayName;
@@ -81,6 +179,7 @@ public class NamingHelper {
         n.specifiedSkin = skin;
         return n;
     }
+    @SuppressWarnings("unused")
     private static PotentialName entryRandomSkin(String name) {
         var n = new PotentialName();
         n.displayName = name;
@@ -91,12 +190,12 @@ public class NamingHelper {
     public NamingHelper() {
         // Just initialize some constants we'll use later
         // (this one is either the username that'll be used for the skin, or the full cached skin "textures" array)
-        backupSkins = new Object[]
+        backupSkins = new ShuffledArray<Object>(new Object[]
         {
-            "In_No_Relation",
-            "BlueLego_",
-            "Nappy3",
-            "Monday_________",
+            IGN_NOD,
+            IGN_LEG,
+            IGN_NAP,
+            IGN_HMY,
             "Notch",
             // chicken
             new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTczOTE0NDY2Mjg2MSwKICAicHJvZmlsZUlkIiA6ICI5MmRlYWZhOTQzMDc0MmQ5YjAwMzg4NjAxNTk4ZDZjMCIsCiAgInByb2ZpbGVOYW1lIiA6ICJNSEZfQ2hpY2tlbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS85MTZiOGU5ODM4OWM1NDFiYjM2NDUzODUwYmNiZDFmN2JjNWE1N2RhNjJkY2M1MDUwNjA0MDk3MzdlYzViNzJhIgogICAgfQogIH0KfQ==", "kUAF6KT6gq88YQPVDHpEktiWMWKY6BxswDh/efyP4JYzWvuAXbSjav90ZcIkGtHFKswUq1s8K50G8zUF1OWlb2Qk0zri7FdGhg+5Gfq0XWRYeXvRsRn0s1IrC3yeu4pl1Upg6YuzW+nRuVnupoxjSP6S6L2lnDxFZRS2GZsoq/ahU7QYriWngD5uHhlrcMjxXYs15pLoRq6xvQ/RJNoCtRur7sFul3f177nhkNr1t5tmrw0SeBitjx7EGEMRoW6bPhewtoNdIwgGfKRIv3zayXc0c44xKKKZJEdGq8ZyIEMeIGRdHEri0cD8yrW6JcE3eW2hwGSfSnen+ZEwYxLO9b9taqPgXImuksMMuTiRineMcWI6IWGXTFiB486CFRG2Ne3JI3YsczW7Tik9bLiOtIX3jLtHndmtEeAp1QIM5pLIr8w+MpJgqokLCimam4pCfE+8ezxq3mlCjkkyHdtSLK7Huf7AaPuzXn4kAzIuDPwB2QwoCecwOePoY9lwC41Ie3aFT5QIDrqRTGILMzb4ERgYxt0ehM8oj4jL4W97fsLXJa8coCqKp+RLrmnljY1/f+KuQLuwvm5rR2jdtylpxNfxDAqykQswIVCfl0WrqZUASQgkWerLailfb/KHZYWNodx494sJCZyrKtW5WXcorropmGBRmKcNsLeB1Qb/WG0="},
@@ -138,117 +237,115 @@ public class NamingHelper {
             new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTczOTE0NDE4MzU1MSwKICAicHJvZmlsZUlkIiA6ICJhNTliNWJjODcyOGQ0ZjQ2OWIwODlhYTI1NTNmM2M4MyIsCiAgInByb2ZpbGVOYW1lIiA6ICJUaGF0R3V5TXVnZ3N5IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2NiNDQ5ZGZmYmM4YzJjZWRlNGY2MjFjMjE4Y2ZmMDgzYzg4ZTMzZjY3YzE3YmQ0YjZhOTU0YmUwNjE4ZTdiODciCiAgICB9CiAgfQp9", "sLcJ5xX8ZmekV8WIsPaAsA/o0AC47vMrnkyk+tG/qJqmDu6JdhalG6Q4nOboh12bazsdEvE5M70bSEtwNwmcGZcH3SfDmUIqoyOJ23KmHCht4r3aHgqH6zHaP8N16zyOGneEPHZu73XMJSdHrsCHSWHjYa8EziQS1sIwuc/4s66yBknVS5TfvNaVwPzEm/AgS3P8/WLFxyweE0OhvbPMbak6Vm9u8iUM+Od0wYEYZk7gSo/ZSKX/hNSwWviuiSfKyuTN+UlW583cLcMvqRiMhSwmnfn97auTFhPX2MycC/wTJDHAaBmk/eK00uKNvEeP3EUckDEbS+QY90YhLA05UZdpLOm78OUYpLw9iUYSWWvd87t7qBNdC9ughiEH4GeEtwQSnUUQUAG+BjnQpv6q6VTovcWd2Wx/D1UopyxDnWfwRqK3S4wOxPVSERKVOav2ywz3ew7gezEVP6+awt5a4NWEmMJ4PsacEKQe2LWSchNuMgIJduspMp+fcQsVUh/Uv6PL1wpfRg/ERihhDVNVG+Bp5/Wk/2ANeJruTwby5SQImFqc45ZiKGhVpmg7lGFuIYOQx23ydUnWewI21Gvlqx+w8JHDDV3OD/iZ4LAM7b+mGsYaIZL2KhvV++aKrxtY3MCa+hm/xRi66LRkd0NEiAmHt5jg5wCHUV0vuPRsr4k="},
             // monkey
             new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTczOTE0NDIxNTAyMiwKICAicHJvZmlsZUlkIiA6ICIxNTgxNzExYjAyNjA0YjdkODI4NmIzOTlkOGI5OGY5OSIsCiAgInByb2ZpbGVOYW1lIiA6ICJTdXJnZTBfMCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS82ZTI4NGFjOTY2ODAzZDY5M2EwNzliZWM3Y2MxMzc5OGNiMzY2MDU0MGNjZjhmZGNmZTg3OGQ4MzM4NjFkNmQwIgogICAgfQogIH0KfQ==", "s1eZ1g27/rT4vf7oVnYoxnI1OpyCORrNUvFr4H7B+SGZv6FVrb6QlU8qsVVRnA8abpy86ukMEbJ8PgLt5wcoq0l7ljai8Gnst0NkbrCRbdVVpqaOL2LsGckVsDWTGZA8kgCcR3TkIojgAFhorAKPqTeQn1un5H0zurdsQ3L1+9rSKhUYbNWqyyCZYt8dlP2aq15b5mkgB35OMjI4BaMcZjrs46cSipX+D5cLABm+qCfQqwDBf+ocA/D0avovtqDx7vf4L4gXzpQwkgZLz5BDFYvqtFmgRqchlhWV440S8J/wrC0gwhg0ostHEpbsNE0CwzWJvziCGNCWh/tnhWjn0S5eZ14wKugK6rgNxcnRuPamWg0QrJVzex9WbSyieNvSjWEqcuWVPpkyFTF9wF0/wdNgM93dx8O30wI9wcq/q9Snx878SBC5k9lWjvzmPes4kmJgN8+/0zjgmC/zvUvqssW7FX9T9yrC6WKirddSd0jRX82uxzJ+8lhBh1juT0E34x57FUQGVNySLPTFQHOh8YnElbk3sdcICVhMmhqNZxUf+HRJkhcAw+gtJQPoPNXmSN3ay1QE9FIn+kmwK5T8o0iJWOr7f71fbR7Ziv2h3k7AWYcJwNzECtemGSu1vI+zlsbsgEY76W+1GOZEgp379GW+TdgBmhC8WNdMnj7Z0zk="},
-        };
-        ShuffleArray(backupSkins);
-        backupSkinIndex = 0;
-        usableNames = new PotentialName[]
+        });
+        usableNames = new ShuffledArray<PotentialName>(new PotentialName[]
         {
             // Bonus HC guests!
-            entryCombined("Nappy3"),
-            entryCombined("In_No_Relation"),
-            entryCombined("BlueLego_"),
-            entryCombined("Monday_________"),
-            entryCombined("DaZapow"),
-            entryCombined("OrcaHedral"),
-            entryCombined("KingKamil"),
-            entryCombined("Lilli_B"),
-            entryCombined("c0pper"),
-            entryCombined("Roily"),
-            entryCombined("StratoBlast74"),
+            entryCombined(IGN_NAP),
+            entryCombined(IGN_NOD),
+            entryCombined(IGN_LEG),
+            entryCombined(IGN_HMY),
+            entryCombined(IGN_ZAP),
+            entryCombined(IGN_ORC),
+            entryCombined(IGN_KAM),
+            entryCombined(IGN_LIL),
+            entryCombined(IGN_COP),
+            entryCombined(IGN_ROY),
+            entryCombined(IGN_STR),
             // Originally tri wasn't included. to my surprise, every playtester thought it was funny
-            entryCombined("TriforceDeLink"),
-            entryCombined("EzekielDudeMan"),
-            entryCombined("AnAngryPenguin1"),
-            entryCombined("AetherKnight64"),
-            entryCombined("Jam_0800"),
-            entryCombined("Ghostcowz"),
-            entryCombined("Kashino55"),
-            entryCombined("Nyecholas"),
-            // entryCombined("ddario"), // lol
-            entryCombined("wjstie"),
-            entryCombined("PaddyHarmonica"),
-            entryCombined("Mariojaymen1"),
-            entryCombined("EnnuiPasquale"),
-            entryCombined("ozzyntoby13"),
-            entryCombined("RocketBooster556"),
-            entryCombined("Bobblybob"),
-            entryCombined("FletchlingBird"),
-            entryCombined("DumDumPeeps"),
-            entryCombined("_Nidgey"),
-            entryCombined("MrPtezd"), //Supa_Mario
-            entryCombined("elisquaredy"),
-            entryCombined("Crackbox1"),
+            entryCombined(IGN_TRI),
+            entryCombined(IGN_ZEK),
+            entryCombined(IGN_PNG),
+            entryCombined(IGN_ATH),
+            entryCombined(IGN_JAM),
+            entryCombined(IGN_GST),
+            entryCombined(IGN_KSH),
+            entryCombined(IGN_NIK),
+            // entryCombined(IGN_DAR), // lol
+            entryCombined(IGN_WAK),
+            entryCombined(IGN_PAD),
+            entryCombined(IGN_MAR),
+            entryCombined(IGN_ENN),
+            entryCombined(IGN_OZY),
+            entryCombined(IGN_SOD),
+            entryCombined(IGN_LUK),
+            entryCombined(IGN_FLT),
+            entryCombined(IGN_PEP),
+            entryCombined(IGN_NID),
+            entryCombined(IGN__AJ), //Supa_Mario
+            entryCombined(IGN_ELI),
+            entryCombined(IGN_CRK),
             
             // all the players but just their actual names
-            entrySeparate("Nappy", "Nappy3"),
-            entrySeparate("Noodle", "In_No_Relation"),
-            entrySeparate("Lego", "BlueLego_"),
-            entrySeparate("Hammy", "Monday_________"),
-            entrySeparate("Zapow", "DaZapow"),
-            entrySeparate("Orca", "OrcaHedral"),
-            entrySeparate("Kamil", "KingKamil"),
-            entrySeparate("Lilli", "Lilli_B"),
-            entrySeparate("Copper", "c0pper"),
-            entrySeparate("BroiledRoily", "Roily"),
-            entrySeparate("Strato", "StratoBlast74"),
-            // entrySeparate("Tri", "TriforceDeLink"), // nooooo!
-            entrySeparate("Zeke", "EzekielDudeMan"),
-            entrySeparate("Peng", "AnAngryPenguin1"),
-            entrySeparate("Aether", "AetherKnight64"),
-            entrySeparate("Jam", "Jam_0800"),
-            entrySeparate("Ghost", "Ghostcowz"),
-            entrySeparate("Kashino", "Kashino55"),
-            entrySeparate("Nyeck", "Nyecholas"),
-            // entrySeparate("Dario", "ddario"), // lol
-            entrySeparate("Walker", "wjstie"),
-            entrySeparate("Paddy", "PaddyHarmonica"),
-            entrySeparate("Plerg", "Mariojaymen1"),
-            entrySeparate("Ennui", "EnnuiPasquale"),
-            entrySeparate("Ozzy", "ozzyntoby13"),
-            entrySeparate("Soda", "RocketBooster556"),
-            entrySeparate("Luke", "Bobblybob"),
-            entrySeparate("Fletch", "FletchlingBird"),
-            entrySeparate("Pepe", "DumDumPeeps"),
-            entrySeparate("Nidgey", "_Nidgey"),
-            entrySeparate("AJ", "MrPtezd"), //Supa_Mario
-            entrySeparate("Eli", "elisquaredy"),
-            entrySeparate("Crackbox", "Crackbox1"),
+            entrySeparate(NAM_NAP, IGN_NAP),
+            entrySeparate(NAM_NOD, IGN_NOD),
+            entrySeparate(NAM_LEG, IGN_LEG),
+            entrySeparate(NAM_HMY, IGN_HMY),
+            entrySeparate(NAM_ZAP, IGN_ZAP),
+            entrySeparate(NAM_ORC, IGN_ORC),
+            entrySeparate(NAM_KAM, IGN_KAM),
+            entrySeparate(NAM_LIL, IGN_LIL),
+            entrySeparate(NAM_COP, IGN_COP),
+            entrySeparate(NAM_ROY, IGN_ROY),
+            entrySeparate(NAM_STR, IGN_STR),
+            // entrySeparate(NAM_TRI, IGN_TRI), // nooooo!
+            entrySeparate(NAM_ZEK, IGN_ZEK),
+            entrySeparate(NAM_PNG, IGN_PNG),
+            entrySeparate(NAM_ATH, IGN_ATH),
+            entrySeparate(NAM_JAM, IGN_JAM),
+            entrySeparate(NAM_GST, IGN_GST),
+            entrySeparate(NAM_KSH, IGN_KSH),
+            entrySeparate(NAM_NIK, IGN_NIK),
+            // entrySeparate(NAM_DAR, IGN_DAR), // lol
+            entrySeparate(NAM_WAK, IGN_WAK),
+            entrySeparate(NAM_PAD, IGN_PAD),
+            entrySeparate(NAM_MAR, IGN_MAR),
+            entrySeparate(NAM_ENN, IGN_ENN),
+            entrySeparate(NAM_OZY, IGN_OZY),
+            entrySeparate(NAM_SOD, IGN_SOD),
+            entrySeparate(NAM_LUK, IGN_LUK),
+            entrySeparate(NAM_FLT, IGN_FLT),
+            entrySeparate(NAM_PEP, IGN_PEP),
+            entrySeparate(NAM_NID, IGN_NID),
+            entrySeparate(NAM__AJ, IGN__AJ), //Supa_Mario
+            entrySeparate(NAM_ELI, IGN_ELI),
+            entrySeparate(NAM_CRK, IGN_CRK),
             
             // jokes for each player
             // (nappy said I need to remove these GRAAAHHH!!!!)
-            // entrySeparate("Allah111", "Nappy3"),
-            // entrySeparate("xX_BigAlfredo_Xx", "In_No_Relation"),
-            // entrySeparate("RedLego_", "BlueLego_"),
-            // entrySeparate("Dylan/Hammy", "Monday_________"),
-            // entrySeparate("ZaDapow", "DaZapow"),
-            // entrySeparate("decagon_fan", "OrcaHedral"),
-            // entrySeparate("camel", "KingKamil"),
-            // entrySeparate("Billi_L", "Lilli_B"),
-            // entrySeparate("c00per", "c0pper"),
-            // entrySeparate("roily!reviews", "Roily"),
-            // entrySeparate("AwesomeProgress", "StratoBlast74"),
-            // entrySeparate("hitlerguy1488", "TriforceDeLink"), // it's so funny, dude
-            // entrySeparate("MeekialDudeMan", "EzekielDudeMan"),
-            // entrySeparate("FlightlessBird", "AnAngryPenguin1"),
-            // entrySeparate("Knight", "AetherKnight64"),
-            // entrySeparate("Jelly_0900", "Jam_0800"),
-            // entrySeparate("Blackbeard", "Ghostcowz"),
-            // entrySeparate("K4$H1N0", "Kashino55"),
-            // entrySeparate("NicksRoommate!", "Nyecholas"),
-            // // entrySeparate("lolcowSUPREME", "ddario"), // a lolcow to the very end...
-            // entrySeparate("wuhjiccy", "wjstie"),
-            // entrySeparate("homonculus", "PaddyHarmonica"),
-            // entrySeparate("PlergPlergPlerg", "Mariojaymen1"),
-            // entrySeparate("onwee", "EnnuiPasquale"),
-            // entrySeparate("toby", "ozzyntoby13"),
-            // entrySeparate("soder.awesome", "RocketBooster556"),
-            // entrySeparate("SnobblySlob", "Bobblybob"),
-            // entrySeparate("fletching", "FletchlingBird"),
-            // entrySeparate("pe_pe_pe", "DumDumPeeps"),
-            // entrySeparate("fridgey", "_Nidgey"),
-            // entrySeparate("ay_jay_weary", "MrPtezd"), //Supa_Mario
-            // entrySeparate("Eli^2", "elisquaredy"),
-            // entrySeparate("cracker.box", "Crackbox1"),
+            // entrySeparate("Allah111", IGN_NAP),
+            // entrySeparate("xX_BigAlfredo_Xx", IGN_NOD),
+            // entrySeparate("RedLego_", IGN_LEG),
+            // entrySeparate("Dylan/Hammy", IGN_HMY),
+            // entrySeparate("ZaDapow", IGN_ZAP),
+            // entrySeparate("decagon_fan", IGN_ORC),
+            // entrySeparate("camel", IGN_KAM),
+            // entrySeparate("Billi_L", IGN_LIL),
+            // entrySeparate("c00per", IGN_COP),
+            // entrySeparate("roily!reviews", IGN_ROY),
+            // entrySeparate("AwesomeProgress", IGN_STR),
+            // entrySeparate("hitlerguy1488", IGN_TRI), // it's so funny, dude
+            // entrySeparate("MeekialDudeMan", IGN_ZEK),
+            // entrySeparate("FlightlessBird", IGN_PNG),
+            // entrySeparate("Knight", IGN_ATH),
+            // entrySeparate("Jelly_0900", IGN_JAM),
+            // entrySeparate("Blackbeard", IGN_GST),
+            // entrySeparate("K4$H1N0", IGN_KSH),
+            // entrySeparate("NicksRoommate!", IGN_NIK),
+            // // entrySeparate("lolcowSUPREME", IGN_DAR), // a lolcow to the very end...
+            // entrySeparate("wuhjiccy", IGN_WAK),
+            // entrySeparate("homonculus", IGN_PAD),
+            // entrySeparate("PlergPlergPlerg", IGN_MAR),
+            // entrySeparate("onwee", IGN_ENN),
+            // entrySeparate("toby", IGN_OZY),
+            // entrySeparate("soder.awesome", IGN_SOD),
+            // entrySeparate("SnobblySlob", IGN_LUK),
+            // entrySeparate("fletching", IGN_FLT),
+            // entrySeparate("pe_pe_pe", IGN_PEP),
+            // entrySeparate("fridgey", IGN_NID),
+            // entrySeparate("ay_jay_weary", IGN__AJ), //Supa_Mario
+            // entrySeparate("Eli^2", IGN_ELI),
+            // entrySeparate("cracker.box", IGN_CRK),
             
             // ones where the skin is filled in (random names)
             // entryRandomSkin("Player"),
@@ -266,9 +363,7 @@ public class NamingHelper {
             // entryRandomSkin("MsSkunky"),
             // entryRandomSkin("the_grue"),
             // entryRandomSkin("1stDeath"),
-        };
-        ShuffleArray(usableNames);
-        namePairIndex = 0;
+        });
     }
 
     public NamePair generateNewNamePair()
@@ -276,8 +371,7 @@ public class NamingHelper {
         NamePair pair = new NamePair();
 
         // Get the display name because it's always defined
-        PotentialName selectedPair = usableNames[namePairIndex];
-        namePairIndex = (namePairIndex + 1) % usableNames.length;
+        PotentialName selectedPair = usableNames.getNext();
         pair.displayName = selectedPair.displayName;
 
         // Get a backup name/texture if no skin name was specified
@@ -287,8 +381,7 @@ public class NamingHelper {
         else
         {
             // Select the next one up
-            selectedBackup = backupSkins[backupSkinIndex];
-            backupSkinIndex = (backupSkinIndex + 1) % backupSkins.length;
+            selectedBackup = backupSkins.getNext();
             // If it's a name, just treat it as a name
             if (selectedBackup instanceof String)
                 pair.skinName = (String)selectedBackup;
@@ -297,19 +390,5 @@ public class NamingHelper {
         }
         
         return pair;
-    }
-    
-    private static void ShuffleArray(Object[] a)
-    {
-        Random rand = new Random();
-        int j;
-        Object temp;
-        for (int i = 0; i < a.length; i++)
-        {
-            j = Math.abs(rand.nextInt()) % a.length;
-            temp = a[j];
-            a[j] = a[i];
-            a[i] = temp;
-        }
     }
 }

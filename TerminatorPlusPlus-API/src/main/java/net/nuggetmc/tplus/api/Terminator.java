@@ -47,7 +47,7 @@ public interface Terminator {
         Mellow,
         Aggressive,
         Fearful,
-    }
+    } // turns out it's spelt "temperament"? Why didn't anyone tell me.
     public static final Temperment[] TEMPERMENTS = Temperment.values();
     public static Temperment getNamedTempermentOrRandom(String name, int skillPoints) {
         Temperment p = getNamedTempermentOrNull(name);
@@ -263,6 +263,8 @@ public interface Terminator {
     // Chat message stuff
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
+    public static final double TALKATIVENESS_MIN = 0.30;
+    public static final double TALKATIVENESS_MAX = 0.70;
     double getTalkativeness();
     void setTalkativeness(double val);
 
@@ -309,7 +311,6 @@ public interface Terminator {
     }
 
     void setVelButOnlyIfOnGround(Vector velocity);
-
     void jump(double distFromTarget);
 
     void walk(Vector velocity);
@@ -343,7 +344,10 @@ public interface Terminator {
     // Placing/modifying blocks or the world
     boolean attemptPlaceBlock(Location loc, Material type, boolean down);
     boolean attemptPlaceBlock(Location loc, Material type, boolean down, boolean force);
-    boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks);
+    public static final double POPULATE_PLACED_CONTAINER_CHANCE = 0.333333;
+    /** how far away every player has to be in order to populate a placed thing */
+    public static final double POPULATE_PLACED_CONTAINER_DIST = 5.0;
+    boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks, boolean randomSlots);
     boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force);
     boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava);
     boolean attemptIgniteBlock(Location loc);
@@ -366,29 +370,21 @@ public interface Terminator {
     void addFriction(double factor);
 
     void removeVisually();
-
     void removeBot();
 
     int getKills();
-
     void incrementKills();
 
     void setItem(ItemStack item);
-
     void setItem(ItemStack item, org.bukkit.inventory.EquipmentSlot slot);
-
     void setItemOffhand(ItemStack item);
-
     void setDefaultItem(ItemStack item);
 
     Vector getVelocity();
-
     void setVelocity(Vector velocity);
-
     void addVelocity(Vector velocity);
 
     int getAliveTicks();
-
     int getNoFallTicks();
 
     boolean tickDelay(int ticks);
@@ -397,7 +393,6 @@ public interface Terminator {
     void renderBot(Object packetListener, boolean login);
 
     UUID getTargetPlayer();
-
     void setTargetPlayer(UUID target);
 
     boolean isInPlayerList();

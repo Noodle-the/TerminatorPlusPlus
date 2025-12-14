@@ -2,8 +2,7 @@ package net.nuggetmc.tplus.api.utils;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import kotlin.random.Random;
+import java.util.Random;
 
 public class WeightedList<T> {
     public static class Pair<T1, T2> {

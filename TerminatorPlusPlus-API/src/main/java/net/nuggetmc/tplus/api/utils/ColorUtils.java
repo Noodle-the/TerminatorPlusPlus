@@ -9,32 +9,34 @@ import org.bukkit.Color;
 
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.util.HSVLike;
+import net.nuggetmc.tplus.api.extras.NamingHelper;
 
 public class ColorUtils {
     // Hard-coded names for the cast members (if I remember to put them in here)
     private static final Map<String, TextColor> usernameToCol = Map.ofEntries(
-        entry("In_No_Relation",   TextColor.color(0x8251bf)),
-        entry("Noodle",           TextColor.color(0x8251bf)),
+        entry(NamingHelper.IGN_NOD, TextColor.color(0x8251bf)),
+        entry(NamingHelper.NAM_NOD, TextColor.color(0x8251bf)),
 
-        entry("Nappy3",           TextColor.color(0xfff760)),
-        entry("Nappy",            TextColor.color(0xfff760)),
+        entry(NamingHelper.IGN_NAP, TextColor.color(0xfff760)),
+        entry(NamingHelper.NAM_NAP, TextColor.color(0xfff760)),
         
-        entry("BlueLego_",        TextColor.color(0x5670e2)),
-        entry("Lego",             TextColor.color(0x5670e2)),
+        entry(NamingHelper.IGN_LEG, TextColor.color(0x5670e2)),
+        entry(NamingHelper.NAM_LEG, TextColor.color(0x5670e2)),
         
-        entry("Monday_________",  TextColor.color(0xea4447)),
-        entry("Hammy",            TextColor.color(0xea4447)),
+        entry(NamingHelper.IGN_HMY, TextColor.color(0xea4447)),
+        entry(NamingHelper.NAM_HMY, TextColor.color(0xea4447)),
         
-        entry("_Nidgey",          TextColor.color(0xd30a41)),
+        entry(NamingHelper.IGN_NID, TextColor.color(0xd30a41)),
+        entry(NamingHelper.NAM_NID, TextColor.color(0xd30a41)),
 
-        entry("elisquaredy",      TextColor.color(0xffa843)),//0xffb864)),
+        entry(NamingHelper.IGN_ELI, TextColor.color(0xffa843)),
+        entry(NamingHelper.NAM_ELI, TextColor.color(0xffa843)),//0xffb864)),
 
-        entry("Supa_Mario",       TextColor.color(0x0b8f6c)),//0xff9966)),
-        entry("MrPtezd",          TextColor.color(0x0b8f6c)),
+        entry(NamingHelper.IGN__AJ, TextColor.color(0x0b8f6c)),
+        entry(NamingHelper.NAM__AJ, TextColor.color(0x0b8f6c)),//0xff9966)),
 
-        entry("PolychromePerkeo", TextColor.color(0x73aaff)),
-        entry("crackbox1",        TextColor.color(0x73aaff)),
-        entry("Crackbox1",        TextColor.color(0x73aaff))
+        entry(NamingHelper.IGN_CRK, TextColor.color(0x73aaff)),
+        entry(NamingHelper.NAM_CRK, TextColor.color(0x73aaff))
     );
     public static TextColor getTextColorFromUsername(String name) {
         // Try to find a hard-coded color
@@ -43,7 +45,7 @@ public class ColorUtils {
             return col;
         
         // Otherwise, generate one from the name
-        return getRandomTextColor(new Random(name.hashCode()));
+        return getRandomTextColor(new Random(name.toLowerCase().hashCode()));
     }
 
     public static TextColor getRandomTextColor(Random rand) {

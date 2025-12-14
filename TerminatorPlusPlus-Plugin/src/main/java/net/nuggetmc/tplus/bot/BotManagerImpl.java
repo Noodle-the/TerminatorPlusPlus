@@ -3,7 +3,6 @@ package net.nuggetmc.tplus.bot;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.BotManager;
@@ -23,29 +22,27 @@ import net.nuggetmc.tplus.botspawning.NaturalBotSpawner;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityEvent;
-import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
-import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
-import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
-import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 import org.bukkit.util.Vector;
+
+import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -166,7 +163,7 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public void createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints, Temperment temperment, Panache panache) {
-        createBots(sender, names, n, loc, skillPoints, null, null, true);
+        createBots(sender, names, n, loc, skillPoints, temperment, panache, true);
     }
 
     @Override
@@ -461,6 +458,50 @@ public class BotManagerImpl implements BotManager, Listener {
                         <= TerminatorPlusPlus.DEATH_MESSAGE_DISTANCE_BOTS)
                         p.sendMessage(deathMessage);
                 }
+            }
+        }
+    }
+
+    @EventHandler
+    public void onPlayerAdvancementCriterionGrantEvent(PlayerAdvancementCriterionGrantEvent event) {
+        if (!TerminatorPlusPlus.doAltAdvancementsMessages()
+            || !event.getAdvancementProgress().isDone())
+            return;
+
+        // Send a mock advancement message if it would (if it wasn't disabled)
+        var p = event.getPlayer();
+        if (p == null)
+            return;
+        var w = p.getWorld();
+        if (w == null || w.getGameRuleValue(GameRule.ANNOUNCE_ADVANCEMENTS))
+            return;
+        var adv = event.getAdvancement();
+        if (adv == null)
+            return;
+        var disp = adv.getDisplay();
+        if (disp == null || !disp.doesAnnounceToChat())
+            return;
+
+        Component message = p.displayName();
+        if (TerminatorPlusPlus.ALT_ADVANCEMENT_USERNAMES_COLORED)
+            message = message.color(ColorUtils.getTextColorFromUsername(p.getName()));
+        message = message.append(Component.text(" has made the advancement ", TextColor.color(0xFFFFFF))).append(
+            (Component.text('[').append(disp.title()).append(Component.text(']')))
+                .color(TextColor.color(0x54fb54)));
+        
+        // Send the message to people (all of them for normal players, or only nearby ones )
+        if (!PlayerUtils.isBot(p)) {
+            for (var other : Bukkit.getOnlinePlayers()) {
+                if (other == null || PlayerUtils.isBot(other))
+                    continue;
+                other.sendMessage(message);
+            }
+        }
+        else {
+            for (var other : p.getLocation().getNearbyPlayers(TerminatorPlusPlus.ALT_ADVANCEMENT_DISTANCE)) {
+                if (other == null || PlayerUtils.isBot(other))
+                    continue;
+                other.sendMessage(message);
             }
         }
     }

@@ -2,7 +2,6 @@ package net.nuggetmc.tplus.api.agent.legacyagent;
 
 import com.google.common.base.Optional;
 
-import kotlin.NotImplementedError;
 import net.nuggetmc.tplus.api.BotManager;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.TerminatorPlusPlusAPI;
@@ -35,8 +34,16 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 // Yes, this code is very unoptimized, I know.
@@ -423,7 +430,26 @@ public class LegacyAgent extends Agent {
                         // These special goal blocks are always placed. No check here
                         if (bot.attemptPlaceBlock(blockCenter, goal.getBlockData(), false)) {
                             // maybe put some items in there if it's a chest-like block. we're having fun here.
-                            bot.attemptPutFlavorItemsInBlockInv(blockCenter.getBlock(), random.nextInt(2, 5));
+                            if (random.nextDouble() < Terminator.POPULATE_PLACED_CONTAINER_CHANCE) {
+                                // Check if any players within short distance
+                                // (nappy says it's "unrealistic" for the bots to put things in chests
+                                //  real fast when the player is right next to them. WHATEVER!)
+                                boolean alone = true;
+                                for (var p : botLoc.getWorld().getPlayers()) {
+                                    if (p == null
+                                        || PlayerUtils.isBot(p)
+                                        || PlayerUtils.isInvincible(p.getGameMode()))
+                                        continue;
+                                    if (WorldUtils.realDistance(blockCenter, p.getLocation())
+                                        < Terminator.POPULATE_PLACED_CONTAINER_DIST) {
+                                        alone = false;
+                                        break;
+                                    }
+                                }
+                                if (alone)
+                                    bot.attemptPutFlavorItemsInBlockInv(blockCenter.getBlock(),
+                                        random.nextInt(2, 5), false);
+                            }
                             Block b = blockCenter.getBlock();
                             // Randomly rotate it if it can be
                             if (b.getBlockData() instanceof Directional directional) {
@@ -510,7 +536,7 @@ public class LegacyAgent extends Agent {
             withinTargetXZ = true;
         }
 
-        boolean bothXZ = withinTargetXZ || sameXZ; // PILLARING SOMEHOW HAS TO DO WITH BOTHXZ, PROBABLY IN HOW IT'S DONE IN CHECK_DOWN()!!!
+        boolean bothXZ = withinTargetXZ || sameXZ; // checkSide() has to do with bothXZ? why?
         
         // Does most of the checks which include mining only if it's on the ground or some equivalent
         boolean isSturdy = waterGround || bot.isBotOnGround() || onBoat(botPlayer);
@@ -530,7 +556,8 @@ public class LegacyAgent extends Agent {
         }
 
         boolean moved = false;
-        if (isSturdy) {
+        boolean inWater = bot.getBukkitEntity().isInWaterOrBubbleColumn();
+        if (isSturdy || inWater) {
             // Checks surroundings and breaks blocks or otherwise reacts
             if (!handsOccupied && checkAt(bot, block, botPlayer)) {
                 //System.out.println("- exited at checkAt()");
@@ -553,27 +580,29 @@ public class LegacyAgent extends Agent {
                 return;
             }
             
-            if (!handsOccupied && bothXZ) sideResult = checkSide(bot, targetLoc, botPlayer);
+            if (!handsOccupied && sameXZ) sideResult = checkSide(bot, targetLoc, botPlayer);
 
-            switch (sideResult) {
-                case 1:
-                    if (!handsOccupied) resetHand(bot, targetLoc, botPlayer);
-                    if (!waterGround) {
-                        moved = true;
-                        move(bot, botPlayer, targetLoc, botLoc, targetOffset, stuckCorrection, runningAway);
-                    }
-                    break; // this used to be a return. but it didn't have to be!
-    
-                case 2:
-                    if (!waterGround) {
-                        moved = true;
-                        move(bot, botPlayer, targetLoc, botLoc, targetOffset, stuckCorrection, runningAway);
-                    }
-                    break;
+            if (!inWater) {
+                switch (sideResult) {
+                    case 1:
+                        if (!handsOccupied) resetHand(bot, targetLoc, botPlayer);
+                        if (!waterGround) {
+                            moved = true;
+                            move(bot, botPlayer, targetLoc, botLoc, targetOffset, stuckCorrection, runningAway);
+                        }
+                        break; // this used to be a return. but it didn't have to be!
+        
+                    case 2:
+                        if (!waterGround) {
+                            moved = true;
+                            move(bot, botPlayer, targetLoc, botLoc, targetOffset, stuckCorrection, runningAway);
+                        }
+                        break;
+                }
             }
         }
         // else if (LegacyMats.WATER.contains(botLoc.getBlock().getType())) {
-        if (!moved && bot.getBukkitEntity().isInWaterOrBubbleColumn()) {
+        if (!moved && inWater) {
             // "anim" is a check for if it's actually swimming or just wading in water
             // (or otherwise walking on the ground while submerged)
             swim(bot, targetOffset, botPlayer, targetLoc, stuckCorrection, runningAway);
@@ -1121,9 +1150,10 @@ public class LegacyAgent extends Agent {
 
         if (level == LegacyLevel.EAST_D || level == LegacyLevel.WEST_D || level == LegacyLevel.NORTH_D || level == LegacyLevel.SOUTH_D
         		|| level == LegacyLevel.EAST_D_2 || level == LegacyLevel.WEST_D_2 || level == LegacyLevel.NORTH_D_2 || level == LegacyLevel.SOUTH_D_2) {
-            if (LegacyMats.AIR.contains(player.getLocation().add(0, 2, 0).getBlock().getType())
+            if (get == null ||
+                    (LegacyMats.AIR.contains(player.getLocation().add(0, 2, 0).getBlock().getType())
                     && LegacyMats.AIR.contains(get.getLocation().add(0, 2, 0).getBlock().getType())
-                    && !LegacyMats.FENCE.contains(get.getType()) && !LegacyMats.GATES.contains(get.getType())) {
+                    && !LegacyMats.FENCE.contains(get.getType()) && !LegacyMats.GATES.contains(get.getType()))) {
                 return null;
             }
         }
@@ -1290,7 +1320,9 @@ public class LegacyAgent extends Agent {
         return false;
     }
 
-    private boolean checkDown(Terminator bot, LivingEntity botPlayer, Location targetLoc, boolean bothXZ) { // possibly a looser check for c
+    private boolean checkDown(Terminator bot, LivingEntity botPlayer, Location targetLoc, boolean bothXZ) {
+        // possibly a looser check for c
+        // ^ what is this referring to?
 
         // if there's no blocks in the way of the target, we got no work to do here
         if (LegacyUtils.checkFreeSpace(bot.getLocation(), targetLoc) || LegacyUtils.checkFreeSpace(botPlayer.getEyeLocation(), targetLoc))
@@ -1412,6 +1444,9 @@ public class LegacyAgent extends Agent {
             optimalSpeed *= Math.pow(
                 1.2,
                 player.getPotionEffect(PotionEffectType.HASTE).getAmplifier() + 1);
+        // Slower if in the air/swimming
+        if (!player.isOnGround())
+            optimalSpeed *= 0.5;
         // min speed isn't too slow, just so they're not stuck forever
         // (isn't set as minimum above because we still visually want to use the optimal tool)
         optimalSpeed = Math.max(optimalSpeed,  0.3f);
@@ -1455,36 +1490,59 @@ public class LegacyAgent extends Agent {
 
         if (LegacyMats.NO_CRACK.contains(block.getType())) return;
 
+        // Only 1 bot can break it at once
         if (!crackList.containsKey(block)) {
+            final Material originalType = block.getType();
+
             BukkitRunnable task = new BukkitRunnable() {
 
                 @Override
                 public void run() {
                     int ticks = mining.get(this);
 
-                    // Calculate block it's currently looking at
-                    // in order to cancel it if it is interrupted
-                    Block cur;
-                    if (wrapper.getLevel() == null)
-                    	cur = player.getLocation().add(0, 1, 0).getBlock();
-                    else if (wrapper.getLevel() == LegacyLevel.BELOW)
-                    	cur = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
-                    else
-                    	cur = wrapper.getLevel().offset(player.getLocation()).getBlock();
+                    // Commented out code that does some weird stuff that doesn't make much sense to me
+                    // // Calculate block it's currently looking at
+                    // // in order to cancel it if it is interrupted
+                    // Block cur;
+                    // if (wrapper.getLevel() == null)
+                    // 	cur = player.getLocation().add(0, 1, 0).getBlock();
+                    // else if (wrapper.getLevel() == LegacyLevel.BELOW)
+                    // 	cur = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
+                    // else
+                    // 	cur = wrapper.getLevel().offset(player.getLocation()).getBlock();
+                    // // Fix boat clutching while breaking block
+                    // // As a side effect, the bot is able to break multiple blocks at once while over lava
+                    // // (Boat clutching no longer happens. Unsure what this really does if I'm being honest)
+                    // if (cur != null &&
+                    //     (wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideUp())
+                    // 	&& bot.getLocation().add(0, -2, 0).getBlock().getType() == Material.LAVA
+                    // 	&& block.getLocation().clone().add(0, 1, 0).equals(cur.getLocation())) {
+                    // 	cur = block;
+                    // 	wrapper.setLevel(wrapper.getLevel().sideDown());
+                    // }
+                    // if (cur != null &&
+                    //     (wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideDown())
+                    // 	&& bot.getLocation().add(0, -1, 0).getBlock().getType() == Material.LAVA
+                    // 	&& block.getLocation().clone().add(0, -1, 0).equals(cur.getLocation())) {
+                    // 	cur = block;
+                    // 	wrapper.setLevel(wrapper.getLevel().sideUp());
+                    // }
 
-                    // Fix boat clutching while breaking block
-                    // As a side effect, the bot is able to break multiple blocks at once while over lava
-                    if ((wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideUp())
-                    	&& bot.getLocation().add(0, -2, 0).getBlock().getType() == Material.LAVA
-                    	&& block.getLocation().clone().add(0, 1, 0).equals(cur.getLocation())) {
-                    	cur = block;
-                    	wrapper.setLevel(wrapper.getLevel().sideDown());
-                    }
-                    if ((wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideDown())
-                    	&& bot.getLocation().add(0, -1, 0).getBlock().getType() == Material.LAVA
-                    	&& block.getLocation().clone().add(0, -1, 0).equals(cur.getLocation())) {
-                    	cur = block;
-                    	wrapper.setLevel(wrapper.getLevel().sideUp());
+                    // Stop mining if it died, or the block has been changed,
+                    // or it can no longer reach that block
+                    if (player.isDead() ||
+                        block == null || block.isEmpty() || !block.getType().equals(originalType) ||
+                        //!block.equals(cur) ||
+                        WorldUtils.realDistance(block.getLocation().toCenterLocation(), player.getEyeLocation()) > (bot.getReach() + 0.55)
+                        ) // doesn't do "sight check" anymore. but it should when it starts mining, so...
+                    {
+                        this.cancel();
+
+                        TerminatorPlusPlusAPI.getInternalBridge().sendBlockDestructionPacket(crackList.get(block), block, -1);
+
+                        crackList.remove(block);
+                        mining.remove(this);
+                        return;
                     }
 
                     // Rotate the bot's body to be facing its mining direction
@@ -1495,16 +1553,8 @@ public class LegacyAgent extends Agent {
                     else if (wrapper.getLevel().isSide())
                         bot.setBotPitch(0);
 
-                    // Stop mining if it died or it can no longer break that block
-                    if (player.isDead() || cur == null || (!block.equals(cur) || block.getType() != cur.getType())) {
-                        this.cancel();
-
-                        TerminatorPlusPlusAPI.getInternalBridge().sendBlockDestructionPacket(crackList.get(block), block, -1);
-
-                        crackList.remove(block);
-                        mining.remove(this);
-                        return;
-                    }
+                    // Make sure it's doing the animation
+                    bot.punch();
 
                     // Break the block if the time is up
                     if (ticks >= destroyTime) {
@@ -1534,6 +1584,7 @@ public class LegacyAgent extends Agent {
                                 p.playSound(block.getLocation(), hitSound, SoundCategory.BLOCKS, 0.325f, 1f);
                     }
 
+                    // There's now other (smarter) checks, but I'll keep this here just in case.
                     if (block.getType() == Material.BARRIER || block.getType() == Material.BEDROCK || block.getType() == Material.END_PORTAL_FRAME
                     		|| block.getType() == Material.STRUCTURE_BLOCK || block.getType() == Material.STRUCTURE_BLOCK
                     		|| block.getType() == Material.COMMAND_BLOCK || block.getType() == Material.REPEATING_COMMAND_BLOCK

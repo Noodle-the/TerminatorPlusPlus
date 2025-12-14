@@ -102,6 +102,8 @@ public class LegacyMats {
 
 		// Twist-important ones
         Material.LODESTONE,
+        Material.TRIAL_SPAWNER,
+        Material.VAULT,
         Material.PLAYER_HEAD,
         Material.PLAYER_WALL_HEAD
     ));
@@ -111,6 +113,7 @@ public class LegacyMats {
         Material.CAVE_AIR,
         Material.VOID_AIR,
         Material.WATER,
+        Material.SNOW, // well... should only do it when it's shallow, but whatever
         Material.BUBBLE_COLUMN,
         Material.LAVA,
         Material.ALLIUM,

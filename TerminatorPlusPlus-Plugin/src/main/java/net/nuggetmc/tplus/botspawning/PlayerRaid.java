@@ -43,6 +43,7 @@ import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.Terminator.Panache;
 import net.nuggetmc.tplus.api.Terminator.PanacheComparator;
 import net.nuggetmc.tplus.api.Terminator.Temperment;
+import net.nuggetmc.tplus.api.extras.NamingHelper;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.utils.MathUtils;
 import net.nuggetmc.tplus.api.utils.PlayerUtils;
@@ -115,7 +116,7 @@ public class PlayerRaid {
             20 * 20, 20 * 12, 16_500L),
         new WaveData(11, 17, 23,
             -90.0, 70.0,
-            Color.BLUE, TextColor.color(0x5555FF),
+            Color.BLUE, TextColor.color(0x00B7EC),
             WaveWeather.Rain, 0.3,
             20 * 20, 20 * 12, 18_000L),
         new WaveData(9, 29, 35,
@@ -132,15 +133,15 @@ public class PlayerRaid {
     protected static final int WAVE_COUNT = WAVES.size();
     protected static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
         // (most noob)
-        NamePair.newWithIGN("_Nidgey"),
-        NamePair.newWithIGN("Crackbox1"),
-        NamePair.newWithIGN("MrPtezd"), //Supa_Mario
-        NamePair.newWithIGN("elisquaredy"),
-        NamePair.newWithIGN("BlueLego_"),
-        NamePair.newWithIGN("Monday_________"),
-        NamePair.newWithIGN("Nappy3"),
-        NamePair.newWithIGN("In_No_Relation"),
-        // (least noob)
+        NamePair.newWithIGN(NamingHelper.IGN_NID),
+        NamePair.newWithIGN(NamingHelper.IGN_CRK),
+        NamePair.newWithIGN(NamingHelper.IGN__AJ),
+        NamePair.newWithIGN(NamingHelper.IGN_ELI),
+        NamePair.newWithIGN(NamingHelper.IGN_LEG),
+        NamePair.newWithIGN(NamingHelper.IGN_HMY),
+        NamePair.newWithIGN(NamingHelper.IGN_NAP),
+        NamePair.newWithIGN(NamingHelper.IGN_NOD),
+        // (least noob) (lol!)
     };
 
     protected static final int RAID_TICK_DELAY = 2 /* ticks */;
@@ -173,7 +174,7 @@ public class PlayerRaid {
 
     protected static final Set<BossBar.Flag> bossBarFlags = Set.of(
         // BossBar.Flag.CREATE_WORLD_FOG, // this is just annoying
-        BossBar.Flag.DARKEN_SCREEN // not a significant effect, but nappy wanted something so whatever
+        BossBar.Flag.DARKEN_SCREEN // not a significant effect, but nappy wanted something, so whatever
         );
 
     protected static class RaidBotSpawningData {
@@ -507,7 +508,7 @@ public class PlayerRaid {
     }
     protected Component getBossBarComponent(int waveIndex, boolean isWarmup, int data) {
         return Component.text(String.format(
-                isWarmup ? "Wave %d in %d..." : "Wave %d | %d Bots Remain",
+                isWarmup ? "Wave %d in %d..." : "Wave %d | %d Players Remain",
                 waveIndex + 1, data))
             .style(Style.style(TextDecoration.BOLD))
             .color(WAVES.get(waveIndex).bossTextColor);

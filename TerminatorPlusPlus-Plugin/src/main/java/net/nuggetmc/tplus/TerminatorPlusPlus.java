@@ -11,6 +11,7 @@ import net.nuggetmc.tplus.chat.ChatWorldManager;
 import net.nuggetmc.tplus.command.CommandHandler;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameRule;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
@@ -35,13 +36,16 @@ public class TerminatorPlusPlus extends JavaPlugin {
     private static String mcVersion;
     private static int debugVerbosity = 0;
     private static boolean coloredChatMessages = true;
+    private static boolean altAdvancementMessages = true;
     private static BotTalkingMode botTalkingMode = BotTalkingMode.Both;
     public static final double PROXIMITY_CHAT_DISTANCE_PLAYERS = 60.0;
-    public static final double PROXIMITY_CHAT_DISTANCE_BOTS = 45.0;
-    public static final double DEATH_MESSAGE_DISTANCE_BOTS = 55.0;
+    public static final double PROXIMITY_CHAT_DISTANCE_BOTS = 52.5;
+    public static final double DEATH_MESSAGE_DISTANCE_BOTS = 70.0;
     // vvv, breaks a lot of stuff if true (on entering different dimension,
     // vvv      wandering a bit too far, etc.), but it IS implemented...
     public static final boolean BOTS_DESPAWN_ON_UNLOAD = false;
+    public static final boolean ALT_ADVANCEMENT_USERNAMES_COLORED = false;
+    public static final double ALT_ADVANCEMENT_DISTANCE = 70.0;
 
     private static boolean correctVersion;
 
@@ -78,6 +82,25 @@ public class TerminatorPlusPlus extends JavaPlugin {
             });
         }
         debugVerbosity = verbosity;
+    }
+
+    public static boolean doAltAdvancementsMessages() {
+        return altAdvancementMessages;
+    }
+
+    public static void setAltAdvancementsMessages(boolean value) {
+        
+        // Automatically turn off normal advancement messages if alt ones are enabled
+        if (!altAdvancementMessages && value)
+            for (var w : Bukkit.getWorlds())
+                w.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+        // And turn them on if you're turning it off
+        // (this may be unwanted... but whatever)
+        if (altAdvancementMessages && !value)
+            for (var w : Bukkit.getWorlds())
+                w.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, true);
+
+        altAdvancementMessages = value;
     }
 
     public static boolean isChatColored() {
@@ -159,7 +182,7 @@ public class TerminatorPlusPlus extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        version = getDescription().getVersion();
+        version = getPluginMeta().getVersion();
 
         mcVersion = Bukkit.getServer().getMinecraftVersion();
         correctVersion = mcVersion.equals(REQUIRED_VERSION);
@@ -179,6 +202,9 @@ public class TerminatorPlusPlus extends JavaPlugin {
 
         // Register event listeners
         this.registerEvents(manager, manager.getNatBotSpawner());
+
+        // Default to alt advancements
+        setAltAdvancementsMessages(true);
 
         if (!correctVersion) {
             for (int i = 0; i < 20; i++) { // Kids are stupid so we need to make sure they see this

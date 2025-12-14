@@ -40,7 +40,15 @@ public class LegacyBlockCheck {
 
         if (!loc.getBlock().getType().equals(buildingBlock)) {
             bot.setItem(new ItemStack(buildingBlock));
-            loc.getBlock().setType(buildingBlock);
+            try {
+                loc.getBlock().setType(buildingBlock);
+            } catch (NullPointerException e) {
+                System.out.println("Could not place the damn block for some reason! Type: (" + buildingBlock.name() +
+                    "), at loc: (" +
+                    String.format("%.2f", loc.getX()) + ", " +
+                    String.format("%.2f", loc.getY()) + ", " +
+                    String.format("%.2f", loc.getZ()) + ")");
+            }
             Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
             for (Player p : Bukkit.getOnlinePlayers())
                 if (!PlayerUtils.isBot(p))

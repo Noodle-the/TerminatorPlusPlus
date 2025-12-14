@@ -10,7 +10,14 @@ import io.papermc.paper.tag.EntityTags;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.*;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.server.MinecraftServer;
@@ -97,13 +104,21 @@ import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
-import java.util.*;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 
 import javax.annotation.Nonnull;
 
 import static java.util.Map.entry;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 public class Bot extends ServerPlayer implements Terminator {
     
@@ -141,9 +156,10 @@ public class Bot extends ServerPlayer implements Terminator {
     private static final int LOD_ALWAYS_CLUTCH_LEVEL = 2;
     private static final int LOD_ALWAYS_EXTINGUISH_LEVEL = 2;
     private static final int LOD_ALWAYS_PLACE_BLOCK_LEVEL = 1;
-    private static final int LOD_DELETE_YOURSELF_TICKS_MIN = 8_400; // 7 minutes
-    private static final int LOD_DELETE_YOURSELF_TICKS_MAX = 14_400; // 12 minutes
+    private static final int LOD_DELETE_YOURSELF_TICKS_MIN = 6_000; // 5 minutes
+    private static final int LOD_DELETE_YOURSELF_TICKS_MAX = 8_400; // 7 minutes
     private static final double LOD_LEVEL_DISTANCE = 15.0;
+    private static final double LOD_DELETE_SELF_RESPAWN_CHANCE = 0.66667;
     private final int LODDeleteYourselfTicks;
     private int LOD;
     private int lowestLODTicks;
@@ -185,8 +201,6 @@ public class Bot extends ServerPlayer implements Terminator {
 
     // Chat
     private BotChatPersonality chatPersonality;
-    private static final double TALKATIVENESS_MAX = 0.70;
-    private static final double TALKATIVENESS_MIN = 0.30;
     private double talkativeness;
     private TextColor chatMessageColor;
     private float panicChatProportionOfHeath;
@@ -447,7 +461,11 @@ public class Bot extends ServerPlayer implements Terminator {
         String extraDebugInfo = "";
 
         // Check if it can & should replace this bot with another
-        var spawnOn = this.spawnedOnUUID == null ? null : Bukkit.getEntity(this.spawnedOnUUID);
+        var spawnOn = 
+            this.spawnedOnUUID == null ? null
+            : Math.random() < LOD_DELETE_SELF_RESPAWN_CHANCE
+                ? Bukkit.getEntity(this.spawnedOnUUID)
+            : null;
         if (spawnOn != null) {
             // (technically abusable if player logs out right when it despawns, but
             //  I doubt anybody will be meta-gaming that hard.)
@@ -1267,8 +1285,8 @@ public class Bot extends ServerPlayer implements Terminator {
                 break;
             case Angler:
                 tridentChance = 250;
-                pufferfishWeight = 300;
-                wackyWeight = 17;
+                pufferfishWeight = 200;
+                wackyWeight = 12;
                 noActionWeight = 1_000;
                 break;
             case Alchemist:
@@ -1347,11 +1365,11 @@ public class Bot extends ServerPlayer implements Terminator {
             PotionType potion;
             // Maybe try to do weakness (if it needs to worry about damage)
             // (this will do it for ranged mobs, but that's funny so it's okay
-            if (Math.random() < 0.5 && LegacyEnts.FIGHTS_BACK.contains(target.getType())
+            if (Math.random() < 0.21 && LegacyEnts.FIGHTS_BACK.contains(target.getType())
                 && !target.hasPotionEffect(PotionEffectType.WEAKNESS))
                 potion = PotionType.WEAKNESS;
-            // Very occasionally do slowness
-            else if (Math.random() < 0.2
+            // Occasionally do slowness
+            else if (Math.random() < 0.35
                 && !target.hasPotionEffect(PotionEffectType.SLOWNESS))
                 potion = PotionType.SLOWNESS;
             // Usually, or as a default, just do damage/health (wichever hurts more)
@@ -1535,6 +1553,7 @@ public class Bot extends ServerPlayer implements Terminator {
         private double rangeMin;
         private double rangeMax;
         private double startingSpeed;
+        @SuppressWarnings("unused") // i still believe it could work. in some universe.
         private double gravityFactor;
         private Sound sound;
         private Object extraData;
@@ -1971,6 +1990,8 @@ public class Bot extends ServerPlayer implements Terminator {
         // Slight changes based on personality
         if (isBotOfTemperment(Temperment.Mellow))
             delay += 20;
+        else if (isBotOfPanache(Panache.Alchemist))
+            delay += 90; // this means potion throwing. Very dangerous!!!
         else if (isBotOfPanache(Panache.Ranger))
             delay /= 2;
         
@@ -2428,7 +2449,7 @@ public class Bot extends ServerPlayer implements Terminator {
         new WeightedList.Pair<Material, Integer>(Material.IRON_BARS, 130),
         new WeightedList.Pair<Material, Integer>(Material.SEA_LANTERN, 100),
         new WeightedList.Pair<Material, Integer>(Material.GLOWSTONE, 100),
-        new WeightedList.Pair<Material, Integer>(Material.TORCH, 1000),
+        new WeightedList.Pair<Material, Integer>(Material.TORCH, 800),
         new WeightedList.Pair<Material, Integer>(Material.WAXED_WEATHERED_CUT_COPPER_STAIRS, 130),
         new WeightedList.Pair<Material, Integer>(Material.RED_WOOL, 40),
         new WeightedList.Pair<Material, Integer>(Material.ORANGE_WOOL, 40),
@@ -2446,10 +2467,10 @@ public class Bot extends ServerPlayer implements Terminator {
         new WeightedList.Pair<Material, Integer>(Material.NETHER_WART_BLOCK, 50),
         new WeightedList.Pair<Material, Integer>(Material.WARPED_WART_BLOCK, 50),
         new WeightedList.Pair<Material, Integer>(Material.DRIED_KELP_BLOCK, 60),
-        new WeightedList.Pair<Material, Integer>(Material.CRAFTING_TABLE, 1000),
-        new WeightedList.Pair<Material, Integer>(Material.CHEST, 900),
+        new WeightedList.Pair<Material, Integer>(Material.CRAFTING_TABLE, 700),
+        new WeightedList.Pair<Material, Integer>(Material.CHEST, 525),
         new WeightedList.Pair<Material, Integer>(Material.TRAPPED_CHEST, 50),
-        new WeightedList.Pair<Material, Integer>(Material.BARREL, 500),
+        new WeightedList.Pair<Material, Integer>(Material.BARREL, 300),
         new WeightedList.Pair<Material, Integer>(Material.STONECUTTER, 400),
         new WeightedList.Pair<Material, Integer>(Material.SCAFFOLDING, 500),
         new WeightedList.Pair<Material, Integer>(Material.OAK_LOG, 80),
@@ -3784,27 +3805,42 @@ public class Bot extends ServerPlayer implements Terminator {
         return true;
     }
     @Override
-    public boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks) {
+    public boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks, boolean randomSlots) {
         if (b == null) return false;
         if (!(b.getState() instanceof BlockInventoryHolder invHolder))
             return false;
         var inv = invHolder.getInventory();
         if (inv == null || inv.getSize() <= 0) return false;
-        // Check available slots
-        List<Integer> availableSlots = new ArrayList<Integer>(inv.getSize());
-        for (int i = 0; i < inv.getSize(); ++i) {
-            var item = inv.getItem(i);
-            if (item == null || item.getType().equals(Material.AIR))
-                availableSlots.add(i);
-        }
-        if (availableSlots.isEmpty()) return false;
-        // Put random items in slots
-        for (int i = Math.min(maxStacks, availableSlots.size()); i > 0; --i) {
-            int index = availableSlots.get(
-                MathUtils.clamp(
-                    (int)(Math.random() * availableSlots.size()),
-                    0, availableSlots.size() - 1));
-            inv.setItem(index, this.getChestItem());
+
+        if (randomSlots) {
+            // Check available slots
+            List<Integer> availableSlots = new ArrayList<Integer>(inv.getSize());
+            for (int i = 0; i < inv.getSize(); ++i) {
+                var item = inv.getItem(i);
+                if (item == null || item.getType().equals(Material.AIR))
+                    availableSlots.add(i);
+            }
+            if (availableSlots.isEmpty()) return false;
+            // Put random items in slots
+            for (int i = Math.min(maxStacks, availableSlots.size()); i > 0; --i) {
+                int index = availableSlots.get(
+                    MathUtils.clamp(
+                        (int)(Math.random() * availableSlots.size()),
+                        0, availableSlots.size() - 1));
+                inv.setItem(index, this.getChestItem());
+            }
+        } else {
+            // Put random items in order
+            int placed = 0;
+            ItemStack existing;
+            for (int i = 0; i < inv.getSize(); ++i) {
+                existing = inv.getItem(i);
+                if (existing == null || existing.isEmpty())
+                    continue;
+                inv.setItem(i, this.getChestItem());
+                ++placed;
+            }
+            if (placed == 0) return false;
         }
         return true;
     }

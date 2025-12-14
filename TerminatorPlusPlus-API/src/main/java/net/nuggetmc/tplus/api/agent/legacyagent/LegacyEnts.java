@@ -19,13 +19,14 @@ public class LegacyEnts {
         EntityType.SQUID,
         EntityType.GLOW_SQUID,
         EntityType.RABBIT,
-        EntityType.SNOW_GOLEM,
+        EntityType.BAT, // this is funny, I think
         EntityType.ARMADILLO,
 		// Some "neutral" mobs
         EntityType.LLAMA,
+        EntityType.SNOW_GOLEM,
         EntityType.PIGLIN,
+        EntityType.DROWNED, // why is this neutral?
         EntityType.SPIDER,
-        EntityType.DROWNED,
 		// A lot of (not too dangerous) hostile mobs
         EntityType.BOGGED,
         EntityType.ENDERMITE,

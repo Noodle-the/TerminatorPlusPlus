@@ -21,11 +21,14 @@ import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitScheduler;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.text.DecimalFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
@@ -67,7 +70,7 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage("Cannot create bot with negative skill points of: " + skillPoints + ".");
             return;
         }
-        // fuckin' no given max skill level
+        // fuckin' no set max skill level
         
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
         if (loc != null && !loc.isEmpty()) {
@@ -757,6 +760,17 @@ public class BotCommand extends CommandInstance {
             }
             TerminatorPlusPlus.setBotTalking(mode);
             sender.sendMessage("Bot talking mode set to: " + mode + ".");
+        } else if (arg1.equalsIgnoreCase("advancementMessagesRanged")) {
+            if (arg2 == null) {
+                sender.sendMessage("Are bot advancement messages ranged-based: "
+                    + (TerminatorPlusPlus.doAltAdvancementsMessages() ? "yes" : "no") + '.');
+                return;
+            }
+            boolean value = Boolean.parseBoolean(arg2.trim().toLowerCase());
+            TerminatorPlusPlus.setAltAdvancementsMessages(value);
+            sender.sendMessage("Bot advancement messages are set to be "
+                + (value ? ChatColor.GOLD + "based on range" : ChatColor.GREEN + "global")
+                + ChatColor.RESET + ".");
         } else if (arg1.equalsIgnoreCase("coloredChat")) {
             if (arg2 == null) {
                 sender.sendMessage("Are chat messaged colored: " + (TerminatorPlusPlus.isChatColored() ? "yes" : "no") + '.');
@@ -775,12 +789,8 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "talkingBots" + ChatUtils.BULLET_FORMATTED + "Whether/in what way bots send messages (disabled, in chat, or above their heads).");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "coloredChat" + ChatUtils.BULLET_FORMATTED + "Whether bot & player message contents in chat are colorful.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "setgoal" + ChatUtils.BULLET_FORMATTED + "Set the global bot target selection method.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "mobtarget" + ChatUtils.BULLET_FORMATTED + "Allow all bots to be targeted by hostile mobs.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "playertarget" + ChatUtils.BULLET_FORMATTED + "Sets a player name for spawned bots to focus on if the goal is PLAYER.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "advancementMessagesRanged" + ChatUtils.BULLET_FORMATTED + "Whether bot advancement notifications are range-limited (must intercept all normal advancement messages)");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addplayerlist" + ChatUtils.BULLET_FORMATTED + "Adds newly spawned bots to the player list. This allows the bots to be affected by player selectors like @a and @p.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "region" + ChatUtils.BULLET_FORMATTED + "Sets a region for the bots to prioritize entities inside.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "pullSkin" + ChatUtils.BULLET_FORMATTED + "Pulls a skin from Mojang's database.");
             sender.sendMessage(ChatUtils.LINE);
         }
     }
@@ -803,6 +813,7 @@ public class BotCommand extends CommandInstance {
             output.add("debugverbosity");
             output.add("talkingBots");
             output.add("coloredChat");
+            output.add("advancementMessagesRanged");
             output.add("addplayerlist");
         } else if (args.length == 3) {
             if (args[1].equalsIgnoreCase("debugverbosity")) {
@@ -820,17 +831,9 @@ public class BotCommand extends CommandInstance {
                 output.add("true");
                 output.add("false");
             }
-            else if (args[1].equalsIgnoreCase("setgoal")) {
-                Arrays.stream(EnumTargetGoal.values()).forEach(goal -> output.add(goal.name().replace("_", "").toLowerCase()));
-            }
-            else if (args[1].equalsIgnoreCase("mobtarget")) {
+            else if (args[1].equalsIgnoreCase("advancementMessagesRanged")) {
                 output.add("true");
                 output.add("false");
-            }
-            else if (args[1].equalsIgnoreCase("playertarget")) {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    output.add(player.getName());
-                }
             }
             else if (args[1].equalsIgnoreCase("addplayerlist")) {
                 output.add("true");
