@@ -1515,7 +1515,7 @@ public class LegacyAgent extends Agent {
         Location loc = bot.getLocation();
 
         if (bot.isBotOnFire()) {
-            if (bot.getDimension() != World.Environment.NETHER && bot.calcCanWaterBucket(true)) {
+            if (bot.getDimension() != World.Environment.NETHER && bot.calcCanWaterBucket()) {
                 placeWaterDown(bot, world, loc);
             }
         }

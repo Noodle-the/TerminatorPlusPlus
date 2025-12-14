@@ -8,7 +8,6 @@ import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import net.nuggetmc.tplus.api.event.BotDeathEvent;
 import net.nuggetmc.tplus.api.utils.MojangAPI;
 import org.bukkit.*;
@@ -22,7 +21,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 import java.text.NumberFormat;
@@ -108,46 +106,46 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public void createBots(CommandSender sender, String name, String skinName, int n, Location loc) {
-        createBots(sender, name, skinName, n, null, loc, 0, Personality.Normal);
+        createBots(sender, name, skinName, n, loc, 0, null);
     }
 
     @Override
-    public void createBots(CommandSender sender, String name, String skinName, int n, Location loc, int level, Personality personality) {
-        createBots(sender, name, skinName, n, null, loc, level, personality);
+    public void createBots(CommandSender sender, String name, String skinName, int n, Location loc, int skillPoints) {
+        createBots(sender, name, skinName, n, loc, skillPoints, null);
     }
 
     @Override
-    public void createBots(CommandSender sender, String name, String skinName, int n, NeuralNetwork network, Location location) {
-        createBots(sender, name, skinName, n, network, location, 0, Personality.Normal);
-    }
-
-    @Override
-    public void createBots(CommandSender sender, String name, String skinName, int n, NeuralNetwork network, Location location, int level, Personality personality) {
+    public void createBots(CommandSender sender, String name, String skinName, int n, Location location, int skillPoints, Personality personality) {
         long timestamp = System.currentTimeMillis();
 
         if (n < 1) n = 1;
+
+        // Pre-calc personality if there's only one (just for logging)
+        if (n == 1 && personality == null)
+            personality = Terminator.getRandomPersonality();
 
         if (sender != null) {
             String message = "Creating " + (n == 1 ? "new bot" : "<red>" + numberFormat.format(n) + "<reset>" + " new bots")
                     + " with name " + "<green>" + name.replace("%", "<light_purple>%" + "<reset>")
                     + (skinName == null ? "" : "<reset>" + " and skin " + "<green>" + skinName)
-                    + "<reset>, level <green>" + level + "<reset> and Personality <green>" + personality.name() + "<reset>...";
+                    + "<reset>, skill points <green>" + skillPoints + "<reset> and Personality <green>"
+                    + (personality == null ? "unspecified" : personality.name()) + "<reset>...";
             sender.sendRichMessage(message);
         }
 
         skinName = skinName == null ? name : skinName;
 
         if (location != null) {
-            createBots(location, name, MojangAPI.getSkin(skinName), n, network, level, personality);
+            createBots(location, name, MojangAPI.getSkin(skinName), n, skillPoints, personality);
         } else {
             if (sender instanceof Player player)
-                createBots(player.getLocation(), name, MojangAPI.getSkin(skinName), n, network, level, personality);
+                createBots(player.getLocation(), name, MojangAPI.getSkin(skinName), n, skillPoints, personality);
             else {
                 Location l = new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
                 if (sender != null)
                     // sender.sendMessage(ChatColor.RED + "No location specified, defaulting to " + l + ".");
                     sender.sendRichMessage("<red>No location specified, defaulting to " + l.getX() + ", " + l.getY() + ", " + l.getZ() + ".");
-                createBots(l, name, MojangAPI.getSkin(skinName), n, network, level, personality);
+                createBots(l, name, MojangAPI.getSkin(skinName), n, skillPoints, personality);
             }
         }
 
@@ -157,53 +155,30 @@ public class BotManagerImpl implements BotManager, Listener {
     }
 
     @Override
-    public Set<Terminator> createBots(Location loc, String name, String[] skin, int n, NeuralNetwork network) {
-        return createBots(loc, name, skin, n, network, 0, Personality.Normal);
+    public Set<Terminator> createBots(Location loc, String name, String[] skin, int n) {
+        return createBots(loc, name, skin, n, 0, null);
     }
 
     @Override
-    public Set<Terminator> createBots(Location loc, String name, String[] skin, int n, NeuralNetwork network, int level, Personality personality) {
-        List<NeuralNetwork> networks = new ArrayList<>();
-
-        for (int i = 0; i < n; i++) {
-            networks.add(network);
-        }
-
-        return createBots(loc, name, skin, networks, level, personality);
+    public Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints) {
+        return createBots(loc, name, skin, n, skillPoints, null);
     }
 
     @Override
-    public Set<Terminator> createBots(Location loc, String name, String[] skin, List<NeuralNetwork> networks) {
-        return createBots(loc, name, skin, networks, 0, Personality.Normal);
-    }
-
-    @Override
-    public Set<Terminator> createBots(Location loc, String name, String[] skin, List<NeuralNetwork> networks, int level, Personality personality) {
+    public Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints, Personality personality) {
         Set<Terminator> bots = new HashSet<>();
         World world = loc.getWorld();
 
-        int n = networks.size();
-        int i = 1;
-
         double f = n < 100 ? .004 * n : .4;
 
-        for (NeuralNetwork network : networks) {
-            Bot bot = Bot.createBot(loc, name.replace("%", String.valueOf(i)), skin, level, personality);
+        for (int i = 0; i < n; i++) {
+            Bot bot = Bot.createBot(loc, name.replace("%", String.valueOf(i)), skin, skillPoints, personality);
 
-            if (network != null) {
-                bot.setShield(true);
-                bot.setDefaultItem(new ItemStack(Material.WOODEN_AXE));
-                //bot.setRemoveOnDeath(false);
-            }
-
-            if (network != null) {
-                bot.setVelocity(randomVelocity());
-            } else if (i > 1) {
+            if (i >= 1) {
                 bot.setVelocity(randomVelocity().multiply(f));
             }
 
             bots.add(bot);
-            i++;
         }
 
         if (world != null) {

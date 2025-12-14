@@ -1,7 +1,6 @@
 package net.nuggetmc.tplus.api;
 
 import com.mojang.authlib.GameProfile;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import net.nuggetmc.tplus.api.goals.Goal;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt;
 

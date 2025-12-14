@@ -2,7 +2,6 @@ package net.nuggetmc.tplus.api;
 
 import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.Agent;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -24,23 +23,19 @@ public interface BotManager {
 
     Terminator createBot(Location loc, String name, String skin, String signature);
 
-    Terminator createBot(Location loc, String name, String skin, String signature, int level, Personality personality);
+    Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Personality personality);
 
     void createBots(CommandSender sender, String name, String skinName, int n, Location location);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, Location location, int level, Personality personality);
+    void createBots(CommandSender sender, String name, String skinName, int n, Location location, int skillPoints);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, NeuralNetwork network, Location location);
+    void createBots(CommandSender sender, String name, String skinName, int n, Location location, int skillPoints, Personality personality);
 
-    void createBots(CommandSender sender, String name, String skinName, int n, NeuralNetwork network, Location location, int level, Personality personality);
+    Set<Terminator> createBots(Location loc, String name, String[] skin, int n);
 
-    Set<Terminator> createBots(Location loc, String name, String[] skin, List<NeuralNetwork> networks);
+    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints);
 
-    Set<Terminator> createBots(Location loc, String name, String[] skin, List<NeuralNetwork> networks, int level, Personality personality);
-
-    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, NeuralNetwork network);
-
-    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, NeuralNetwork network, int level, Personality personality);
+    Set<Terminator> createBots(Location loc, String name, String[] skin, int n, int skillPoints, Personality personality);
 
     void remove(Terminator bot);
 

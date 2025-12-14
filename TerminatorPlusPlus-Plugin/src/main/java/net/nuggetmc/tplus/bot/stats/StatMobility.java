@@ -34,9 +34,9 @@ public class StatMobility extends BotStat {
             //  also the randomization of this and the chance helps too
             (1.0 - levelFactor()) * 80 +
             // Also add some randomization, just for fun!
-            // (max ranges from 0 to 40)
+            // (this can only add to the delay)
             Math.random() *
-            ((1.0 - levelFactor()) * 40.0)
+            ((1.0 - levelFactor()) * 35.0)
             );
     }
     public byte calcRandomizedJumpDelay() {

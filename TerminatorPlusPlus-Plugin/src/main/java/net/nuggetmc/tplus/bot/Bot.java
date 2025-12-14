@@ -29,12 +29,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
-import net.nuggetmc.tplus.TerminatorPlusPlus.BotTalkingMode;
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyMats;
-import net.nuggetmc.tplus.api.agent.legacyagent.ai.NeuralNetwork;
 import net.nuggetmc.tplus.api.event.BotDamageByPlayerEvent;
 import net.nuggetmc.tplus.api.event.BotFallDamageEvent;
 import net.nuggetmc.tplus.api.event.BotKilledByPlayerEvent;
@@ -65,8 +63,6 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.LeatherArmorMeta;
 // import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.BoundingBox;
@@ -82,7 +78,6 @@ public class Bot extends ServerPlayer implements Terminator {
     private final Agent agent;
     private final Vector offset;
     public ItemStack defaultItem;
-    private NeuralNetwork network;
     private boolean shield;
     private boolean blocking;
     private boolean blockUse;
@@ -249,10 +244,10 @@ public class Bot extends ServerPlayer implements Terminator {
         // Set the personality
         bot.setBotPersonalityOrRandomize(personality);
         // Give more/less skill points based on personality
-        if (personalityCosts.containsKey(personality))
-            skillPoints -= personalityCosts.get(personality);
+        if (personalityCosts.containsKey(bot.personality))
+            skillPoints -= personalityCosts.get(bot.personality);
         else
-            System.out.println("WARNING: no personality cost tied to value \"" + personality.name()
+            System.out.println("WARNING: no personality cost tied to value \"" + bot.personality.name()
                 + "\". There are likely other present bugs because of this");
 
         // ALLOCATE SKILL POINTS
@@ -276,12 +271,12 @@ public class Bot extends ServerPlayer implements Terminator {
             pointsLeft--;
         }
         bot.usedSkillPoints += skillPoints - pointsLeft;
-        System.out.println("LEVELS (skill points to allocate: " + skillPoints + "):");
-        System.out.println("- Armor: " + bot.statArmor.getLevel());
-        System.out.println("- Health: " + bot.statHealth.getLevel());
-        System.out.println("- Mobility: " + bot.statMobility.getLevel());
-        System.out.println("- Offense: " + bot.statOffense.getLevel());
-        System.out.println("- Tools/Weapons: " + bot.statToolsAndWeapons.getLevel());
+        System.out.println("LEVELS (skill points allocated: " + bot.usedSkillPoints + "):");
+        System.out.println("- Armor: " + bot.statArmor.getLevel() + "/" + bot.statArmor.getMaxLevel());
+        System.out.println("- Health: " + bot.statHealth.getLevel() + "/" + bot.statHealth.getMaxLevel());
+        System.out.println("- Mobility: " + bot.statMobility.getLevel() + "/" + bot.statMobility.getMaxLevel());
+        System.out.println("- Offense: " + bot.statOffense.getLevel() + "/" + bot.statOffense.getMaxLevel());
+        System.out.println("- Tools/Weapons: " + bot.statToolsAndWeapons.getLevel() + "/" + bot.statToolsAndWeapons.getMaxLevel());
 
         // Does some debug stuff maybe
         bot.updateDebugVerbosity(TerminatorPlusPlus.getDebugVerbosity());
@@ -711,13 +706,14 @@ public class Bot extends ServerPlayer implements Terminator {
 
     public float getRegenPerTick() {
         // specialized attribute they have to spec into
-        return 1f / statHealth.getRegenTime();
+        return 1f / (statHealth.getRegenTime() * 20f);
     }
 
     @Override
     public double getReach() {
         // 3 is the minecraft default, so this makes them a tad bit more powerful, but with latency it's really whatever
-        return 3.125;
+        // (it was kinda too OP just a bit)
+        return 3.0;
     }
 
     @Override
@@ -1073,7 +1069,7 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public boolean calcCanWaterBucket(boolean prettyPlease) {
-        if (waterBucketTicks != 0 && (!prettyPlease || Math.random() < 0.5))
+        if (waterBucketTicks != 0 && (!prettyPlease || Math.random() >= 0.25))
             return false;
 
         double chance = statMobility.getBaseWaterBucketChance();
@@ -1125,7 +1121,7 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public boolean calcCanPlaceBlock(boolean emergency) {
         // chance to bypass timer if it's REALLY important
-        if (blockTicks != 0)// && (!emergency || Math.random() < 0.667))
+        if (blockTicks != 0 && (!emergency || Math.random() >= 0.225))
             return false;
 
         // Chance ranges from 50% to 100%
@@ -1311,30 +1307,30 @@ public class Bot extends ServerPlayer implements Terminator {
     private void createOverheadChatMessage(String message, TextColor col) {
         // Create the entity itself
         Location loc = this.getLocation();
-        org.bukkit.entity.Item item = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
-        item.customName(net.kyori.adventure.text.Component.text(message, col));
-        item.setCustomNameVisible(true);
-        item.setInvulnerable(true);
-        item.setNoPhysics(true);
-        item.setGravity(false);
-        item.setPersistent(true);
-        item.setPortalCooldown(Integer.MAX_VALUE);
-        item.setUnlimitedLifetime(true);
-        item.setCanMobPickup(false);
-        item.setCanPlayerPickup(false);
-        item.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
+        org.bukkit.entity.Item e = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
+        e.customName(net.kyori.adventure.text.Component.text(message, col));
+        e.setCustomNameVisible(true);
+        e.setInvulnerable(true);
+        e.setNoPhysics(true);
+        e.setGravity(false);
+        e.setPersistent(true);
+        e.setPortalCooldown(Integer.MAX_VALUE);
+        e.setUnlimitedLifetime(true);
+        e.setCanMobPickup(false);
+        e.setCanPlayerPickup(false);
+        e.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
 
         // Create an invisible little thing for it to ride so it can be more spaced out
-        org.bukkit.entity.Item item2 = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
-        item2.setInvulnerable(true);
-        item2.setNoPhysics(true);
-        item2.setGravity(false);
-        item2.setPersistent(true);
-        item2.setPortalCooldown(Integer.MAX_VALUE);
-        item2.setUnlimitedLifetime(true);
-        item2.setCanMobPickup(false);
-        item2.setCanPlayerPickup(false);
-        item2.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
+        org.bukkit.entity.Item e2 = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
+        e2.setInvulnerable(true);
+        e2.setNoPhysics(true);
+        e2.setGravity(false);
+        e2.setPersistent(true);
+        e2.setPortalCooldown(Integer.MAX_VALUE);
+        e2.setUnlimitedLifetime(true);
+        e2.setCanMobPickup(false);
+        e2.setCanPlayerPickup(false);
+        e2.setItemStack(new ItemStack(Material.POLISHED_BLACKSTONE_BUTTON));
         
         // other good(?) items
         // Material.POLISHED_BLACKSTONE_BUTTON
@@ -1346,13 +1342,13 @@ public class Bot extends ServerPlayer implements Terminator {
         }
 
         // Make it ride the bot (and make any messages above it ride this one)
-        this.getBukkitEntity().addPassenger(item2);
-        item2.addPassenger(item);
+        this.getBukkitEntity().addPassenger(e2);
+        e2.addPassenger(e);
         if (messageEntities.size() >= 1)
-            item.addPassenger(messageEntities.get(0).spacer);
+            e.addPassenger(messageEntities.get(0).spacer);
 
         // Save it for later
-        messageEntities.addFirst(new MessageEntity(message, item, item2, MESSAGE_ABOVE_HEAD_LIFETIME));
+        messageEntities.addFirst(new MessageEntity(message, e, e2, MESSAGE_ABOVE_HEAD_LIFETIME));
 
         // Make a little plink sound to add the "game feel" or whatever
         var soundData = BotChatPrompt.getChatSound(this.chatPersonality);
@@ -1732,7 +1728,7 @@ public class Bot extends ServerPlayer implements Terminator {
         // A fully leveled bot should give ~12x that or something
         for (int i = 0; i < 3; i++) {
             ExperienceOrb xpOrb = this.getLocation().getWorld().spawn(this.getLocation(), ExperienceOrb.class);
-            xpOrb.setExperience(Math.max(1, (int)Math.round(this.usedSkillPoints * 0.725 + rand.nextDouble(-1.0, 1.0))));
+            xpOrb.setExperience(Math.max(1, (int)Math.round(this.usedSkillPoints * 0.5 + rand.nextDouble(-1.0, 1.0))));
         }
 
         // Remove all items from the body (because that's what happens to a player model when they die)
