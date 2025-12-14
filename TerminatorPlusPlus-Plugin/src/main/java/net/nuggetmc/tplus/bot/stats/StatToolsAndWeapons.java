@@ -15,7 +15,7 @@ public class StatToolsAndWeapons extends BotItemStat {
     @Override
     public int getWeight() {
         if (getLevel() == 0)
-            return 4_000; // REALLY important that it gets a base weapon
+            return 3_000; // REALLY important that it gets a base weapon & tools for mining
         return 1_200 - (int)(levelFactor() * 1_050);
     }
 

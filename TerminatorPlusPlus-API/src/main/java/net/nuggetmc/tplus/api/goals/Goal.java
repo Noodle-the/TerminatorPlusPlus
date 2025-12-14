@@ -3,6 +3,7 @@ package net.nuggetmc.tplus.api.goals;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,7 +12,7 @@ import org.bukkit.inventory.ItemStack;
 // Basically describes a state for the bot to be in
 // breaks down goals like "chasing target", "wandering",
 // or "placing block" or whatever
-public interface Goal {
+public abstract class Goal {
     // What decides when the bot naturally ends its 
     public enum EndGoal {
         Attack, // attack the target entity
@@ -21,32 +22,41 @@ public interface Goal {
         None, // this is dangerous, and the goal ending at all relies on boredom ticks being set properly
     }
 
-    String getName();
+    public abstract String getName();
 
-    EndGoal getEndGoal();
+    public abstract EndGoal getEndGoal();
 
-    EnumTargetGoal getTargetType(); // may be null if it isn't
+    // may be null if it isn't
+    public EnumTargetGoal getTargetType() { return null; }
 
-    UUID getOverridingUUID();
+    public UUID getOverridingUUID() { return null; }
 
     // if it's trying to go towards or away from the target location
-    boolean isGoingTowards();
+    public boolean isGoingTowards() { return true; }
 
     // Whether going to a place next to the target, or if it'll go to the target directly
     // 0 is right up next to it, larger number is further away
-    double getOffsetRadius();
+    public abstract double getOffsetRadius();
 
     // base ticks for the bot to become bored and fuck off to do something else
     // -1 is disable, otherwise may be edited b/c of bot state
-    int getBaseBoredomTicks();
+    public abstract int getBaseBoredomTicks();
 
     // the item (or nothing) that is put in its hand when it has the goal
-    ItemStack getDisplayItem();
+    public ItemStack getDisplayItem() { return null; }
+
+    // For queueing up multiple goals. Probably a better way to do this, but whatever
+    private Supplier<Goal> goalGenerator = null;
+    public final void setCompletionGoalGenerator(Supplier<Goal> generator) {
+        goalGenerator = generator;
+    }
+    /** @return A goal to be queued up after this one is completed (if it is) */
+    public final Goal generateCompletionGoal() { return goalGenerator == null ? null : goalGenerator.get(); }
 
     // ~ Misc data for various use cases ~
-    Material getBlockData();
-    Location getLocation();
-    boolean getBooleanData();
-    double getDoubleData();
+    public Material getBlockData() { return null; }
+    public Location getLocation() { return null; }
+    public boolean getBooleanData() { return false; }
+    public double getDoubleData() { return 0.0; }
     // ~ Misc section end! ~
 }

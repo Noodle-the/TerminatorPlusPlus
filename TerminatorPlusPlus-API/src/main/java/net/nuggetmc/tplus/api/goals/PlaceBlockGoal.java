@@ -1,14 +1,10 @@
 package net.nuggetmc.tplus.api.goals;
 
-import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
-
-import java.util.UUID;
-
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
-public class PlaceBlockGoal implements Goal {
+public class PlaceBlockGoal extends Goal {
     private final Location loc;
     private final Material block;
     private final int boredomTicks;
@@ -34,21 +30,6 @@ public class PlaceBlockGoal implements Goal {
     }
 
     @Override
-    public EnumTargetGoal getTargetType() {
-        return null;
-    }
-    
-    @Override
-    public UUID getOverridingUUID() {
-        return null;
-    }
-
-    @Override
-    public boolean isGoingTowards() {
-        return true;
-    }
-
-    @Override
     public double getOffsetRadius() {
         return 1.25;
     }
@@ -71,13 +52,5 @@ public class PlaceBlockGoal implements Goal {
     @Override
     public Location getLocation() {
         return loc;
-    }
-    @Override
-    public boolean getBooleanData() {
-        return false;
-    }
-    @Override
-    public double getDoubleData() {
-        return 0;
     }
 }

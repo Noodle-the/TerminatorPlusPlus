@@ -13,8 +13,8 @@ public class StatOffense extends BotStat {
         return (int)Math.ceil(10 + (1.0 - levelFactor()) * 30);
     }
     public double getAxeChanceAsBaseWeapon() { return Math.max(0.0, (levelFactor() - 0.25) * 0.3); }
-    public double getAxeChanceAgainstShield() { return 0.025 + levelFactor() * 0.225; }
-    public int getShieldCountToUseAxe() { return (int)Math.round(2 + (3 * (1.0 - levelFactorf()))); }
+    public double getAxeChanceAgainstShield() { return 0.0375 + levelFactor() * 0.2125; }
+    public int getShieldCountToUseAxe() { return 2 + (int)Math.round(2 * (1.0 - levelFactorf())); }
     public double getBaseWhiffAttackChance() {
         // Should be pretty low I'm thinking
         return (1.0 - levelFactor()) * 0.05;
@@ -32,11 +32,29 @@ public class StatOffense extends BotStat {
 
     // Ranged attacks
     public int getRangedAttackDelay() {
-        // Min is about 5 seconds, max is like 13.5
+        // Min is about 6 seconds, max is like 14
         // (lowered a LOT if the bot is circumstantially meant to do it more)
-        return (int)Math.ceil(100 + (1.0 - levelFactor()) * 170);
+        return (int)Math.ceil(120 + (1.0 - levelFactor()) * 160);
+    }
+    public int getExtraProjectileChargeTime() {
+        // Not a huge deal but it makes that slight difference in moment-to-moment combat
+        return (int)Math.ceil((1.0 - levelFactor()) * 8);
     }
     public double getMaxProjectileSpread() {
         return Math.toRadians((1.0 - levelFactor()) * 3.0 + 0.25);
+    }
+
+    // Non-Ranged Alt-Attacks
+    public int getNonRangedAltAttackDelay() {
+        // Min is about ~12 seconds, max is like ~22
+        return 240 + (int)Math.ceil((1.0 - levelFactor()) * 200);
+    }
+    public int getTNTAttackWeight() {
+        // Compared to ~1000 for no action being considered
+        return 3 + (int)(levelFactor() * 23.0);
+    }
+    public int getTicksBetweenPlacingAndIgnitingAttackTNT() {
+        // Descriptive is *exactly* how I like it.
+        return Math.min(1, 1 + (int)Math.ceil((1.0 - levelFactor()) * 7.0 + (Math.random() * 0.5 - 0.4) * 2.0));
     }
 }

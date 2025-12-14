@@ -1,6 +1,7 @@
 package net.nuggetmc.tplus.api.talking;
 
-import net.nuggetmc.tplus.api.Terminator.Personality;
+import net.nuggetmc.tplus.api.Terminator.Panache;
+import net.nuggetmc.tplus.api.Terminator.Temperment;
 
 import static java.util.Map.entry;
 import java.util.Map;
@@ -33,26 +34,32 @@ public class BotChatPrompt {
         Freak,
     }
     private static final BotChatPersonality[] allPersonalities = BotChatPersonality.values();
-    public static BotChatPersonality convertToChatPersonality(Personality personality) {
+    public static BotChatPersonality convertToChatPersonality(Temperment temperment) {
         Random rand = new Random();
         double firstRand = rand.nextDouble();
-        switch (personality) {
+        switch (temperment) {
             case Normal:
                 if (firstRand < 0.5)
                     return BotChatPersonality.Normal;
                 break;
             case Mellow:
-            case Fearful:
                 if (firstRand < 0.75)
                     return BotChatPersonality.Wimp;
                 if (firstRand < 0.8)
                     return BotChatPersonality.Freak;
                 break;
-            case Aggressive:
-            case Pyromaniac:
-                if (firstRand < 0.75)
-                    return BotChatPersonality.Manic;
+            case Fearful:
+                if (firstRand < 0.4)
+                    return BotChatPersonality.Wimp;
+                if (firstRand < 0.6)
+                    return BotChatPersonality.Freak;
                 if (firstRand < 0.8)
+                    return BotChatPersonality.Manic;
+                break;
+            case Aggressive:
+                if (firstRand < 0.4)
+                    return BotChatPersonality.Manic;
+                if (firstRand < 0.525)
                     return BotChatPersonality.Freak;
                 break;
             default:
@@ -159,7 +166,7 @@ public class BotChatPrompt {
     private boolean needsShift(char c) {
         return shiftMap.containsValue(c);
     }
-    public String generateChatMessage(BotChatPersonality chatPersonality) {
+    public String generateChatMessage(BotChatPersonality chatPersonality, Panache panache) {
         StringBuilder sb = new StringBuilder();
 
         // then actually get to the message part
@@ -221,7 +228,7 @@ public class BotChatPrompt {
                 if (i + 1 < j) {
                     messageStack.push(
                         new MessageStackFrame(
-                            BotChatDict.getPhrase(curr.message.substring(i + 1, j), chatPersonality, this.data)));
+                            BotChatDict.getPhrase(curr.message.substring(i + 1, j), chatPersonality, panache, this.data)));
                     i = j;
                 }
             }

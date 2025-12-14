@@ -64,6 +64,16 @@ public class StatMobility extends BotStat {
             ((1.0 - levelFactor()) * 10.0)
             );
     }
+    public int calcRandomizedPearlDelay() {
+        return Math.max(100, (int)Math.ceil(
+            // Delay mostly based upon level
+            // from 
+            200 + (1.0 - levelFactor()) * 1_200 +
+            // Also add A LOT of randomization
+            // (max ranges 12 seconds in either direction)
+            (Math.random() * 2.0 - 1.0) * 240
+            ));
+    }
 
     // Probabilities/chances
     public double getBaseFallClutchChance() {
@@ -90,5 +100,18 @@ public class StatMobility extends BotStat {
         // Chance ranges from 20% to 65%
         // note that these are (kinda) low because they are (often) run ~20 times a second
         return levelFactor() * 0.45 + 0.2;
+    }
+    public double getPearlChance() {
+        // Chance ranges from 2.5% to 10%
+        // note that these are (kinda) low because they are (often) run ~20 times a second
+        return levelFactor() * 0.1 + 0.025;
+    }
+
+    // Misc
+    public double calcPearlSpread() {
+        return Math.toRadians(5.0 + (1.0 - levelFactor()) * 15.0);
+    }
+    public double calcPearlDropChance() {
+        return .015 + levelFactor() * .055;
     }
 }

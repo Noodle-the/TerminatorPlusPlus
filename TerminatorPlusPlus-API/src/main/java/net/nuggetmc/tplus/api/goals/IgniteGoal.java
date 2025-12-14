@@ -8,7 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
-public class IgniteGoal implements Goal {
+public class IgniteGoal extends Goal {
     private final boolean entityTarget;
     private final int boredomTicks;
     private final Location loc;
@@ -59,11 +59,6 @@ public class IgniteGoal implements Goal {
     }
 
     @Override
-    public boolean isGoingTowards() {
-        return true;
-    }
-
-    @Override
     public double getOffsetRadius() {
         return 1.6;
     }
@@ -92,9 +87,5 @@ public class IgniteGoal implements Goal {
         // this one returns if the bot should stop when it successfully ignites the location,
         // if it's an entity it's going after, it shouldn't!
         return !entityTarget;
-    }
-    @Override
-    public double getDoubleData() {
-        return 0;
     }
 }

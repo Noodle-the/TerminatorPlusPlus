@@ -1,6 +1,8 @@
 package net.nuggetmc.tplus.api;
 
 import com.mojang.authlib.GameProfile;
+
+import net.kyori.adventure.text.format.TextColor;
 import net.nuggetmc.tplus.api.goals.Goal;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt;
 import net.nuggetmc.tplus.api.utils.WeightedList;
@@ -19,45 +21,15 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map.Entry;
 import java.util.UUID;
 
+import javax.annotation.Nonnull;
+
 public interface Terminator {
-    public enum Personality {
-        Normal,
-        Mellow,
-        Aggressive,
-        Pyromaniac,
-        Fearful,
-    }
-    public static final Personality[] PERSONALITIES = Personality.values();
-    public static Personality getNamedPersonalityOrNull(String name) {
-        if (name == null)
-            return null;
-
-        String lowerCaseName = name.toLowerCase().trim();
-        for (int i = 0; i < PERSONALITIES.length; ++i)
-            if (PERSONALITIES[i].name().toLowerCase().equals(lowerCaseName))
-                return PERSONALITIES[i];
-
-        return null;
-    }
-    public static Personality getNamedPersonalityOrRandomNonWeighted(String name) {
-        Personality p = getNamedPersonalityOrNull(name);
-        if (name != null)
-            return p;
-        return getRandomPersonalityNonWeighted();
-    }
-    public static Personality getRandomPersonalityNonWeighted() {
-        return PERSONALITIES[(int)(Math.random() * PERSONALITIES.length)];
-    }
-    public static Personality getNamedPersonalityOrRandom(String name, int skillPoints) {
-        Personality p = getNamedPersonalityOrNull(name);
-        if (name != null)
-            return p;
-        return getRandomPersonality(skillPoints);
-    }
-    public static final int APPROXIMATE_MAX_LEVEL = 50; // I will NOT remember to update this.
+    public static final int APPROXIMATE_MAX_LEVEL = 55; // I will NOT remember to update this.
     private static int areaUnderTri(double left, double mid, double right, double t, int peak) {
         // (Assumes everything is ordered and non-intersecting)
         // triangle has points at:
@@ -70,25 +42,123 @@ public interface Terminator {
         // p2 is mid
         return (int)Math.round(peak * (t - p1) / (mid - p1));
     }
-    public static Personality getRandomPersonality(int skillPoints) {
+    public enum Temperment { // How often they fight, and what actions they prefer
+        Normal,
+        Mellow,
+        Aggressive,
+        Fearful,
+    }
+    public static final Temperment[] TEMPERMENTS = Temperment.values();
+    public static Temperment getNamedTempermentOrRandom(String name, int skillPoints) {
+        Temperment p = getNamedTempermentOrNull(name);
+        if (p != null)
+            return p;
+        return getRandomTemperment(skillPoints);
+    }
+    public static Temperment getNamedTempermentOrNull(String name) {
+        if (name == null)
+            return null;
+
+        String lowerCaseName = name.toLowerCase().trim();
+        for (int i = 0; i < TEMPERMENTS.length; ++i)
+            if (TEMPERMENTS[i].name().toLowerCase().equals(lowerCaseName))
+                return TEMPERMENTS[i];
+
+        return null;
+    }
+    public static Temperment getRandomTemperment(int skillPoints) {
         // Clamp & remap skill points in case the caller is devious or dubious
         double t = Math.clamp(skillPoints / APPROXIMATE_MAX_LEVEL, 0.0, 1.0);
 
         // Randomize all the stuff with weights dependent on the skill level
-        WeightedList<Personality> list = new WeightedList<Personality>(PERSONALITIES.length);
-        list.addValue(Personality.Normal, 1000);
-        list.addValue(Personality.Aggressive, areaUnderTri(-0.2, 0.9, 100.0, t, 1150));
-        list.addValue(Personality.Pyromaniac, areaUnderTri(-0.75, 0.875, 100.0, t, 1150));
-        list.addValue(Personality.Fearful, areaUnderTri(-0.1, 0.1, 0.5, t, 800));
-        list.addValue(Personality.Mellow, areaUnderTri(-0.2, 0.075, 0.7, t, 1100));
+        WeightedList<Temperment> list = new WeightedList<Temperment>(TEMPERMENTS.length);
+        list.addValue(Temperment.Normal, 1000);
+        list.addValue(Temperment.Mellow, areaUnderTri(-0.2, 0.075, 0.7, t, 1100));
+        list.addValue(Temperment.Fearful, areaUnderTri(-0.1, 0.1, 0.5, t, 800));
+        list.addValue(Temperment.Aggressive, areaUnderTri(-0.2, 0.9, 100.0, t, 1150));
         return list.getRandom();
     }
+    // Helper used in a couple other places
+    public static class PanacheComparator implements Comparator<Entry<Panache, Integer>> {
+        public int compare(Entry<Panache, Integer> e1, Entry<Panache, Integer> e2) {
+            return e1.getValue().compareTo(e2.getValue());
+        }
+    }
+    public enum Panache { // This mostly encapsulates "attack style", but some other things too
+        Normal,
+        Pyromaniac, // lights fires & places TNT
+        Ranger, // lots of bows & throwables
+        Angler, // fish themed stuff (trident, pufferfish, etc.)
+        Alchemist, // potions (offensive and defensive)
+        Summoner, // spawn eggs (almost called them "admin")
+        // Stretch goals:
+        // Kleptomaniac, // steals items from the ground, containers, and inventories(?)
+        // Glutton, // eats a lot of things
+        // Beastmaster, // has a pack of dogs, parrots on the shoulders, and maybe rides a steed?
+    }
+    public static final Panache[] PANACHES = Panache.values();
+    public static Panache getNamedPanacheOrRandom(String name, int skillPoints) {
+        Panache p = getNamedPanacheOrNull(name);
+        if (p != null)
+            return p;
+        return getRandomPanache(skillPoints);
+    }
+    public static Panache getNamedPanacheOrNull(String name) {
+        if (name == null)
+            return null;
+
+        String lowerCaseName = name.toLowerCase().trim();
+        for (int i = 0; i < PANACHES.length; ++i)
+            if (PANACHES[i].name().toLowerCase().equals(lowerCaseName))
+                return PANACHES[i];
+
+        return null;
+    }
+    public static Panache getRandomPanache(int skillPoints) {
+        // Clamp & remap skill points in case the caller is devious or dubious
+        // double t = Math.clamp(skillPoints / APPROXIMATE_MAX_LEVEL, 0.0, 1.0);
+        // // Randomize all the stuff with weights dependent on the skill level
+        // WeightedList<Panache> list = new WeightedList<Panache>(PANACHES.length);
+        // list.addValue(Panache.Normal,       1000);
+        // list.addValue(Panache.Pyromaniac,   areaUnderTri(-0.1, 0.9, 100.0, t, 1150));
+        // list.addValue(Panache.Ranger,       areaUnderTri(-0.05, 0.35, 100.0, t, 1000));
+        // list.addValue(Panache.Angler,       areaUnderTri(0.1, 0.5, 1.5, t, 875));
+        // list.addValue(Panache.Apothecary,   areaUnderTri(0.15, 0.9, 100.0, t, 1000));
+        // list.addValue(Panache.Summoner,     areaUnderTri(0.2, 0.75, 1.75, t, 900));
+        // return list.getRandom();
+        
+        // Actually just randomize it flatly. They should all be somewhat common
+        return PANACHES[Math.min(PANACHES.length - 1, (int)Math.floor(Math.random() * PANACHES.length))];
+    }
+    public enum PanacheExtra { // extra little stuff to add to its personality
+        None,
+        Invisible, // alchemist who doesn't wear armor and tries to always be invisible
+    }
+    public static final PanacheExtra[] PANACHE_EXTRAS = PanacheExtra.values();
 
     String getBotName();
 
-    Personality getBotPersonality();
-    boolean isBotOfPersonality(Personality p);
-    void setBotPersonalityOrRandomize(Personality p, int skillPoints);
+    void setScriptedFirstBot(boolean val);
+    boolean isScriptedFirstBot();
+    void setExtraDigPrevention(boolean val);
+    /**
+     * Specifies which entity (player) it spawned on, because sometimes instead of despawning,
+     * they spawn a same-level bot on that player again
+     */
+    void setSpawnedOnEntity(UUID uuid);
+    public enum DespawnCause {
+        TimedOut,
+        Unloaded,
+    }
+    void despawnNaturally(DespawnCause cause);
+
+    Temperment getBotTemperment();
+    boolean isBotOfTemperment(Temperment t);
+    void setBotTempermentOrRandomize(Temperment t, int skillPoints);
+    Panache getBotPanache();
+    boolean isBotOfPanache(Panache t);
+    void setBotPanacheOrRandomize(Panache p, int skillPoints);
+    boolean isBotOfPanacheExtra(PanacheExtra t);
 
     int getEntityId();
 
@@ -114,7 +184,7 @@ public interface Terminator {
     void setHoe(ItemStack hoe);
     List<ItemStack> getAllTools();
 
-    boolean randomlyDropItem(Material item, int maxStackSize, double chance);
+    boolean randomlyDropItem(Material item, int stackSize, double chance);
 
     boolean randomlyDropItem(ItemStack item, double chance);
 
@@ -145,13 +215,12 @@ public interface Terminator {
     // ~ Custom variables based on personality and bot's difficulty level ~
     
     // Tick delays
-    int getAttackDelay();
-    void setAttackDelay(double multiplier);
-    void setAttackDelay(double multiplier, int extraTicks);
+    int getAttackDelay(double weaponDamage);
+    void setAttackDelay(double weaponDamage, double multiplier);
+    void setAttackDelay(double weaponDamage, double multiplier, int extraTicks);
     int getAttackTicks();
     int getRangedAttackDelay();
-    void setRangedAttackDelay();
-    int getRangedAttackTicks();
+    int getNonRangedAltAttackDelay();
     int getBlockDelay();
     void setBlockDelay();
     int getFallClutchDelay();
@@ -160,9 +229,11 @@ public interface Terminator {
     void setExtinguishSelfDelay();
     int getJumpDelay();
     void setJumpDelay();
+    void setPearlDelay();
+    void setPearlDelay(double multiplier);
 
     // Floating point outputs
-    double getSpeedFactor(double distance);
+    double getSpeedFactor(double distance, boolean isSwimming);
     double getMaxAtypicalMovementSpeed(); // fucked up name but means capping any movement that isn't through move() or swim()
     double getJumpSpeed();
     double getReach();
@@ -181,8 +252,11 @@ public interface Terminator {
     // Other personality/context-based things
     Material getBuildingBlock();
     Material getSillyBuildingBlock();
+    Material getFoodItem();
+    ItemStack getPanacheItem();
     ItemStack getFunnyItem();
-    float getBotAssociatedHue();
+    ItemStack getChestItem();
+    TextColor getChatMessageColor();
 
     // ~ End of that section ~
 
@@ -190,23 +264,30 @@ public interface Terminator {
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
     double getTalkativeness();
+    void setTalkativeness(double val);
 
     // function to apply to the Y values of vectors for when the bot is figuring out where to go
     // (for dep-prioritizing vertical movement when tracking something far away)
-    double transformMoveY(double baseY);
+    double transformMoveY(double baseY, double horizDist);
 
     boolean calcLineOfSight(Object entity); // this has to be done genericly due to type conflicts or something
 
     void setGoal(Goal goal);
 
-    // have the bot's personality decide a new goal on its own
+    // have the bot's personality/state decide a new goal on its own
     // (mostly context-independent)    
-    void selfSetNewGoal(boolean firstGoal);
+    void selfSetNewGoal();
 
     void setAttackGoal(); // set the goal to its default attack mode
     void setAttackGoal(UUID specifiedTarget);
 
     boolean isGoalInvolvedWithEntity();
+    boolean isGoalToAttackEntity();
+
+    /** 1.0 is max level of detail, 0.0 is lowest */
+    double getLODFactor();
+    boolean isMaxLOD();
+    boolean isMinLOD();
 
     int getBoredomDelay();
 
@@ -240,10 +321,11 @@ public interface Terminator {
     // Combat
     boolean attack(Entity target);
     public static interface AltAttack {
-        boolean attemptAltAttack(LivingEntity target);
+        boolean attemptAltAttack(@Nonnull LivingEntity target);
     }
     public AltAttack getAltAttackFunc();
     public static enum RangedAttackType {
+        Bow,
         Crossbow,
         Trident,
         SplashPotion,
@@ -254,27 +336,31 @@ public interface Terminator {
     }
     boolean tryFishBucketAttack(Location targetLoc, EntityType fishType);
     boolean trySpawnEggAttack(Location targetLoc, EntityType entityType);
+    boolean tryTNTAttack(Location targetLoc);
     boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType type);
     boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType type, Object extraData);
 
     // Placing/modifying blocks or the world
-    boolean attemptBlockPlace(Location loc, Material type, boolean down);
+    boolean attemptPlaceBlock(Location loc, Material type, boolean down);
+    boolean attemptPlaceBlock(Location loc, Material type, boolean down, boolean force);
+    boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks);
     boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force);
     boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava);
     boolean attemptIgniteBlock(Location loc);
     Entity attemptFishBucket(Location loc, EntityType fishType);
     Entity attemptSpawnEgg(Location loc, EntityType entityType);
+    // Dunno where else to put this one
+    boolean attemptPearlTo(Location loc);
 
     // Consumption
+    boolean tryStartDrinkingPotion(PotionType type);
     boolean tryStartDrinkingPotion(PotionType visualType, PotionEffectType effectType, int duration, int amplifier);
     boolean tryStartEatingFood(Material type);
 
+    // Animation stuff
     void punch();
-
     void swim();
-
     void sneak();
-
     void stand();
 
     void addFriction(double factor);

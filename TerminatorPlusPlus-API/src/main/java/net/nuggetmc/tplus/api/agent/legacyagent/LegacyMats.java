@@ -83,6 +83,29 @@ public class LegacyMats {
         Material.SOUL_FIRE
     ));
 
+    public static final Set<Material> UNBREAKABLE = new HashSet<>(Arrays.asList(
+		// Naturally spawning ones
+        Material.BEDROCK,
+        //Material.MOVING_PISTON, // no. they won't be beated by block 36. they're better than that
+        Material.END_PORTAL_FRAME,
+        Material.END_GATEWAY,
+        Material.END_PORTAL, // nether portals are okay to break though
+
+		// Creative/meta blocks
+        Material.BARRIER,
+        Material.STRUCTURE_BLOCK,
+        //Material.STRUCTURE_VOID, // I think this one is okay to break(?) idk it'll never happen anyway
+        Material.JIGSAW,
+        Material.COMMAND_BLOCK,
+        Material.REPEATING_COMMAND_BLOCK,
+        Material.CHAIN_COMMAND_BLOCK,
+
+		// Twist-important ones
+        Material.LODESTONE,
+        Material.PLAYER_HEAD,
+        Material.PLAYER_WALL_HEAD
+    ));
+
     public static final Set<Material> CAN_BLOCK_UP = new HashSet<>(Arrays.asList(
         Material.AIR,
         Material.CAVE_AIR,
@@ -245,7 +268,6 @@ public class LegacyMats {
 		Material.WARPED_ROOTS,
 		Material.WEEPING_VINES,
 		Material.WEEPING_VINES_PLANT,
-		Material.WHEAT,
 		Material.WHITE_TULIP,
 		Material.BIG_DRIPLEAF_STEM,
 		// Coral
@@ -332,6 +354,7 @@ public class LegacyMats {
 		// Crops
 		Material.BEETROOTS,
 		Material.CARROTS,
+		Material.WHEAT,
 		// Rails
 		Material.ACTIVATOR_RAIL,
 		Material.DETECTOR_RAIL,
@@ -370,22 +393,16 @@ public class LegacyMats {
         Material.KELP_PLANT
     ));
 
-    public static final Set<Material> SPAWN = new HashSet<>(Arrays.asList(
+    public static final Set<Material> CANT_PLACE_BLOCKS_ADJ_TO = new HashSet<>(Arrays.asList(
         Material.AIR,
-        Material.TALL_GRASS,
-        Material.SNOW,
         Material.CAVE_AIR,
+        Material.SNOW,
         Material.VINE,
         Material.FERN,
         Material.LARGE_FERN,
         Material.SUGAR_CANE,
-        Material.TWISTING_VINES,
-        Material.WEEPING_VINES,
-        Material.SEAGRASS,
-        Material.TALL_SEAGRASS,
-        Material.KELP,
-        Material.KELP_PLANT,
-        Material.SUNFLOWER,
+        // Material.TWISTING_VINES, // you can place blocks adjacent to these, right?
+        // Material.WEEPING_VINES,
         Material.FIRE,
         Material.SOUL_FIRE
     ));

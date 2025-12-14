@@ -2,6 +2,8 @@ package net.nuggetmc.tplus.api.agent.legacyagent;
 
 import net.nuggetmc.tplus.api.Terminator;
 import net.nuggetmc.tplus.api.utils.BotUtils;
+import net.nuggetmc.tplus.api.utils.PlayerUtils;
+import net.nuggetmc.tplus.api.utils.WorldUtils;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -32,47 +34,57 @@ public class LegacyBlockCheck {
     }
 
     private void placeFinal(Terminator bot, LivingEntity player, Location loc) {
+        if (LegacyMats.UNBREAKABLE.contains(loc.getBlock().getType()))
+            return;
         Material buildingBlock = bot.getBuildingBlock();
 
-        if (loc.getBlock().getType() != buildingBlock) {
+        if (!loc.getBlock().getType().equals(buildingBlock)) {
             bot.setItem(new ItemStack(buildingBlock));
             loc.getBlock().setType(buildingBlock);
             Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
-            for (Player all : Bukkit.getOnlinePlayers())
-                all.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (!PlayerUtils.isBot(p))
+                    p.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
 
-            Block under = loc.clone().add(0, -1, 0).getBlock();
-            if (under.getType() == Material.LAVA) {
-                under.setType(buildingBlock);
-            }
+            // vv ????????? why
+            // Block under = loc.clone().add(0, -1, 0).getBlock();
+            // if (under.getType() == Material.LAVA) {
+            //     under.setType(buildingBlock);
+            // }
         }
     }
 
-    public void placeBlock(Terminator bot, LivingEntity player, Block block) {
+    public void placeBlock(Terminator bot, LivingEntity player, Block block, boolean force) {
+        // Don't do it if it isn't forced and there's a player in the way
+        if (!force && WorldUtils.isPlayerInsideBlock(block, 0.2))
+            return;
 
         Location loc = block.getLocation();
 
         Block under = loc.clone().add(0, -1, 0).getBlock();
 
-        if (LegacyMats.SPAWN.contains(under.getType())) {
-            placeFinal(bot, player, loc.clone().add(0, -1, 0));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                placeFinal(bot, player, block.getLocation());
-            }, 2);
-        }
+        // If the block 2+ blocks in the air, then place both blocks?
+        // this is bad for a lot of different reasons...
+        // if (LegacyMats.CANT_PLACE_BLOCKS_ON.contains(under.getType())) {
+        //     placeFinal(bot, player, under.getLocation());
+        //     Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        //         placeFinal(bot, player, block.getLocation());
+        //     }, 2);
+        //     return;
+        // }
 
         Set<Block> face = new HashSet<>(Arrays.asList(loc.clone().add(1, 0, 0).getBlock(),
                 loc.clone().add(-1, 0, 0).getBlock(),
                 loc.clone().add(0, 0, 1).getBlock(),
                 loc.clone().add(0, 0, -1).getBlock()));
 
+        // Check if there's any solid blocks around it to be able to place it on
         boolean a = false;
-        for (Block side : face) {
-            if (!LegacyMats.SPAWN.contains(side.getType())) {
+        for (Block side : face)
+            if (!LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(side.getType()))
                 a = true;
-            }
-        }
 
+        // If there's solid blocks, then just do it!
         if (a) {
             placeFinal(bot, player, block.getLocation());
             return;
@@ -83,21 +95,22 @@ public class LegacyBlockCheck {
                 loc.clone().add(0, -1, 1).getBlock(),
                 loc.clone().add(0, -1, -1).getBlock()));
 
+        // Check if any slightly adjacent below edge block is solid
         boolean b = false;
-        for (Block side : edge) {
-            if (!LegacyMats.SPAWN.contains(side.getType())) {
+        for (Block side : edge)
+            if (!LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(side.getType()))
                 b = true;
-            }
-        }
 
-        if (b && LegacyMats.SPAWN.contains(under.getType())) {
+        if (b && LegacyMats.CAN_BLOCK_UP.contains(under.getType())) {
             placeFinal(bot, player, loc.clone().add(0, -1, 0));
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                placeFinal(bot, player, block.getLocation());
+                if (LegacyMats.CAN_BLOCK_UP.contains(under.getType()))
+                    placeFinal(bot, player, block.getLocation());
             }, 2);
             return;
         }
 
+        // Check if any corners below the block are solid
         Block c1 = loc.clone().add(1, -1, 1).getBlock();
         Block c2 = loc.clone().add(1, -1, -1).getBlock();
         Block c3 = loc.clone().add(-1, -1, 1).getBlock();
@@ -105,36 +118,39 @@ public class LegacyBlockCheck {
 
         boolean t = false;
 
-        if (!LegacyMats.SPAWN.contains(c1.getType()) || !LegacyMats.SPAWN.contains(c2.getType())) {
+        // +x
+        if (!LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(c1.getType()) || !LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(c2.getType())) {
 
             Block b1 = loc.clone().add(1, -1, 0).getBlock();
-            if (LegacyMats.SPAWN.contains(b1.getType())) {
+            if (LegacyMats.CAN_BLOCK_UP.contains(b1.getType()))
                 placeFinal(bot, player, b1.getLocation());
-            }
 
             t = true;
 
-        } else if (!LegacyMats.SPAWN.contains(c3.getType()) || !LegacyMats.SPAWN.contains(c4.getType())) {
+        }
+        // -x
+        else if (!LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(c3.getType()) || !LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(c4.getType())) {
 
             Block b1 = loc.clone().add(-1, -1, 0).getBlock();
-            if (LegacyMats.SPAWN.contains(b1.getType())) {
+            if (LegacyMats.CAN_BLOCK_UP.contains(b1.getType()))
                 placeFinal(bot, player, b1.getLocation());
-            }
 
             t = true;
         }
 
         if (t) {
+            // Place the block under
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 Block b2 = loc.clone().add(0, -1, 0).getBlock();
-                if (LegacyMats.SPAWN.contains(b2.getType())) {
+                if (LegacyMats.CAN_BLOCK_UP.contains(b2.getType()))
                     placeFinal(bot, player, b2.getLocation());
-                }
-            }, 1);
+            }, 2);
 
+            // Place the block itself
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                placeFinal(bot, player, block.getLocation());
-            }, 3);
+                if (LegacyMats.CAN_BLOCK_UP.contains(block.getType()))
+                    placeFinal(bot, player, block.getLocation());
+            }, 4);
             return;
         }
 
@@ -218,6 +234,8 @@ public class LegacyBlockCheck {
     		
     		Location faceLoc = below2List.get(0);
     		Location loc = faceLoc.clone().add(0, 1, 0);
+            if (LegacyMats.UNBREAKABLE.contains(loc.getBlock().getType()))
+                return false;
             bot.faceLocation(faceLoc);
             bot.look(BlockFace.DOWN);
 
@@ -228,13 +246,15 @@ public class LegacyBlockCheck {
             // Set the delay!!
             bot.setFallClutchDelay();
 
+            // System.out.println("tryPreMLG() block place");
             Material buildingBlock = bot.getBuildingBlock();
             bot.punch();
             bot.setItem(new ItemStack(buildingBlock));
             loc.getBlock().setType(buildingBlock);
             Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
-            for (Player all : Bukkit.getOnlinePlayers())
-                all.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (!PlayerUtils.isBot(p))
+                    p.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
 
             // I (noodle) am just making a guess here to say that this is supposed to return true here
             // because otherwise there's only one return statement and it's always false.
@@ -258,9 +278,12 @@ public class LegacyBlockCheck {
         Material type = botLoc.clone().add(0, -1, 0).getBlock().getType();
         Material type2 = botLoc.clone().add(0, -2, 0).getBlock().getType();
 
-        if (!(LegacyMats.SPAWN.contains(type) && LegacyMats.SPAWN.contains(type2))) return;
+        if (!(LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(type) && LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(type2))) return;
 
         Location loc = botLoc.clone().add(0, -1, 0);
+
+        if (LegacyMats.UNBREAKABLE.contains(loc.getBlock().getType()))
+            return;
 
         Set<Block> face = new HashSet<>(Arrays.asList(
                 loc.clone().add(1, 0, 0).getBlock(),
@@ -271,7 +294,7 @@ public class LegacyBlockCheck {
 
         Location at = null;
         for (Block side : face) {
-            if (!LegacyMats.SPAWN.contains(side.getType())) {
+            if (!LegacyMats.CANT_PLACE_BLOCKS_ADJ_TO.contains(side.getType())) {
                 at = side.getLocation();
             }
         }
@@ -300,14 +323,16 @@ public class LegacyBlockCheck {
 
             bot.setBlockDelay();
 
+            // System.out.println("clutch() block place");
             Material buildingBlock = bot.getBuildingBlock();
             bot.punch();
             bot.sneak();
             bot.setItem(new ItemStack(buildingBlock));
             loc.getBlock().setType(buildingBlock);
             Sound placeSound = loc.getBlock().getBlockSoundGroup().getPlaceSound();
-            for (Player all : Bukkit.getOnlinePlayers())
-                all.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (!PlayerUtils.isBot(p))
+                    p.playSound(loc, placeSound, SoundCategory.BLOCKS, 1, 1);
         }
     }
 }

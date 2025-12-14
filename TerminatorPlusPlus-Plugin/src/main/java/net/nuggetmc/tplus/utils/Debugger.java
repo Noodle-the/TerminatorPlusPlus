@@ -1,6 +1,5 @@
 package net.nuggetmc.tplus.utils;
 
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.Terminator;
@@ -66,10 +65,10 @@ public class Debugger {
             Object[] args = content.isEmpty() ? null : buildObjects(content);
 
             Statement statement = new Statement(this, name, args);
-            print("Running the expression \"" + NamedTextColor.AQUA + cmd + ChatColor.RESET + "\"...");
+            print("Running the expression \"" + ChatColor.AQUA + cmd + ChatColor.RESET + "\"...");
             statement.execute();
         } catch (Exception e) {
-            print("Error: the expression \"" + NamedTextColor.AQUA + cmd + ChatColor.RESET + "\" failed to execute.");
+            print("Error: the expression \"" + ChatColor.AQUA + cmd + ChatColor.RESET + "\" failed to execute.");
             print(e.toString());
         }
     }
@@ -134,9 +133,9 @@ public class Debugger {
 
             Bukkit.dispatchCommand(player, "team join a @a");
 
-            Bukkit.broadcastMessage(NamedTextColor.YELLOW + "Starting wave " + ChatColor.RED + n + ChatColor.YELLOW + "...");
+            Bukkit.broadcastMessage(ChatColor.YELLOW + "Starting wave " + ChatColor.RED + n + ChatColor.YELLOW + "...");
 
-            Bukkit.broadcastMessage(NamedTextColor.YELLOW + "Unleashing the Super Zombies...");
+            Bukkit.broadcastMessage(ChatColor.YELLOW + "Unleashing the Super Zombies...");
 
             String[] skin = MojangAPI.getSkin("Lozimac");
 
@@ -188,7 +187,7 @@ public class Debugger {
                 }
             }
 
-            Bukkit.broadcastMessage(NamedTextColor.YELLOW + "The Super Zombies have been unleashed.");
+            Bukkit.broadcastMessage(ChatColor.YELLOW + "The Super Zombies have been unleashed.");
 
             hideNametags();
         }
@@ -229,7 +228,7 @@ public class Debugger {
                     e.printStackTrace();
                 }
 
-                Bukkit.getScheduler().runTask(plugin, () -> Bot.createBot(PlayerUtils.findBottom(loc.clone().add(Math.random() * 20 - 10, 0, Math.random() * 20 - 10)), NamePair.newWithTextures(NamedTextColor.GREEN + "-$26.95", skin)));
+                Bukkit.getScheduler().runTask(plugin, () -> Bot.createBot(PlayerUtils.findBottom(loc.clone().add(Math.random() * 20 - 10, 0, Math.random() * 20 - 10)), NamePair.newWithTextures(ChatColor.GREEN + "-$26.95", skin)));
 
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1, 1);
             }
@@ -304,7 +303,7 @@ public class Debugger {
                 int i = 1;
 
                 for (String name : players) {
-                    print(name, NamedTextColor.GRAY + "(" + NamedTextColor.GREEN + i + NamedTextColor.GRAY + "/" + size + ")");
+                    print(name, ChatColor.GRAY + "(" + ChatColor.GREEN + i + ChatColor.GRAY + "/" + size + ")");
                     String[] skin = MojangAPI.getSkin(name);
                     skinCache.put(name, skin);
 
@@ -364,7 +363,7 @@ public class Debugger {
             return;
         }
 
-        print("Located bot", (NamedTextColor.GREEN + bot.getBotName() + ChatColor.RESET + "."));
+        print("Located bot", (ChatColor.GREEN + bot.getBotName() + ChatColor.RESET + "."));
 
         if (sender instanceof Player) {
             print("Teleporting...");
@@ -373,7 +372,7 @@ public class Debugger {
     }
 
     public void setTarget(int n) {
-        print("This has been established as a feature as \"" + NamedTextColor.AQUA + "/bot settings setgoal" + ChatColor.RESET + "\"!");
+        print("This has been established as a feature as \"" + ChatColor.AQUA + "/bot settings setgoal" + ChatColor.RESET + "\"!");
     }
 
     public void trackYVel() {
@@ -452,7 +451,7 @@ public class Debugger {
         boolean b = agent.isEnabled();
         agent.setEnabled(!b);
 
-        print("The Bot Agent is now " + (b ? NamedTextColor.RED + "DISABLED" : NamedTextColor.GREEN + "ENABLED") + ChatColor.RESET + ".");
+        print("The Bot Agent is now " + (b ? ChatColor.RED + "DISABLED" : ChatColor.GREEN + "ENABLED") + ChatColor.RESET + ".");
     }
 
     public void printSurroundingMobs(double dist) {
@@ -466,7 +465,7 @@ public class Debugger {
         for (Entity en : player.getWorld().getEntities()) {
             Location loc = en.getLocation();
             if (loc.distanceSquared(player.getLocation()) < distSq)
-                print(String.format("Entity at " + NamedTextColor.BLUE + "(%d, %d, %d)" + ChatColor.RESET + ": Type " + NamedTextColor.GREEN + "%s" + ChatColor.RESET,
+                print(String.format("Entity at " + ChatColor.BLUE + "(%d, %d, %d)" + ChatColor.RESET + ": Type " + ChatColor.GREEN + "%s" + ChatColor.RESET,
                         loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), en.getType().toString()));
         }
     }

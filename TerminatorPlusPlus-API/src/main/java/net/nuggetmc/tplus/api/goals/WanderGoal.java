@@ -1,16 +1,11 @@
 package net.nuggetmc.tplus.api.goals;
 
-import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.utils.WorldUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils.SearchBlockMode;
 
-import java.util.UUID;
-
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.inventory.ItemStack;
 
-public class WanderGoal implements Goal {
+public class WanderGoal extends Goal {
     private static final double DEFAULT_WANDER_MIN_DIST = 15.0;
     private static final double DEFAULT_WANDER_MAX_DIST = 32.5;
     // private static final double DEFAULT_WANDER_HEIGHT = 8.0;
@@ -37,21 +32,6 @@ public class WanderGoal implements Goal {
     }
 
     @Override
-    public EnumTargetGoal getTargetType() {
-        return null;
-    }
-    
-    @Override
-    public UUID getOverridingUUID() {
-        return null;
-    }
-
-    @Override
-    public boolean isGoingTowards() {
-        return true;
-    }
-
-    @Override
     public double getOffsetRadius() {
         return 0.0;
     }
@@ -61,26 +41,9 @@ public class WanderGoal implements Goal {
         return boredomTicks;
     }
 
-    @Override
-    public ItemStack getDisplayItem() {
-        return null;
-    }
-
     // ~ Misc data for various ~
-    @Override
-    public Material getBlockData() {
-        return null;
-    }
     @Override
     public Location getLocation() {
         return loc;
-    }
-    @Override
-    public boolean getBooleanData() {
-        return false;
-    }
-    @Override
-    public double getDoubleData() {
-        return 0;
     }
 }

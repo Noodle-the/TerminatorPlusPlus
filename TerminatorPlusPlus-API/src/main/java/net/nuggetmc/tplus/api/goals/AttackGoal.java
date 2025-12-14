@@ -4,12 +4,10 @@ import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 
 import java.util.UUID;
 
-import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import net.nuggetmc.tplus.api.Terminator;
 
-public class AttackGoal implements Goal {
+public class AttackGoal extends Goal {
     private final int boredomTicks;
     private final Terminator bot;
     private final UUID target;
@@ -52,11 +50,6 @@ public class AttackGoal implements Goal {
     }
 
     @Override
-    public boolean isGoingTowards() {
-        return true;
-    }
-
-    @Override
     public double getOffsetRadius() {
         return 1.4;
     }
@@ -69,23 +62,5 @@ public class AttackGoal implements Goal {
     @Override
     public ItemStack getDisplayItem() {
         return bot.getBaseWeapon();
-    }
-
-    // ~ Misc data for various ~
-    @Override
-    public Material getBlockData() {
-        return null;
-    }
-    @Override
-    public Location getLocation() {
-        return null;
-    }
-    @Override
-    public boolean getBooleanData() {
-        return false;
-    }
-    @Override
-    public double getDoubleData() {
-        return 0;
     }
 }

@@ -3,10 +3,84 @@ package net.nuggetmc.tplus.api.utils;
 import java.util.Random;
 
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyMats;
+import net.nuggetmc.tplus.api.agent.legacyagent.LegacyUtils;
 
 public class WorldUtils {
+
+    public static boolean isPlayerInsideBlock(Block block, double allowance) {
+        allowance = Math.min(allowance, 0.5);
+        
+        var collisions = block.getWorld().getNearbyEntities(
+            new BoundingBox(
+                block.getX() + 0.2, block.getY() + 0.2, block.getZ() + 0.2,
+                block.getX() + 0.8, block.getY() + 0.8, block.getZ() + 0.8),
+            (e) ->
+            {
+                return e.getType().equals(EntityType.PLAYER)
+                    && !(e instanceof net.nuggetmc.tplus.api.Terminator);
+            });
+        return !collisions.isEmpty();
+    }
+
+    public static boolean inSameDimension(Location l1, Location l2) {
+        return l1.getWorld().getEnvironment().equals(l2.getWorld().getEnvironment());
+    }
+
+    /** THIS ONE ACTUALLY ACCOUNTS FOR DIFFERENT DIMENSIONS! */
+    public static double realDistanceSquared(Location l1, Location l2) {
+        if (l1.getWorld().getEnvironment().equals(l2.getWorld().getEnvironment()))
+            return l1.distanceSquared(l2);
+        return Double.POSITIVE_INFINITY;
+    }
+    /** THIS ONE ACTUALLY ACCOUNTS FOR DIFFERENT DIMENSIONS! */
+    public static double realDistance(Location l1, Location l2) {
+        if (l1.getWorld().getEnvironment().equals(l2.getWorld().getEnvironment()))
+            return l1.distance(l2);
+        return Double.POSITIVE_INFINITY;
+    }
+    /** THIS ONE ACTUALLY ACCOUNTS FOR DIFFERENT DIMENSIONS! */
+    public static double realDistanceSquared(Vector v1, World w1, Vector v2, World w2) {
+        if (w1.getEnvironment().equals(w2.getEnvironment()))
+            return v1.distanceSquared(v2);
+        return Double.POSITIVE_INFINITY;
+    }
+    /** THIS ONE ACTUALLY ACCOUNTS FOR DIFFERENT DIMENSIONS! */
+    public static double realDistance(Vector v1, World w1, Vector v2, World w2) {
+        if (w1.getEnvironment().equals(w2.getEnvironment()))
+            return v1.distance(v2);
+        return Double.POSITIVE_INFINITY;
+    }
+
+    public static void breakWithEffects(Block block, ItemStack tool, boolean makeParticles) {
+        // Play sound
+        Sound breakSound = LegacyUtils.breakBlockSound(block);
+        if (breakSound != null) {
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (!PlayerUtils.isBot(p))
+                    p.playSound(block.getLocation(), breakSound, SoundCategory.BLOCKS, 1f, 1f);
+        }
+
+        // Do particles
+        if (makeParticles) {
+            block.getWorld().spawnParticle(
+                Particle.BLOCK,
+                block.getLocation().add(0.5, 0.5, 0.5),
+                (int)Math.ceil(Math.random() * 10) + 30,
+                0.325, 0.325, 0.325,
+                block.getBlockData());
+        }
+
+        // Break it
+        block.breakNaturally(tool);
+    }
 
     public static Location findBlockInRange(Material type, Location center, int sqRadius) {
         World w = center.getWorld();
@@ -133,50 +207,57 @@ public class WorldUtils {
 
     private static final int MAX_RANDOM_TRIES = 6;
     public static Location getRandomBlockAboveGround(Location center, double minRadius, double maxRadius, SearchBlockMode searchMode) {
+        return getRandomBlockAboveGround(center, minRadius, maxRadius, searchMode, 0.0, 2.0 * Math.PI);
+    }
+    public static Location getRandomBlockAboveGround(Location center, double minRadius, double maxRadius,
+        SearchBlockMode searchMode, double minRadians, double maxRadians)
+    {
+        if (maxRadians < minRadians)
+            throw new IllegalArgumentException("Max angle cannot be smaller than the min angle");
+        if (maxRadius < minRadius)
+            throw new IllegalArgumentException("Max radius cannot be smaller than the min radius");
+
         Random rand = new Random();
         double theta, radius;
         Location loc = null, temp;
+        int maxHeight = center.getWorld().getLogicalHeight(), minHeight = center.getWorld().getMinHeight();
 
         for (int i = 0; i < MAX_RANDOM_TRIES; i++) {
-            theta = rand.nextDouble() * 2.0 * Math.PI;
+            theta = rand.nextDouble(minRadians, maxRadians);
             radius = rand.nextDouble() * (maxRadius - minRadius) + minRadius;
             loc = center.clone().add(Math.sin(theta) * radius, 0.0, Math.cos(theta) * radius);
-            //System.out.println("-loc in contention: ("
-            //    + String.format("%.1f", loc.getX()) + ", "
-            //    + String.format("%.1f", loc.getY()) + ", "
-            //    + String.format("%.1f", loc.getZ()) + ")");
+            loc.setY(Math.clamp(loc.getY(), minHeight, maxHeight));
             temp = getBlockAboveGroundSameXZ(loc, searchMode);
             if (temp != null) {
                 loc = temp;
                 break;
             }
         }
-
-        //System.out.println("Random location: ("
-        //    + String.format("%.1f", loc.getX()) + ", "
-        //    + String.format("%.1f", loc.getY()) + ", "
-        //    + String.format("%.1f", loc.getZ()) + ")");
         return loc; // so it still returns something even if the final one doesn't work out
     }
 
-    private static final int HEIGHT_SEARCH = 15;
+    private static final int HEIGHT_SEARCH = 40;
     public static Location getBlockAboveGroundSameXZ(Location loc, SearchBlockMode searchMode) {
         // return loc;
         World w = loc.getWorld();
-        int x = loc.getBlockX(), y = loc.getBlockY(), z = loc.getBlockZ();
+        int minHeight = w.getMinHeight();
+        int maxHeight = w.getLogicalHeight(); // <-- nether roof fix
+        int x = loc.getBlockX(), z = loc.getBlockZ();
+        // If base loc is way high above ground, just default to the ground itself
+        int y = Math.min(loc.getBlockY(), w.getHighestBlockYAt(x, z));
+        y = MathUtils.clamp(y, minHeight, maxHeight);
 
         // Try above
-        for (int dy = 0; dy <= HEIGHT_SEARCH; ++dy) {
+        int maxDY = Math.min(Math.max(0, maxHeight - y), HEIGHT_SEARCH);
+        for (int dy = 0; dy <= maxDY; ++dy)
             if (isM1Valid(w.getBlockAt(x, y + dy - 1, z).getType(), w.getBlockAt(x, y + dy, z).getType(), searchMode))
                 return new Location(w, x + 0.5, y + dy, z + 0.5);
-        }
 
         // Try below
-        for (int dy = -1; dy >= -HEIGHT_SEARCH; --dy) {
+        int minY = Math.max(Math.min(0, minHeight - y), -HEIGHT_SEARCH);
+        for (int dy = -1; dy >= minY; --dy)
             if (isM1Valid(w.getBlockAt(x, y + dy - 1, z).getType(), w.getBlockAt(x, y + dy, z).getType(), searchMode))
                 return new Location(w, x + 0.5, y + dy, z + 0.5);
-        }
-
         return null;
     }
 }

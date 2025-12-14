@@ -1,6 +1,7 @@
 package net.nuggetmc.tplus.api;
 
-import net.nuggetmc.tplus.api.Terminator.Personality;
+import net.nuggetmc.tplus.api.Terminator.Temperment;
+import net.nuggetmc.tplus.api.Terminator.Panache;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 
@@ -8,14 +9,21 @@ import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 public interface BotManager {
+    // can't be "protected"? really?
+    // It's an interface. It's supposed to be inherited. ???
+    public static Set<UUID> allBotUUIDs = new HashSet<UUID>();
+
     Set<Terminator> fetch();
 
     Agent getAgent();
+
+    NaturalSpawner getNatSpawner();
 
     void add(Terminator bot);
 
@@ -23,21 +31,37 @@ public interface BotManager {
 
     List<String> fetchNames();
 
+    public static class LoadedNamePair {
+        public final List<String> loaded;
+        public final List<String> unloaded;
+        public LoadedNamePair(List<String> loaded, List<String> unloaded) {
+            this.loaded = loaded;
+            this.unloaded = unloaded;
+        }
+    }
+    LoadedNamePair fetchNamesSeparate();
+
     // Terminator createBot(Location loc, String name, String skin, String signature);
 
-    // Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Personality personality);
+    // Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Temperment temperment, Panache panache);
 
     void createBots(CommandSender sender, NamePair names, int n, Location location);
 
     void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
 
-    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints, Personality personality);
+    void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints, Temperment temperment, Panache panache);
+
+    void createBots(CommandSender sender, NamePair names, int n, Location location,
+        int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
     Set<Terminator> createBots(Location loc, NamePair names, int n);
 
     Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints);
 
-    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Personality personality);
+    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache);
+
+    Set<Terminator> createBots(Location loc, NamePair names, int n,
+        int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
     void remove(Terminator bot);
 

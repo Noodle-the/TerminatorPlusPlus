@@ -37,4 +37,14 @@ public class StatConstitution extends BotStat {
     // Chances of doing stuff that saves it
     public double getPotionFireResChance() { return levelFactor() * 0.6 + 0.4; }
     public double getPotionWaterBreathChance() { return levelFactor() * 0.625 + 0.33; }
+
+    // (Non-vital) potion values
+    public int getNonVitalPotionDelay() {
+        // Ranges from 15 seconds to 65
+        return 1_300 - (int)Math.floor(this.levelFactor() * 1_000);
+    }
+    public double getNonVitalPotionChance() {
+        // This happens just about every tick so it's pretty low
+        return 0.03 + this.levelFactor() * 0.1;
+    }
 }

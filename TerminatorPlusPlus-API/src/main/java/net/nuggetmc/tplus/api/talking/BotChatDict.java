@@ -1,6 +1,7 @@
 package net.nuggetmc.tplus.api.talking;
 
 import net.kyori.adventure.text.TextComponent;
+import net.nuggetmc.tplus.api.Terminator.Panache;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatPersonality;
 import net.nuggetmc.tplus.api.utils.ChatUtils;
@@ -26,7 +27,7 @@ public class BotChatDict {
         "<excl gloat><punct excited> I'm no <noun bad><punct>",
         "I knew I was a <pronoun good><punct excited>",
         "And put \"<pronoun good>\" on my resume<punct pensive>",
-        "I should call myself the <adj good> <pronoun good><punct excited>",
+        "Call me the <adj good> <pronoun good><punct pensive>",
     };
     private static final String[] NEARBY_PLAYER = new String[] {
         "You can't run forever<punct pensive>",
@@ -125,7 +126,7 @@ public class BotChatDict {
     private static final String[] MOURN = new String[] {
         "We lost a <adj good> soldier today<punct pensive>",
         "You no-good <adj bad> MURDERERS<punct excited>",
-        "<excl excited><punct excited> My half twin just died<punct excited question>",
+        "<excl excited><punct excited> <entity name>'s dead<punct excited question>",
         "A moment of silence<punct pensive>",
         "You <adj bad> murderers will go down <adv bad><punct pensive>",
         "<excl big><punct excited> I swear to <adv good> avenge you<punct>",
@@ -135,6 +136,8 @@ public class BotChatDict {
         "Downed by a <pronoun bad><punct pensive>",
         "Goodbye <entity name><punct pensive>",
         "<entity name><punct> You were a <pronoun good>",
+        "<excl scared><punct excited> The winter of <entity name> is here<punct pensive>",
+        "<excl scared><punct excited> How could you kill <entity name><punct excited question>",
     };
     private static final String[] GAVE_HIT_PLAYER = new String[] {
         "You're going down<punct pensive>",
@@ -230,62 +233,80 @@ public class BotChatDict {
         }
     }
 
-    private static final Map<String, Map<BotChatPersonality, String[]>> phraseDict = Map.ofEntries(
-        entry("punct", Map.of(
+    private static class MapPair {
+        public final String[] defaultMap;
+        public final Map<BotChatPersonality, String[]> mainMap;
+        public final Map<Panache, String[]> altMap;
+        public MapPair(Map<BotChatPersonality, String[]> mainMap)
+        { this(null, mainMap, null); }
+        public MapPair(Map<BotChatPersonality, String[]> mainMap, Map<Panache, String[]> altMap)
+        { this(null, mainMap, altMap); }
+        public MapPair(String[] defaultMap)
+        { this(defaultMap, null, null); }
+        public MapPair(String[] defaultMap, Map<BotChatPersonality, String[]> mainMap, Map<Panache, String[]> altMap)
+        {
+            this.defaultMap = defaultMap;
+            this.mainMap = mainMap;
+            this.altMap = altMap;
+        }
+    }
+    private static final double TRY_PANACHE_PHRASE_CHANCE = 0.2;
+    private static final Map<String, MapPair> phraseDict = Map.ofEntries(
+        entry("punct", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{".",},
             BotChatPersonality.Manic, new String[]{"!","!!",","," .",},
             BotChatPersonality.Wimp, new String[]{".","..",",. "," .,."," "},
             BotChatPersonality.Freak, new String[]{"(?)","(!)","(?)(!)"," .",";",":l","-"}
-        )),
-        entry("punct comma", Map.of(
+        ))),
+        entry("punct comma", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{",",},
             BotChatPersonality.Manic, new String[]{", ",",,",",,,"," ,,",",, ",", ,",",.",",,.",",.,",},
             BotChatPersonality.Wimp, new String[]{";",",",", ","',"," , ","; "," ;",",'",},
             BotChatPersonality.Freak, new String[]{"--","-o-",",w,",",m,",",-",";)",";-;","+",}
-        )),
-        entry("punct excited", Map.of(
+        ))),
+        entry("punct excited", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"!","!!",},
             BotChatPersonality.Manic, new String[]{"!!!","!!!!","!.!!"," !!"," !!!1",},
             BotChatPersonality.Wimp, new String[]{"(!)"," !",".!",",!"," ,!",},
             BotChatPersonality.Freak, new String[]{"(!!)","!:D!!!!","!!;P"," xD!",";!","!:",}
-        )),
-        entry("punct pensive", Map.of(
+        ))),
+        entry("punct pensive", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"...","..",},
             BotChatPersonality.Manic, new String[]{"....","....,"," ..."," .,..","...,,"},
             BotChatPersonality.Wimp, new String[]{"..."," ..."," .."," ....",},
             BotChatPersonality.Freak, new String[]{" :(","(...)"," D:.."," :L \\:",";:."," ;m;",}
-        )),
-        entry("punct excited question", Map.of(
+        ))),
+        entry("punct excited question", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"?","?!","!?",},
             BotChatPersonality.Manic, new String[]{"??!?!","??!?","!?!"," !?!!!","?!?","! ?!?",},
             BotChatPersonality.Wimp, new String[]{".?",".?!","?(!) "," ? !","? ","?."},
             BotChatPersonality.Freak, new String[]{"(?!)","(?)(!)","!:O?"," ?!*O*","?.!,?!",}
-        )),
-        entry("excl scared", Map.of(
+        ))),
+        entry("excl scared", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"Uh oh","Whoops","Aaahh","Help","Uh oh","Yikes","Nooo","Erm","It's time to go"},
             BotChatPersonality.Manic, new String[]{"HELP","AAAAAHHHH","AAAAGGHHHHH","PLEASE HELP","NO NO NO","NO PLEASE","OH NO",},
             BotChatPersonality.Wimp, new String[]{"oh no","it's all over","eek","no no","oh god","help me out here","somebody please","it's not looking good",},
             BotChatPersonality.Freak, new String[]{"*tugs collar*",":/< uh oh","This is BAD","Holy mackerel","The deepest darkest","What in tarnation","Dingly-dong darnit",}
-        )),
-        entry("excl pain", Map.of(
+        ))),
+        entry("excl pain", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"Ow","Ouch","That hurts","Oof","That'll ache later","I need healing","Uhk",},
             BotChatPersonality.Manic, new String[]{"OWW","URGCH","GRAAH","IT HUURTS","THE PAIN","IT STINGS","AAHHG",},
             BotChatPersonality.Wimp, new String[]{"ouch","oof","oww","it stings","the pain","the grief","i need a bandage",},
             BotChatPersonality.Freak, new String[]{"Yeowch","Ouchie","Owww","Owie","Yeeek","Mmmmk","That's gonna leave a mark",}
-        )),
-        entry("excl big", Map.of(
-            BotChatPersonality.Normal, new String[]{"Doh","Wow","Yo","Yay","lol","Booyah","Awesome","No freaking way",},
+        ))),
+        entry("excl big", new MapPair(Map.of(
+            BotChatPersonality.Normal, new String[]{"Doh","Wow","Yo","lol","Booyah","Awesome","No freaking way","Skadoosh",},
             BotChatPersonality.Manic, new String[]{"YEAAHH","BOOYAH","WOAAAH","YOOOOO","I'M ON TOP OF THE WORLD","I'M A GOD","BOW BEFORE ME",},
             BotChatPersonality.Wimp, new String[]{"yippee","yay","wow","huzzah","no flipping way","i can't believe it","unforgettable",},
             BotChatPersonality.Freak, new String[]{"Cool Beans","A-a-Awesome","AWESOMESAUCE","picking my nose rn",":-O",">:-D","That just happened","[CENSORED]",}
-        )),
-        entry("excl excited", Map.of(
+        ))),
+        entry("excl excited", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"WOW","Crazy","Hooly","!!!","Oh my god","No way","I'm speechless",},
             BotChatPersonality.Manic, new String[]{"WOOOOW","JESUS H CHRIST","HA HA","HA HA HA","WHAT THE","WAOLSFHLOAFSJH","ASLOFKNHFL",},
             BotChatPersonality.Wimp, new String[]{"oh","huh","wow","oh my","holy","wowza","unbelievable",},
             BotChatPersonality.Freak, new String[]{"I'm a wiener","It's all over my screen","What the brap","I love bonus hc","Oh my glebs","Yahoo","Bazinga",}
-        )),
-        entry("excl gloat", Map.of(
+        ))),
+        entry("excl gloat", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"I stay winning","#awesome","#victory","I'm just that cool",String.valueOf(Character.toChars(0x1F606)),
                 String.valueOf(Character.toChars(0x1F642)),String.valueOf(Character.toChars(0x1F636)),String.valueOf(Character.toChars(0x1F62D)),},
             BotChatPersonality.Manic, new String[]{"KISS MY REAR","#KILLER","#HAHAHA",String.valueOf(Character.toChars(0x1F602)),String.valueOf(Character.toChars(0x1F60E)),
@@ -294,68 +315,108 @@ public class BotChatDict {
                 String.valueOf(Character.toChars(0x1F610)),String.valueOf(Character.toChars(0x1F606)),String.valueOf(Character.toChars(0x1F603)),},
             BotChatPersonality.Freak, new String[]{"#owned","#rekt","#epicwin","*does a little dance*","Only on a tuesday",String.valueOf(Character.toChars(0x1F619)),
                 String.valueOf(Character.toChars(0x1F31A)),String.valueOf(Character.toChars(0x1F175)),String.valueOf(Character.toChars(0x1F4A9)),}
-        )),
-        entry("excl", Map.of(
+        ))),
+        entry("excl", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"Cool","Okay","Huh","Interesting","Jeez","Wow","Oh god",},
             BotChatPersonality.Manic, new String[]{"WOAH","INSANE","CRAZY","OK","OH NO","WHAT",},
             BotChatPersonality.Wimp, new String[]{"yup","uh huh","wow","ok","um","incredible","i can't believe it",},
             BotChatPersonality.Freak, new String[]{"What","Why","Guh","Um","Okey dokey","Cowabunga","I'm a little freakazoid",}
-        )),
-        entry("adv good", Map.of(
+        ))),
+        entry("adv good", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"really","amazingly","certainly","fabulously","perfectly","utterly","superbly",},
             BotChatPersonality.Manic, new String[]{"TERRIFYINGLY","CRAZILY","MURDEROUSLY","FEVERISHLY","VIOLENTLY","ANGRILY","DREADFULLY",},
             BotChatPersonality.Wimp, new String[]{"amusingly","honestly","impressively","intelligently","joyfully","lovingly","fervently",},
             BotChatPersonality.Freak, new String[]{"ethically","luckily","zestfully","spontaneously","glebsily","fruitily","freakily",}
-        )),
-        entry("adv bad", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"fishily","marinely","grandly","navally","seafaringly",},
+            Panache.Alchemist, new String[]{"radically","actively","cleverly","ingeniously","brilliantly",},
+            Panache.Pyromaniac, new String[]{"fierily","explosively","burningly","sizzlingly","flammably",},
+            Panache.Ranger, new String[]{"cunningly","cleanly","artfully","stealthily","sneakily",}
+        ))),
+        entry("adv bad", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"murderously","horribly","awfully","terribly","slowly","rottenly","stupidly",},
             BotChatPersonality.Manic, new String[]{"PSYCHOTICALLY","CRINGILY","POORLY","RABIDLY","AVIDLY","BADLY","ROTTENLY",},
-            BotChatPersonality.Wimp, new String[]{"shoddily","hatefully","unimpressively","clumsily","joylessly","dreadfully","greedily",},
+            BotChatPersonality.Wimp, new String[]{"shoddily","hatefully","unimpressively","abysmally","clumsily","joylessly","dreadfully","greedily",},
             BotChatPersonality.Freak, new String[]{"ugly-like","uncharismatically","unethically","slowly","poobily","wretchedly","pissily",}
-        )),
-        entry("adj good", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"fishily","brakishly","abyssally","frothily","sinkingly",},
+            Panache.Alchemist, new String[]{"inertly","latently","passively","substantive","densely",},
+            Panache.Pyromaniac, new String[]{"fireless","moistly","flamelessly","scaldingly","ashily",},
+            Panache.Ranger, new String[]{"myopicly","brutally","disorderly","savagely","barbarously",}
+        ))),
+        entry("adj good", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"amazing","sweet","awesome","cool","good","nice","trendy",},
             BotChatPersonality.Manic, new String[]{"SICK","AWESOME","CRAZY","COOOL","BODACIOUS","DOPE","CRACKIN'",},
             BotChatPersonality.Wimp, new String[]{"modest","kinda cool","humble","genius","intelligent","lovely","marvellous","superb",},
             BotChatPersonality.Freak, new String[]{"MLG","attractive","brap-tastic","glebs-with-it","freaky","freakazoid","SOTY-worthy",}
-        )),
-        entry("adj bad", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"cambrian","marine","saltwater","edible","sublime","piscine","fishy",},
+            Panache.Alchemist, new String[]{"reactive","organic","radical","ingenious","creative","inventive",},
+            Panache.Pyromaniac, new String[]{"smoking","incendiary","burning","explosive","volatile","sizzling",},
+            Panache.Ranger, new String[]{"sly","deft","predatory","astute","attentive","professional",}
+        ))),
+        entry("adj bad", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"bad","horrible","ugly","disgusting","cringy","lame","awful","despicable",},
             BotChatPersonality.Manic, new String[]{"EVIL","POOR","WEIRD","PSYCHO","LOSING","STUPID","PITIFUL","CHEAP","MISERABLE"},
             BotChatPersonality.Wimp, new String[]{"vile","paltry","odious","strange","oafish","dense","destitute","wretched",},
             BotChatPersonality.Freak, new String[]{"cringe","homophobic","gleb-sucking","weirdo","wacko","plooby","phallic",}
-        )),
-        entry("clause", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"slimy","briny","drowned","freshwater","brakish","landlubbing","floundering","thalassic",},
+            Panache.Alchemist, new String[]{"alkalide","synthetic","experimental","dormant","emulsive","unstable",},
+            Panache.Pyromaniac, new String[]{"burnt","searing","ashy","scorched","moist","parched",},
+            Panache.Ranger, new String[]{"myopic","beastly","mercilous","inhuman","tricksy","impish",}
+        ))),
+        entry("clause", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"Frankly","Really","Honestly","So","Overall","Plainly","In truth",},
             BotChatPersonality.Manic, new String[]{"THEN","UH","SO","IN FACT","OH","HUH","YEAH",},
             BotChatPersonality.Wimp, new String[]{"uh","really","supposedly","sincerely","from now on","irregardless","bluntly",},
             BotChatPersonality.Freak, new String[]{"In the grand scheme of things","And for my next trick","Therefore","Hereby allwithout","So be it",":):):):):):)","Notwithstanding",":p",}
-        )),
-        entry("noun good", Map.of(
+        ))),
+        entry("noun good", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"pancakes","Bonus HC","world peace","apple pie","twenty bucks","love",},
             BotChatPersonality.Manic, new String[]{"A MILLION DOLLARS","BLOODSHED","VICTORY","COCAINE","CAFFEINE","MURDER",},
             BotChatPersonality.Wimp, new String[]{"a nice book","a cup of joe","five dollars","diamonds","peace and quiet","getting along",},
             BotChatPersonality.Freak, new String[]{"your mom","clyde","an 8-vein of lapis","a pizza pie","bonk.io","[CENSORED]",}
-        )),
-        entry("noun bad", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"fish","booty","a fishing rod","sea legs","20,000 leagues","bioluminescence",},
+            Panache.Alchemist, new String[]{"a laboratory","<chemical>","reagents","death ray","catalyst","cold fusion",},
+            Panache.Pyromaniac, new String[]{"arson","combustions","explosions","TNT","fire","inferno",},
+            Panache.Ranger, new String[]{"a full quiver","a trophy","a hefty bounty","a clean kill","an artisan crossbow","ballistics",}
+        ))),
+        entry("noun bad", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"bedrock edition","anime","Mussolini","murder","depression","drop creepers",},
             BotChatPersonality.Manic, new String[]{"HUMAN CONNECTION","LOVE","EPISODE 3","THE VOID","TAKING MY MEDS","INTERNAL SELF-REFLECTION",},
             BotChatPersonality.Wimp, new String[]{"hatred","spaghetti code","javascript","this economy","e. coli",},
             BotChatPersonality.Freak, new String[]{"your mom","Bonus HC","our criminal justice system","tragicore","spelling it \"wierd\"","the grinch","1.12.2","Noob nation",}
-        )),
-        entry("pronoun bad", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"poop deck","bait","the white whale","sharks","giant squid","gigantism",},
+            Panache.Alchemist, new String[]{"the monster","<chemical>","nuclear meltdowns","lax safety standards","toxic gas","spillage",},
+            Panache.Pyromaniac, new String[]{"water","fire-extinguishers","safety goggles","disarmament","fire alarms","emergency exits",},
+            Panache.Ranger, new String[]{"poaching","a messy death","chaos","carcasses","roadkill","obscenities",}
+        ))),
+        entry("pronoun bad", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"jerk","moron","noob","idiot","doofus","oaf","chump",},
             BotChatPersonality.Manic, new String[]{"WASTE","BUFFOON","PRICK","DWEEB","LUNKHEAD","CRETIN","DORK",},
             BotChatPersonality.Wimp, new String[]{"pissant","dullard","halfwit","dolt","dreg","numskull","dunce",},
             BotChatPersonality.Freak, new String[]{"ploob-stain","glebber","jaggoff","schmuck","nincompoop","big-wig","jerkweed",}
-        )),
-        entry("pronoun good", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"landlubber","shark bait","fish food","fourth mate","oarsman",},
+            Panache.Alchemist, new String[]{"creature","deformation","oxidant","lab coat","lackey","behemoth",},
+            Panache.Pyromaniac, new String[]{"wet willy","safety inspector","firefighter","gelid","icicle","snow miser",},
+            Panache.Ranger, new String[]{"beast","animal","swine","savage","amateur","brute",}
+        ))),
+        entry("pronoun good", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"pro","expert","angel","hero","genius","prodigy","guru",},
-            BotChatPersonality.Manic, new String[]{"GOD","KILLER","MASTERMIND","SUPERSTAR","OVERLORD","BIG SHOT","TRENDSETTER",},
+            BotChatPersonality.Manic, new String[]{"GOD","KILLER","HOTSHOT","SUPERSTAR","OVERLORD","BIG SHOT","TRENDSETTER",},
             BotChatPersonality.Wimp, new String[]{"dignitary","mvp","saint","virtuoso","whizz","celebrity","noble",},
             BotChatPersonality.Freak, new String[]{"wizard","commander-in-chief","puppetmaster","plicker","VIP","high-demon","necromancer",}
-        )),
-        entry("phrase bored", Map.of(
+        ), Map.of(
+            Panache.Angler, new String[]{"angler","first mate","captain","sailor","mariner",},
+            Panache.Alchemist, new String[]{"chemist","apothecary","alchemist","doctor","killer robot","mastermind",},
+            Panache.Pyromaniac, new String[]{"detonator","prometheus","pyromaniac","pheonix","bomber","heat miser",},
+            Panache.Ranger, new String[]{"sniper","archer","sharpshooter","marksman","hunter","assassin",}
+        ))),
+        entry("phrase bored", new MapPair(Map.of(
             BotChatPersonality.Normal, new String[]{"I'm kinda hungry","Anybody watched anything good recently","The boredom is killing me",
             "I could do for some cake","What was I doing","This is kinda boring","Did I leave the stove on",
             "Minecraft is such a beautiful game",},
@@ -366,6 +427,20 @@ public class BotChatDict {
             BotChatPersonality.Freak, new String[]{"Pickles so green and meat so brown","Who farted","Anybody up for some burgers after this",
             "I hope this part gets cut out","I hope nobody heard what I just said","I feel like someone's been cheating","I'm just trying to play for content",
             "Bonus HC Frostbite was mid"}
+        ), Map.of(
+            Panache.Angler, new String[]{"Rest in peace Pip","At least it's better than scrubbing the poop deck","Wish I was still up in the crow's nest",
+            "I miss the smell of the ocean","I just hope there's booty in it for me","My favorite letter<punct excited question> It be the C",},
+            Panache.Alchemist, new String[]{"Still waiting for my potions to brew","No one wants so sip my delicious brew","I might be running low on <chemical>",
+            "One day I will poison the whole ethics committee","<chemical> + <chemical> = <noun good>","Have yet to take my daily dose of <chemical>",},
+            Panache.Pyromaniac, new String[]{"I'm running low on gunpowder","We need to bring back Los Alamos","We're at a Red-Flag fire warning today",
+            "When do I get to blow up stuff","Whatever I touch<punct pensive> Starts to melt in my clutch","Fire<punct excited> Fire<punct excited question> Fire",},
+            Panache.Ranger, new String[]{"I think I misplaced my hunting permit","Not too many game animals 'round here","All this is giving me eye strain",
+            "I better not see anyone messing with my quiver","May my draw be quick and my aim be steady","You better hope to not get caught in my crosshairs",},
+            Panache.Summoner, new String[]{"Got too many spawn eggs in my pockets","I keep tellin' people, I'm not hacking","./kill @r",
+            "'/give @p diamond 64","I'm can see the lines between the code","Did anyone see that error message in the console",}
+        ))),
+        entry("chemical", new MapPair(
+            new String[]{"phosphorus","iodine","lithium","sulfer","methadone","methylamine","carbon","uranium","potassium",}
         ))
     );
     private static final Map<String, String> usernameDict = Map.ofEntries(
@@ -373,7 +448,6 @@ public class BotChatDict {
         entry("In_No_Relation", "Noodle"),
         entry("BlueLego_", "Lego"),
         entry("Monday_________", "Hammy"),
-        entry("elisquaredy", "Eli"),
         entry("DaZapow", "Zapow"),
         entry("OrcaHedral", "Orca"),
         entry("KingKamil", "Kamil"),
@@ -398,9 +472,16 @@ public class BotChatDict {
         entry("RocketBooster556", "Soda"),
         entry("Bobblybob", "Luke"),
         entry("FletchlingBird", "Fletch"),
-        entry("DumDumPeeps", "Pepe")
+        entry("DumDumPeeps", "Pepe"),
+        entry("_Nidgey", "Nidgey"),
+        entry("Supa_Mario", "AJ"),
+        entry("MrPtezd", "AJ"),
+        entry("elisquaredy", "Eli"),
+        entry("PolychromePerkeo", "Crackbox"),
+        entry("crackbox1", "Crackbox"),
+        entry("Crackbox1", "Crackbox")
     );
-    public static String getPhrase(String expr, BotChatPersonality pers, Object extraData) {
+    public static String getPhrase(String expr, BotChatPersonality pers, Panache panache, Object extraData) {
         // First check for some special, contextual phrases
         switch (expr) {
             case "entity name":
@@ -425,9 +506,19 @@ public class BotChatDict {
                 break;
         }
 
-        Map<BotChatPersonality, String[]> phraseMap = phraseDict.getOrDefault(expr, null);
-        if (phraseMap != null) {
-            String[] possiblePhrases = phraseMap.getOrDefault(pers, null);
+        var phraseMapPair = phraseDict.getOrDefault(expr, null);
+        if (phraseMapPair != null) {
+            String[] possiblePhrases = null;
+            // Sometimes try to go with the one based on panache
+            // (it was weird special interests... just humor it)
+            if (phraseMapPair.altMap != null && Math.random() < TRY_PANACHE_PHRASE_CHANCE)
+                possiblePhrases = phraseMapPair.altMap.getOrDefault(panache, null);
+            // But usually prefer main one (based off chat personality)
+            if (possiblePhrases == null && phraseMapPair.mainMap != null)
+                possiblePhrases = phraseMapPair.mainMap.getOrDefault(pers, null);
+            // Also defaults to the non-mapped one if it still didn't find anything
+            if (possiblePhrases == null)
+                possiblePhrases = phraseMapPair.defaultMap;
             if (possiblePhrases != null && possiblePhrases.length > 0) {
                 return possiblePhrases[(int)(Math.random() * possiblePhrases.length)];
             }

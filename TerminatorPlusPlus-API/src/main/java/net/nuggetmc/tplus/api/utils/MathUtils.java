@@ -108,6 +108,10 @@ public class MathUtils {
         return x < min ? min : x >= maxExclusive ? maxExclusive - 1 : x;
     }
 
+    public static float clamp(float x, float min, float maxInclusive) {
+        return x < min ? min : x > maxInclusive ? maxInclusive : x;
+    }
+
     public static double clamp(double x, double min, double maxInclusive) {
         return x < min ? min : x > maxInclusive ? maxInclusive : x;
     }
@@ -133,6 +137,16 @@ public class MathUtils {
     }
 
     public static double remapINoClamp(int t, int minIn, int maxIn, double minOut, double maxOut) {
+        return (double)(t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
+    }
+
+    public static double remapL(long t, long minIn, long maxIn, double minOut, double maxOut) {
+        // don't remember if this equation works when min > max, so let's say that behavior is undefined
+        double out = (double)(t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
+        return out < minOut ? minOut : out > maxOut ? maxOut : out;
+    }
+
+    public static double remapLNoClamp(long t, long minIn, long maxIn, double minOut, double maxOut) {
         return (double)(t - minIn) / (maxIn - minIn) * (maxOut - minOut) + minOut;
     }
 

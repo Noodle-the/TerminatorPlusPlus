@@ -89,7 +89,9 @@ public class LegacyEnts {
         EntityType.ENDER_DRAGON,
         EntityType.WITHER,
         EntityType.GIANT,
-        EntityType.ILLUSIONER
+        EntityType.ILLUSIONER,
+
+        EntityType.PLAYER // don't forget this one!
     ));
     public static final Set<EntityType> FIRE_PROOF = new HashSet<>(Arrays.asList(
 		EntityType.STRIDER,

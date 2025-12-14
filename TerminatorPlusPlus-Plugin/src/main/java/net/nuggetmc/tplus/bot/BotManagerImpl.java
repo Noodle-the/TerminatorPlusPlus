@@ -1,29 +1,45 @@
 package net.nuggetmc.tplus.bot;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.api.BotManager;
+import net.nuggetmc.tplus.api.NaturalSpawner;
 import net.nuggetmc.tplus.api.Terminator;
-import net.nuggetmc.tplus.api.Terminator.Personality;
+import net.nuggetmc.tplus.api.Terminator.Panache;
+import net.nuggetmc.tplus.api.Terminator.Temperment;
 import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
 import net.nuggetmc.tplus.api.event.BotDeathEvent;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.utils.ColorUtils;
+import net.nuggetmc.tplus.api.utils.PlayerUtils;
+import net.nuggetmc.tplus.api.utils.WorldUtils;
+import net.nuggetmc.tplus.botspawning.NaturalBotSpawner;
 
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
+import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionEffectTypeCategory;
 import org.bukkit.util.Vector;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -36,6 +52,7 @@ import java.util.stream.Collectors;
 public class BotManagerImpl implements BotManager, Listener {
 
     private final Agent agent;
+    private final NaturalBotSpawner natBotSpawner;
     private final Set<Terminator> bots;
     private final NumberFormat numberFormat;
 
@@ -45,6 +62,7 @@ public class BotManagerImpl implements BotManager, Listener {
 
     public BotManagerImpl() {
         this.agent = new LegacyAgent(this, TerminatorPlusPlus.getInstance());
+        this.natBotSpawner = new NaturalBotSpawner(this, TerminatorPlusPlus.getInstance());
         this.bots = ConcurrentHashMap.newKeySet(); //should fix concurrentmodificationexception
         this.numberFormat = NumberFormat.getInstance(Locale.US);
     }
@@ -58,7 +76,7 @@ public class BotManagerImpl implements BotManager, Listener {
     public void add(Terminator bot) {
         if (joinMessages) {
             // Bukkit.broadcastMessage(ChatColor.YELLOW + (bot.getBotName() + " joined the game"));
-            Bukkit.broadcast(MiniMessage.miniMessage().deserialize("<yellow>" + bot.getBotName() + " joined the game"));
+            Bukkit.broadcast(Component.text("<yellow>" + bot.getBotName() + " joined the game"));
         }
 
         bots.add(bot);
@@ -69,8 +87,11 @@ public class BotManagerImpl implements BotManager, Listener {
         if (target != null) {
             Terminator closest = null;
             for (Terminator bot : bots) {
-                if (name.equals(bot.getBotName()) && (closest == null
-                        || target.distanceSquared(bot.getLocation()) < target.distanceSquared(closest.getLocation()))) {
+                if (name.equals(bot.getBotName())
+                    && (closest == null
+                        || WorldUtils.realDistanceSquared(target, bot.getLocation())
+                         < WorldUtils.realDistanceSquared(target, closest.getLocation())))
+                {
                     closest = bot;
                 }
             }
@@ -94,14 +115,29 @@ public class BotManagerImpl implements BotManager, Listener {
         }).collect(Collectors.toList());
     }
 
+    @Override
+    public LoadedNamePair fetchNamesSeparate() {
+        List<String> loaded = new ArrayList<String>(), unloaded = new ArrayList<String>();
+        bots.forEach((t) -> {
+            String name = t instanceof Bot bot
+                ? bot.getName().getString()
+                : t.getBotName();
+            if (t.getLocation().isChunkLoaded())
+                loaded.add(name);
+            else
+                unloaded.add(name);
+        });
+        return new LoadedNamePair(loaded, unloaded);
+    }
+
     // @Override
     // public Terminator createBot(Location loc, String name, String skin, String sig) {
-    //     return Bot.createBot(loc, name, new String[]{skin, sig}, 0, Personality.Normal);
+    //     return Bot.createBot(loc, name, new String[]{skin, sig}, 0, null, null);
     // }
 
     // @Override
-    // public Terminator createBot(Location loc, String name, String skin, String sig, int level, Personality personality) {
-    //     return Bot.createBot(loc, name, new String[]{skin, sig}, level, personality);
+    // public Terminator createBot(Location loc, String name, String skin, String sig, int level, Temperment temperment, Panache panache) {
+    //     return Bot.createBot(loc, name, new String[]{skin, sig}, level, temperment, panache);
     // }
 
     @Override
@@ -110,45 +146,66 @@ public class BotManagerImpl implements BotManager, Listener {
     }
 
     @Override
+    public NaturalSpawner getNatSpawner() {
+        return natBotSpawner;
+    }
+
+    public NaturalBotSpawner getNatBotSpawner() {
+        return natBotSpawner;
+    }
+
+    @Override
     public void createBots(CommandSender sender, NamePair names, int n, Location loc) {
-        createBots(sender, names, n, loc, 0, null);
+        createBots(sender, names, n, loc, 0, null, null);
     }
 
     @Override
     public void createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints) {
-        createBots(sender, names, n, loc, skillPoints, null);
+        createBots(sender, names, n, loc, skillPoints, null, null);
     }
 
     @Override
-    public void createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints, Personality personality) {
+    public void createBots(CommandSender sender, NamePair names, int n, Location loc, int skillPoints, Temperment temperment, Panache panache) {
+        createBots(sender, names, n, loc, skillPoints, null, null, true);
+    }
+
+    @Override
+    public void createBots(CommandSender sender, NamePair names, int n, Location location,
+        int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles)
+    {
         long timestamp = System.currentTimeMillis();
 
         if (n < 1) n = 1;
 
-        // Pre-calc personality if there's only one (just for logging)
-        if (n == 1 && personality == null)
-            personality = Terminator.getRandomPersonality(skillPoints);
+        // Pre-calc personality stuff if there's only one (just for logging)
+        if (n == 1) {
+            if (temperment == null)
+                temperment = Terminator.getRandomTemperment(skillPoints);
+            if (panache == null)
+                panache = Terminator.getRandomPanache(skillPoints);
+        }
 
         if (sender != null) {
             String message = "Creating " + (n == 1 ? "new bot" : "<red>" + numberFormat.format(n) + "<reset>" + " new bots")
                     + " with name " + "<green>" + names.getDisplayName().replace("%", "<light_purple>%" + "<reset>")
                     + (names.isSkinSpecifiedByName() ? "<reset>" + " and skin " + "<green>" + names.getSkinName() : "")
-                    + "<reset>, skill points <green>" + skillPoints + "<reset> and Personality <green>"
-                    + (personality == null ? "unspecified" : personality.name()) + "<reset>...";
+                    + "<reset>, skill points <green>" + skillPoints + "<reset> and Temperment <green>"
+                    + (temperment == null ? "unspecified" : temperment.name()) + "<reset> and Panache <green>"
+                    + (panache == null ? "unspecified" : panache.name()) + "<reset>...";
             sender.sendRichMessage(message);
         }
 
         if (location != null) {
-            createBots(location, names, n, skillPoints, personality);
+            createBots(location, names, n, skillPoints, temperment, panache, spawnParticles);
         } else {
             if (sender instanceof Player player)
-                createBots(player.getLocation(), names, n, skillPoints, personality);
+                createBots(player.getLocation(), names, n, skillPoints, temperment, panache, spawnParticles);
             else {
                 Location l = new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
                 if (sender != null)
                     // sender.sendMessage(ChatColor.RED + "No location specified, defaulting to " + l + ".");
                     sender.sendRichMessage("<red>No location specified, defaulting to " + l.getX() + ", " + l.getY() + ", " + l.getZ() + ".");
-                createBots(l, names, n, skillPoints, personality);
+                createBots(l, names, n, skillPoints, temperment, panache, spawnParticles);
             }
         }
 
@@ -159,16 +216,21 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public Set<Terminator> createBots(Location loc, NamePair names, int n) {
-        return createBots(loc, names, n, 0, null);
+        return createBots(loc, names, n, 0, null, null, true);
     }
 
     @Override
     public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints) {
-        return createBots(loc, names, n, skillPoints, null);
+        return createBots(loc, names, n, skillPoints, null, null, true);
     }
 
     @Override
-    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Personality personality) {
+    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache) {
+        return createBots(loc, names, n, skillPoints, temperment, panache, true);
+    }
+
+    @Override
+    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles) {
         Set<Terminator> bots = new HashSet<>();
         World world = loc.getWorld();
 
@@ -178,7 +240,7 @@ public class BotManagerImpl implements BotManager, Listener {
         for (int i = 0; i < n; i++) {
             newNamePair = names.shallowCopy();
             newNamePair.setDisplayName(newNamePair.getDisplayName().replace("%", String.valueOf(i)));
-            Bot bot = Bot.createBot(loc, newNamePair, skillPoints, personality);
+            Bot bot = Bot.createBot(loc, newNamePair, skillPoints, temperment, panache);
 
             if (i >= 1) {
                 bot.setVelocity(randomVelocity().multiply(f));
@@ -187,7 +249,7 @@ public class BotManagerImpl implements BotManager, Listener {
             bots.add(bot);
         }
 
-        if (world != null) {
+        if (spawnParticles && world != null) {
             world.spawnParticle(Particle.CLOUD, loc, 100, 1, 1, 1, 0.5);
         }
 
@@ -208,7 +270,7 @@ public class BotManagerImpl implements BotManager, Listener {
         // Remove all the bots
         if (!bots.isEmpty()) {
             bots.forEach(Terminator::removeBot);
-            bots.clear(); // Not always necessary, but a good security measure
+            bots.clear();
         }
 
         // Stop any queued tasks
@@ -283,27 +345,80 @@ public class BotManagerImpl implements BotManager, Listener {
     }
 
     @EventHandler
+    public void onPotionSplashEvent(PotionSplashEvent event) {
+        // Check if a bot threw the potion
+        var thrownPotion = event.getEntity();
+        if (thrownPotion == null)
+            return;
+        var source = thrownPotion.getShooter();
+        if (source == null ||
+            !(source instanceof Player p) ||
+            !PlayerUtils.isBot(p))
+            return;
+        // Confirm that the effect is harmful
+        boolean isHarmful = false;
+        for (var effect : thrownPotion.getEffects()) {
+            if (effect.getType().getCategory().equals(PotionEffectTypeCategory.HARMFUL)) {
+                isHarmful = true;
+                break;
+            }
+        }
+        if (!isHarmful)
+            return;
+        // Prevent them from harming other bots
+        for (var entity : event.getAffectedEntities()) {
+            if (!PlayerUtils.isBot(entity))
+                continue;
+            event.setIntensity(entity, 0.0);
+        }
+    }
+
+    @EventHandler
     public void onPlayerChat(AsyncChatEvent event) {
         var player = event.getPlayer();
         if (player == null)
             return;
 
-        Component message = event.message();
-        boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
-        TextColor color = ColorUtils.getTextColorFromUsername(player.getName());
+        final Component message = event.message();
+        final boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
+        final boolean proximity = TerminatorPlusPlus.isBotChatProximity();
+        final boolean colored = TerminatorPlusPlus.isChatColored();
+        final TextColor playerColor = colored
+            ? ColorUtils.getTextColorFromUsername(player.getName())
+            : null;
 
-        // Cancel event & send individually if proximity chat enabled
-        if (TerminatorPlusPlus.isBotChatProximity()) {
+        // Cancel event & send individually (only if it has to edit it though)
+        if (proximity || colored) {
+            // Compose the full message
+            Component fullChatMessage = Component.text('<' + player.getName() + "> ");
+            if (colored) {
+                // Ghost names are grayed out a bit
+                if (isGhost)
+                    fullChatMessage = fullChatMessage.color(NamedTextColor.GRAY);
+                fullChatMessage = fullChatMessage.append(message.color(playerColor));
+            }
+            else
+                fullChatMessage = fullChatMessage.append(message);
+            final Component finalChatMessage = fullChatMessage;
+            
             // Schedule it because getNearbyPlayers is synchronous only
-            Component fullChatMessage = Component.text('<' + player.getName() + "> ")
-                .append(TerminatorPlusPlus.isChatColored() ? message.color(color) : message);
             Bukkit.getScheduler().runTask(TerminatorPlusPlus.getInstance(), () -> {
+                // If not proximity chat, just send it to everyone
+                if (!proximity) {
+                    Bukkit.getOnlinePlayers().forEach((Player p) -> {
+                        if (PlayerUtils.isBot(p))
+                            return;
+                        p.sendMessage(finalChatMessage);
+                    });
+                    return;
+                }
+                // Otherwise, we gotta do a distance check
                 for (Player p : player.getLocation().getNearbyPlayers(
                     TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS))
                 {
                     // (ghosts can only send messages to ghosts)
                     if (!isGhost || p.getGameMode() == GameMode.SPECTATOR)
-                        p.sendMessage(fullChatMessage);
+                        p.sendMessage(finalChatMessage);
                 }
             });
             event.setCancelled(true);
@@ -318,7 +433,7 @@ public class BotManagerImpl implements BotManager, Listener {
             Bukkit.getScheduler().runTask(TerminatorPlusPlus.getInstance(), () -> {
                 // Just let the manager put it above the player's head
                 TerminatorPlusPlus.getInstance().getChatWorldManager()
-                    .createOverheadChatMessage(player, message.color(color));
+                    .createOverheadChatMessage(player, message.color(playerColor));
             });
         }
     }
@@ -340,7 +455,9 @@ public class BotManagerImpl implements BotManager, Listener {
                 // Send it to nearby players
                 Location deathLoc = event.getPlayer().getLocation();
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    if (deathLoc.distance(p.getLocation())
+                    if (PlayerUtils.isBot(p))
+                        continue;
+                    if (WorldUtils.realDistance(deathLoc, p.getLocation())
                         <= TerminatorPlusPlus.DEATH_MESSAGE_DISTANCE_BOTS)
                         p.sendMessage(deathMessage);
                 }

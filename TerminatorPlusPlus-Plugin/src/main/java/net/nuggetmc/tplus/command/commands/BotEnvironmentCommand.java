@@ -10,7 +10,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.nuggetmc.tplus.api.agent.legacyagent.CustomListMode;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyMats;
@@ -41,19 +40,19 @@ public class BotEnvironmentCommand extends CommandInstance {
         if (args.size() > 0 && args.get(0).equals("blocks")) {
             sender.sendMessage(ChatUtils.LINE);
             sender.sendMessage("If you are running this plugin on a hybrid server, keep in mind that blocks added by mods are not considered solid.");
-            sender.sendMessage("You must manually add solid blocks added by mods with " + NamedTextColor.YELLOW + "/botenvironment addSolid <material>" + ChatColor.RESET + ".");
+            sender.sendMessage("You must manually add solid blocks added by mods with " + ChatColor.YELLOW + "/botenvironment addSolid <material>" + ChatColor.RESET + ".");
             sender.sendMessage(ChatUtils.LINE);
         } else if (args.size() > 0 && args.get(0).equals("mobs")) {
             sender.sendMessage(ChatUtils.LINE);
             sender.sendMessage("The custom mob list is a user-defined list of mobs.");
-            sender.sendMessage("Use " + NamedTextColor.YELLOW + "/botenvironment addCustomMob <name>" + ChatColor.RESET + " to add mob types to the list.");
+            sender.sendMessage("Use " + ChatColor.YELLOW + "/botenvironment addCustomMob <name>" + ChatColor.RESET + " to add mob types to the list.");
             sender.sendMessage("The list can be used in the CUSTOM_LIST targeting option, and can also be appended to the hostile, raider, or mob targeting options.");
             sender.sendMessage("When appending, the mobs predefined as well as the mobs in the custom list will be considered.");
-            sender.sendMessage("Use " + NamedTextColor.YELLOW + "/botenvironment mobListType" + ChatColor.RESET + " to change the behavior of the custom mob list.");
+            sender.sendMessage("Use " + ChatColor.YELLOW + "/botenvironment mobListType" + ChatColor.RESET + " to change the behavior of the custom mob list.");
             sender.sendMessage(ChatUtils.LINE);
         } else {
-            sender.sendMessage("Do " + NamedTextColor.YELLOW + "/botenvironment help blocks " + ChatColor.RESET + "for more information on adding solid blocks.");
-            sender.sendMessage("Do " + NamedTextColor.YELLOW + "/botenvironment help mobs " + ChatColor.RESET + "for more information on creating a custom mob list.");
+            sender.sendMessage("Do " + ChatColor.YELLOW + "/botenvironment help blocks " + ChatColor.RESET + "for more information on adding solid blocks.");
+            sender.sendMessage("Do " + ChatColor.YELLOW + "/botenvironment help mobs " + ChatColor.RESET + "for more information on creating a custom mob list.");
         }
     }
 
@@ -103,19 +102,19 @@ public class BotEnvironmentCommand extends CommandInstance {
                 loc.setY(parseDoubleOrRelative(args.get(1), loc, 1));
                 loc.setZ(parseDoubleOrRelative(args.get(2), loc, 2));
             } catch (NumberFormatException e) {
-                sender.sendMessage("A valid location must be provided! " + NamedTextColor.YELLOW + "/bot addSolid <x> <y> <z>" + ChatColor.RESET);
+                sender.sendMessage("A valid location must be provided! " + ChatColor.YELLOW + "/bot addSolid <x> <y> <z>" + ChatColor.RESET);
                 return;
             }
             if (!isLocationLoaded(loc)) {
-                sender.sendMessage(String.format("The location at " + NamedTextColor.BLUE + "(%d, %d, %d)" + ChatColor.RESET + " is not loaded.",
+                sender.sendMessage(String.format("The location at " + ChatColor.BLUE + "(%d, %d, %d)" + ChatColor.RESET + " is not loaded.",
                     loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()));
                 return;
             }
             mat = loc.getBlock().getType();
         } else {
             sender.sendMessage("Invalid syntax!");
-            sender.sendMessage("To specify a material: " + NamedTextColor.YELLOW + "/bot addSolid <material>" + ChatColor.RESET);
-            sender.sendMessage("To specify a location containing a material: " + NamedTextColor.YELLOW + "/bot addSolid <x> <y> <z>" + ChatColor.RESET);
+            sender.sendMessage("To specify a material: " + ChatColor.YELLOW + "/bot addSolid <material>" + ChatColor.RESET);
+            sender.sendMessage("To specify a location containing a material: " + ChatColor.YELLOW + "/bot addSolid <x> <y> <z>" + ChatColor.RESET);
             return;
         }
         if (mat == null) {
@@ -123,9 +122,9 @@ public class BotEnvironmentCommand extends CommandInstance {
             return;
         }
         if (LegacyMats.SOLID_MATERIALS.add(mat))
-            sender.sendMessage("Successfully added " + NamedTextColor.BLUE + mat.name() + ChatColor.RESET + " to the list.");
+            sender.sendMessage("Successfully added " + ChatColor.BLUE + mat.name() + ChatColor.RESET + " to the list.");
         else
-            sender.sendMessage(NamedTextColor.BLUE + mat.name() + ChatColor.RESET + " already exists in the list!");
+            sender.sendMessage(ChatColor.BLUE + mat.name() + ChatColor.RESET + " already exists in the list!");
     }
 
     @Command(
@@ -266,13 +265,13 @@ public class BotEnvironmentCommand extends CommandInstance {
     )
     public void mobListType(CommandSender sender, List<String> args) {
         if (args.isEmpty()) {
-            sender.sendMessage("The custom mob list type is " + NamedTextColor.BLUE + LegacyAgent.customListMode + ChatColor.RESET + ".");
+            sender.sendMessage("The custom mob list type is " + ChatColor.BLUE + LegacyAgent.customListMode + ChatColor.RESET + ".");
         } else if (args.size() > 0 && CustomListMode.isValid(args.get(0))) {
             LegacyAgent.customListMode = CustomListMode.from(args.get(0));
             sender.sendMessage(
-                    "Successfully set the custom mob list type to " + NamedTextColor.BLUE + args.get(0) + ChatColor.RESET + ".");
+                    "Successfully set the custom mob list type to " + ChatColor.BLUE + args.get(0) + ChatColor.RESET + ".");
         } else
-            sender.sendMessage("Usage: " + NamedTextColor.YELLOW + "/botenvironment mobListType (" + CustomListMode.listModes() + ")" + ChatColor.RESET);
+            sender.sendMessage("Usage: " + ChatColor.YELLOW + "/botenvironment mobListType (" + CustomListMode.listModes() + ")" + ChatColor.RESET);
     }
 
     @Autofill

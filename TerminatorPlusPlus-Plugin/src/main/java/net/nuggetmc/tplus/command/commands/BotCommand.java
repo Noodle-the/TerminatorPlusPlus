@@ -1,10 +1,8 @@
 package net.nuggetmc.tplus.command.commands;
 
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
 import net.nuggetmc.tplus.TerminatorPlusPlus.BotTalkingMode;
 import net.nuggetmc.tplus.api.Terminator;
-import net.nuggetmc.tplus.api.Terminator.Personality;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyAgent;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
@@ -12,6 +10,9 @@ import net.nuggetmc.tplus.api.utils.ChatUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils;
 import net.nuggetmc.tplus.api.utils.WorldUtils.SearchBlockMode;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
+import net.nuggetmc.tplus.botspawning.NaturalBotSpawner;
+import net.nuggetmc.tplus.botspawning.Progression;
+import net.nuggetmc.tplus.botspawning.Progression.Milestone;
 import net.nuggetmc.tplus.command.CommandHandler;
 import net.nuggetmc.tplus.command.CommandInstance;
 import net.nuggetmc.tplus.command.annotation.*;
@@ -19,8 +20,6 @@ import net.nuggetmc.tplus.utils.Debugger;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -34,38 +33,34 @@ import java.util.stream.Collectors;
 public class BotCommand extends CommandInstance {
 
     private final TerminatorPlusPlus plugin;
-    private final CommandHandler handler;
     private final BotManagerImpl manager;
     private final LegacyAgent agent;
     private final BukkitScheduler scheduler;
     private final DecimalFormat formatter;
-    private final Map<String, ItemStack[]> armorTiers;
 
     public BotCommand(CommandHandler handler, String name, String description, String... aliases) {
         super(handler, name, description, aliases);
 
-        this.handler = commandHandler;
         this.plugin = TerminatorPlusPlus.getInstance();
         this.manager = plugin.getManager();
         this.agent = (LegacyAgent) manager.getAgent();
         this.scheduler = Bukkit.getScheduler();
         this.formatter = new DecimalFormat("0.##");
-        this.armorTiers = new HashMap<>();
-
-        this.armorTierSetup();
     }
 
     @Command
     public void root(CommandSender sender) {
-        commandHandler.sendRootInfo(this, sender);
+        this.commandHandler.sendRootInfo(this, sender);
     }
 
     @Command(
         name = "create",
-        desc = "Create a bot.",
+        desc = "Create a bot at the position of the executing player.",
         autofill = "createAutofill"
     )
-    public void create(CommandSender sender, @Arg("name") String name, @Arg("skillPoints") int skillPoints, @OptArg("botPersonality") String givenPersonality, @TextArg @OptArg("loc") String loc) {
+    public void create(CommandSender sender, @Arg("name") String name, @Arg("skillPoints") int skillPoints,
+        @OptArg("temperment") String givenTemperment, @OptArg("panache") String givenPanache, @TextArg @OptArg("loc") String loc)
+    {
         // for invalid skill points
         if (skillPoints < 0)
         {
@@ -75,7 +70,6 @@ public class BotCommand extends CommandInstance {
         // fuckin' no given max skill level
         
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
-        Personality personality = Terminator.getNamedPersonalityOrRandom(givenPersonality, skillPoints);
         if (loc != null && !loc.isEmpty()) {
             Player player = Bukkit.getPlayer(loc);
             if (player != null) {
@@ -90,11 +84,11 @@ public class BotCommand extends CommandInstance {
                         World world = Bukkit.getWorld(split.length >= 4 ? split[3] : location.getWorld().getName());
                         location = new Location(world, x, y, z);
                     } catch (NumberFormatException e) {
-                        sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                        sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                         return;
                     }
                 } else {
-                    sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
+                    sender.sendMessage("The location '" + ChatColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
                     return;
                 }
             }
@@ -107,6 +101,8 @@ public class BotCommand extends CommandInstance {
         // Do some of this asynchronously because getting the skin can take FOREVER
         final Location finalLocation = location;
         var scheduler = Bukkit.getScheduler();
+        var temperment = Terminator.getNamedTempermentOrNull(givenTemperment);
+        var panache = Terminator.getNamedPanacheOrNull(givenPanache);
         scheduler.runTaskAsynchronously(plugin, () -> {
             NamePair names = NamePair.newWithIGN(name);
             names.getOrGenerateTextures();
@@ -114,7 +110,7 @@ public class BotCommand extends CommandInstance {
             // We can't actually generate it not on the main thread because of bukkit
             // & general minecraft stuff sooo
             scheduler.runTask(plugin, () -> {
-                manager.createBots(sender, names, 1, finalLocation, skillPoints, personality);
+                manager.createBots(sender, names, 1, finalLocation, skillPoints, temperment, panache);
             });
         });
     }
@@ -130,8 +126,12 @@ public class BotCommand extends CommandInstance {
             // for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
             //     output.add(String.valueOf(i));
         } else if (args.length == 4) {
-            // Personality
-            for (Personality p : Terminator.Personality.values())
+            // Temperment
+            for (var t : Terminator.TEMPERMENTS)
+                output.add(t.name().toLowerCase());
+        } else if (args.length == 5) {
+            // Panache
+            for (var p : Terminator.PANACHES)
                 output.add(p.name().toLowerCase());
         }
 
@@ -143,7 +143,9 @@ public class BotCommand extends CommandInstance {
         desc = "Spawns a random player bot somewhere near the executing player.",
         autofill = "createNearbyAutofill"
     )
-    public void createNearby(CommandSender sender, @Arg("skillPoints") int skillPoints, @TextArg @OptArg("botPersonality") String givenPersonality) {
+    public void createNearby(CommandSender sender, @Arg("skillPoints") int skillPoints, @OptArg("radius") double radius,
+        @OptArg("temperment") String givenTemperment, @OptArg("panache") String givenPanache)
+    {
         // Error handling for no given player
         if (!(sender instanceof Player))
         {
@@ -159,7 +161,7 @@ public class BotCommand extends CommandInstance {
         // unfortunately no given max for skill points. might implement something to figure it out though...
 
         // Randomize location to somewhere kinda nearby
-        Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), 80.0, 110.0, SearchBlockMode.MoveMode());
+        Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), radius * 0.8, radius * 1.2, SearchBlockMode.MoveMode());
         // sometimes it fails so just fail if it fails!
         if (location == null) {
             sender.sendMessage("Could not generate a spawn location for bot.");
@@ -167,8 +169,9 @@ public class BotCommand extends CommandInstance {
         }
         
         // Randomize name & personality and spawn it asynchronously
-        var namePair = TerminatorPlusPlus.getInstance().getNamingHelper().GenerateNewNamePair();
-        var personality = Terminator.getNamedPersonalityOrRandom(givenPersonality, skillPoints);
+        var namePair = TerminatorPlusPlus.getInstance().getNamingHelper().generateNewNamePair();
+        var temperment = Terminator.getNamedTempermentOrRandom(givenTemperment, skillPoints);
+        var panache = Terminator.getNamedPanacheOrRandom(givenPanache, skillPoints); // it works if temperment is set but panache is null???
         var scheduler = Bukkit.getScheduler();
         scheduler.runTaskAsynchronously(plugin, () -> {
             namePair.getOrGenerateTextures();
@@ -176,7 +179,7 @@ public class BotCommand extends CommandInstance {
             // We can't actually generate it not on the main thread because of bukkit
             // & general minecraft stuff sooo
             scheduler.runTask(plugin, () -> {
-                manager.createBots(sender, namePair, 1, location, skillPoints, personality);
+                manager.createBots(sender, namePair, 1, location, skillPoints, temperment, panache);
                 // TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby...");
                 if (TerminatorPlusPlus.isDebugVerbosity(1)) {
                     TerminatorPlusPlus.getInstance().sendGlobalChatMessage(
@@ -184,7 +187,7 @@ public class BotCommand extends CommandInstance {
                             + String.format("%.1f", location.getX()) + ", "
                             + String.format("%.1f", location.getY()) + ", "
                             + String.format("%.1f", location.getZ()) + "). Skill Points: "
-                            + skillPoints + ", Personality: " + personality
+                            + skillPoints + ", Temperment: " + temperment + ", Panache: " + panache
                         );
                 }
             });
@@ -202,8 +205,18 @@ public class BotCommand extends CommandInstance {
             // for (int i = 0; i <= Bot.MAX_LEVEL; ++i)
             //     output.add(String.valueOf(i));
         } else if (args.length == 3) {
-            // Personality
-            for (Personality p : Terminator.Personality.values())
+            // Radius
+            // (just put some defaults there)
+            output.add("40.0");
+            output.add("80.0");
+            output.add("120.0");
+        } else if (args.length == 4) {
+            // Temperment
+            for (var t : Terminator.TEMPERMENTS)
+                output.add(t.name().toLowerCase());
+        } else if (args.length == 5) {
+            // Panache
+            for (var p : Terminator.PANACHES)
                 output.add(p.name().toLowerCase());
         }
 
@@ -211,157 +224,349 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-        name = "multi",
-        desc = "Create multiple bots at once."
+        name = "progression",
+        desc = "View and modify the current progression of the natural spawning system.",
+        autofill = "progressionAutofill"
     )
-    public void multi(CommandSender sender, @Arg("amount") int amount, @Arg("name") String name, @OptArg("skin") String skin, @TextArg @OptArg("loc") String loc) {
-        Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
-        if (loc != null && !loc.isEmpty()) {
-            Player player = Bukkit.getPlayer(loc);
-            if (player != null) {
-                location = player.getLocation();
+    public void progression(CommandSender sender, List<String> args) {
+        String arg1 = args.isEmpty() ? null : args.get(0);
+        String arg2 = args.size() < 2 ? null : args.get(1);
+
+        boolean didSomething = true;
+        if (arg1 == null) {
+            didSomething = false;
+        } else if (arg1.equalsIgnoreCase("giveHead")) {
+            // it's not an innuendo it's not an innuendo
+            if (!(sender instanceof Player)) {
+                sender.sendMessage("Cannot give progression head to non-player");
             } else {
-                String[] split = loc.split(" ");
-                if (split.length >= 3) {
-                    try {
-                        double x = Double.parseDouble(split[0]);
-                        double y = Double.parseDouble(split[1]);
-                        double z = Double.parseDouble(split[2]);
-                        World world = Bukkit.getWorld(split.length >= 4 ? split[3] : location.getWorld().getName());
-                        location = new Location(world, x, y, z);
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
-                        return;
-                    }
+                // Find the head selected
+                int id = 0;
+                try {
+                    id = Integer.parseInt(arg2);
+                } catch (Exception e) { }
+                var head = NaturalBotSpawner.generateSpecialHead(id);
+                if (head == null) {
+                    sender.sendMessage("Head ID must be " + ChatColor.GOLD + "[1, " + NaturalBotSpawner.PROGRESSION_HEAD_COUNT + "]");
                 } else {
-                    sender.sendMessage("The location '" + NamedTextColor.YELLOW + loc + ChatColor.RESET + "' is not valid!");
-                    return;
+                    Player p = (Player)sender;
+                    sender.sendMessage("Progression head " + ChatColor.GOLD + "#" + id + ChatColor.RESET + " given to " + p.getName() + ".");
+                    p.getInventory().addItem(head);
                 }
             }
+        } else if (arg1.equalsIgnoreCase("spawnScriptedFirst")) {
+            // this one is really simple
+            if (sender instanceof Player p) {
+                World w = p.getWorld();
+                TerminatorPlusPlus.log(Level.INFO, "Spawning scripted first bot at world spawn in dimension "
+                    + ChatColor.GOLD + w.getEnvironment().name() + ChatColor.RESET + "...");
+                TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().spawnScriptedMellowBot(w);
+            }
+            else
+                TerminatorPlusPlus.log(Level.INFO, "Cannot spawn scripted bot when world of command sender is undefined.");
+        } else if (arg1.equalsIgnoreCase("view")
+            || arg1.equalsIgnoreCase("check"))
+        {
+            sender.sendMessage(ChatUtils.LINE);
+            sender.sendMessage(ChatColor.GOLD + "Milestone Progress:");
+            var progression = TerminatorPlusPlus.getInstance().getProgression();
+            for (var m : Progression.MILESTONES)
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED +
+                    m.name() + ChatUtils.BULLET_FORMATTED +
+                    (progression.hasPassedMilestone(m) ? ChatColor.GOLD + "passed" : ChatColor.GRAY + "not passed"));
+            sender.sendMessage(ChatUtils.LINE);
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Resultant Difficulty: " + ChatColor.BOLD
+                + String.format("%.2f", progression.getDifficultyFactor()));
+            sender.sendMessage(ChatUtils.LINE);
+        } else if (arg1.equalsIgnoreCase("reset")) {
+            TerminatorPlusPlus.getInstance().getProgression().resetAll();
+            sender.sendMessage(ChatColor.RED + "Reset" + ChatColor.RESET + " all progression milestones.");
         } else {
-            if (!(sender instanceof Player)) {
-                sender.sendMessage("Spawning bot at 0, 0, 0 in world " + location.getWorld().getName() + " because no location was specified.");
+            boolean add = arg1.equalsIgnoreCase("add");
+            boolean remove = arg1.equalsIgnoreCase("remove");
+            if (add || remove) {
+                Milestone selected = null;
+                for (var potential : Progression.MILESTONES) {
+                    if (potential.name().equalsIgnoreCase(arg2)) {
+                        selected = potential;
+                        break;
+                    }
+                }
+                if (selected != null) {
+                    if (add) {
+                        TerminatorPlusPlus.getInstance().getProgression().passMilestone(selected);
+                    }
+                    else {
+                        TerminatorPlusPlus.getInstance().getProgression().removeMilestone(selected);
+                    }
+                    sender.sendMessage("Attempted to " +
+                        (add ? ChatColor.GREEN + "pass" + ChatColor.RESET
+                        : ChatColor.RED + "remove" + ChatColor.RESET) +
+                        " milestone \"" + ChatColor.GOLD + selected.name() + ChatColor.RESET + "\".");
+                }
+                else
+                    didSomething = false;
             }
+            else
+                didSomething = false;
         }
-        // Do it async-style
-        final Location finalLocation = location;
-        scheduler.runTaskAsynchronously(plugin, () -> {
-            NamePair names = NamePair.newWithIGN(name, skin);
-            names.getOrGenerateTextures();
-
-            // We can't actually generate it not on the main thread because of bukkit
-            // & general minecraft stuff sooo
-            scheduler.runTask(plugin, () -> {
-                manager.createBots(sender, names, amount, finalLocation);
-            });
-        });
-    }
-
-    @Command(
-        name = "give",
-        desc = "Gives a specified item to all bots."
-    )
-    public void give(CommandSender sender, @Arg("item-name") String itemName) {
-        Material type = Material.matchMaterial(itemName);
-
-        if (type == null) {
-            sender.sendMessage("The item " + ChatColor.YELLOW + itemName + ChatColor.RESET + " is not valid!");
-            return;
+        if (!didSomething) {
+            sender.sendMessage(ChatUtils.LINE);
+            sender.sendMessage(ChatColor.GOLD + "Progression Settings:");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "view/check" + ChatUtils.BULLET_FORMATTED + "View all milestones and resultant current natural spawning difficulty.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "add" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be passed.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "remove" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be revoked.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "reset" + ChatUtils.BULLET_FORMATTED + "Resets all progression milestones.");
+            sender.sendMessage(ChatUtils.LINE);
         }
-
-        ItemStack item = new ItemStack(type);
-
-        manager.fetch().forEach(bot -> bot.setDefaultItem(item));
-
-        sender.sendMessage("Successfully set the default item to " + ChatColor.YELLOW + item.getType() + ChatColor.RESET + " for all current bots.");
-    }
-
-    private void armorTierSetup() {
-        armorTiers.put("none", new ItemStack[]{
-                new ItemStack(Material.AIR),
-                new ItemStack(Material.AIR),
-                new ItemStack(Material.AIR),
-                new ItemStack(Material.AIR),
-        });
-
-        armorTiers.put("leather", new ItemStack[]{
-                new ItemStack(Material.LEATHER_BOOTS),
-                new ItemStack(Material.LEATHER_LEGGINGS),
-                new ItemStack(Material.LEATHER_CHESTPLATE),
-                new ItemStack(Material.LEATHER_HELMET),
-        });
-
-        armorTiers.put("chain", new ItemStack[]{
-                new ItemStack(Material.CHAINMAIL_BOOTS),
-                new ItemStack(Material.CHAINMAIL_LEGGINGS),
-                new ItemStack(Material.CHAINMAIL_CHESTPLATE),
-                new ItemStack(Material.CHAINMAIL_HELMET),
-        });
-
-        armorTiers.put("gold", new ItemStack[]{
-                new ItemStack(Material.GOLDEN_BOOTS),
-                new ItemStack(Material.GOLDEN_LEGGINGS),
-                new ItemStack(Material.GOLDEN_CHESTPLATE),
-                new ItemStack(Material.GOLDEN_HELMET),
-        });
-
-        armorTiers.put("iron", new ItemStack[]{
-                new ItemStack(Material.IRON_BOOTS),
-                new ItemStack(Material.IRON_LEGGINGS),
-                new ItemStack(Material.IRON_CHESTPLATE),
-                new ItemStack(Material.IRON_HELMET),
-        });
-
-        armorTiers.put("diamond", new ItemStack[]{
-                new ItemStack(Material.DIAMOND_BOOTS),
-                new ItemStack(Material.DIAMOND_LEGGINGS),
-                new ItemStack(Material.DIAMOND_CHESTPLATE),
-                new ItemStack(Material.DIAMOND_HELMET),
-        });
-
-        armorTiers.put("netherite", new ItemStack[]{
-                new ItemStack(Material.NETHERITE_BOOTS),
-                new ItemStack(Material.NETHERITE_LEGGINGS),
-                new ItemStack(Material.NETHERITE_CHESTPLATE),
-                new ItemStack(Material.NETHERITE_HELMET),
-        });
-    }
-
-    @Command(
-        name = "armor",
-        desc = "Gives all bots an armor set.",
-        autofill = "armorAutofill"
-    )
-    public void armor(CommandSender sender, @Arg("armor-tier") String armorTier) {
-        String tier = armorTier.toLowerCase();
-
-        if (!armorTiers.containsKey(tier)) {
-            sender.sendMessage(ChatColor.YELLOW + tier + ChatColor.RESET + " is not a valid tier!");
-            sender.sendMessage("Available tiers: " + ChatColor.YELLOW + String.join(ChatColor.RESET + ", " + ChatColor.YELLOW, armorTiers.keySet()));
-            return;
-        }
-
-        ItemStack[] armor = armorTiers.get(tier);
-
-        manager.fetch().forEach(bot -> {
-            if (bot.getBukkitEntity() instanceof Player botPlayer) {
-                botPlayer.getInventory().setArmorContents(armor);
-                botPlayer.updateInventory();
-
-                // packet sending to ensure
-                bot.setItem(armor[0], EquipmentSlot.FEET);
-                bot.setItem(armor[1], EquipmentSlot.LEGS);
-                bot.setItem(armor[2], EquipmentSlot.CHEST);
-                bot.setItem(armor[3], EquipmentSlot.HEAD);
-            }
-        });
-
-        sender.sendMessage("Successfully set the armor tier to " + ChatColor.YELLOW + tier + ChatColor.RESET + " for all current bots.");
     }
 
     @Autofill
-    public List<String> armorAutofill(CommandSender sender, String[] args) {
-        return args.length == 2 ? new ArrayList<>(armorTiers.keySet()) : new ArrayList<>();
+    public List<String> progressionAutofill(CommandSender sender, String[] args) {
+        List<String> output = new ArrayList<>();
+
+        if (args.length == 2) {
+            output.add("view");
+            output.add("add");
+            output.add("remove");
+            output.add("reset");
+            output.add("giveHead");
+            output.add("spawnScriptedFirst");
+        } else if (args.length == 3) {
+            if (args[1].equalsIgnoreCase("add") || args[1].equalsIgnoreCase("remove"))
+                for (var milestone : Progression.MILESTONES)
+                    output.add(milestone.name());
+            else if (args[1].equalsIgnoreCase("giveHead"))
+                for (int i = 1; i <= NaturalBotSpawner.PROGRESSION_HEAD_COUNT; ++i)
+                    output.add(Integer.toString(i));
+        }
+
+        return output;
+    }
+
+    @Command(
+        name = "spawning",
+        desc = "View and manage bot spawning settings.",
+        autofill = "spawningAutofill"
+    )
+    public void spawning(CommandSender sender, List<String> args) {
+        String arg1 = args.isEmpty() ? null : args.get(0);
+        String arg2 = args.size() < 2 ? null : args.get(1);
+        String arg3 = args.size() < 3 ? null : args.get(2);
+        String arg4 = args.size() < 4 ? null : args.get(3);
+
+        if (arg1 == null) { }
+        else if (arg1.equalsIgnoreCase("natural")) {
+            if (arg2 == null || arg2.length() == 0) {
+                var ns = TerminatorPlusPlus.getInstance().getManager().getNatSpawner();
+                sender.sendMessage("Natural spawning is " +
+                    (ns.isNatSpawningEnabled()
+                        ? (ns.isNatSpawningPaused()
+                            ? ChatColor.BLUE + "paused"
+                            : ChatColor.GREEN + "enabled")
+                        : ChatColor.GRAY + "disabled")
+                    + ChatColor.RESET + ".");
+            } else if (arg2.equalsIgnoreCase("enable")) {
+                sender.sendMessage(ChatColor.GREEN + "Enabled" + ChatColor.RESET + " natural bot spawning.");
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setNatSpawningEnabled(true);
+            } else if (arg2.equalsIgnoreCase("disable")) {
+                sender.sendMessage(ChatColor.GRAY + "Disabled" + ChatColor.RESET + " natural bot spawning.");
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setNatSpawningEnabled(false);
+            } else if (arg2.equalsIgnoreCase("pause")) {
+                sender.sendMessage(ChatColor.GRAY + "Paused" + ChatColor.RESET + " natural bot spawning.");
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setNatSpawningPaused(true);
+            } else if (arg2.equalsIgnoreCase("resume")) {
+                sender.sendMessage(ChatColor.GREEN + "Resumed" + ChatColor.RESET + " natural bot spawning.");
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setNatSpawningPaused(false);
+            } else if (arg2.equalsIgnoreCase("addLevels")) {
+                boolean invalid = false;
+                double levelsMin = 0.0;
+                double levelsMax = 0.0;
+                try {
+                    levelsMin = Double.parseDouble(arg3);
+                }
+                catch (Exception e) {
+                    invalid = true;
+                }
+                if (invalid)
+                    sender.sendMessage("Level count/min \"" + ChatColor.RED + arg3 + ChatColor.RESET
+                        + "\" must be a valid decimal number.");
+                else {
+                    // Same min/max, AKA it's a constant
+                    if (arg4 == null || arg4.trim().length() == 0) {
+                        TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().changePooledLevelsToExistingPlayers(levelsMin);
+                        sender.sendMessage("Added " + ChatColor.GOLD + String.format("%.1f", levelsMin) + ChatColor.RESET
+                            + " levels to each existing player pool.");
+                    } else {
+                        // Different min/max
+                        try {
+                            levelsMax = Double.parseDouble(arg4);
+                        }
+                        catch (Exception e) {
+                            invalid = true;
+                        }
+                        if (invalid)
+                            sender.sendMessage("Level count max \"" + ChatColor.RED + arg3 + ChatColor.RESET
+                                + "\" must be a valid decimal number.");
+                        else {
+                            if (levelsMax < levelsMin) {
+                                double temp = levelsMax;
+                                levelsMax = levelsMin;
+                                levelsMin = temp;
+                            }
+                            TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().changePooledLevelsToExistingPlayers(levelsMin, levelsMax);
+                            sender.sendMessage("Added between "
+                                + ChatColor.GOLD + String.format("%.1f", levelsMin) + ChatColor.RESET
+                                + " and "
+                                + ChatColor.GOLD + String.format("%.1f", levelsMax) + ChatColor.RESET
+                                + " levels to each existing player pool.");
+                        }
+                    }
+                }
+            } else if (arg2.equalsIgnoreCase("checkLevels")) {
+                sender.sendMessage(ChatUtils.LINE);
+                sender.sendMessage("Players & Current Danger Progress:");
+                for (var pair : TerminatorPlusPlus.getInstance().getManager()
+                    .getNatBotSpawner().generatePlayerNameDangerPairs())
+                    sender.sendMessage(ChatUtils.BULLET_FORMATTED +
+                        ChatColor.GOLD + pair.getKey() + ChatColor.RESET +
+                        ChatUtils.BULLET_FORMATTED +
+                        ChatColor.RED + String.format("%.2f", pair.getValue().getKey()) + ChatColor.RESET +
+                        "/" + ChatColor.GRAY + pair.getValue().getValue().getKey() +
+                        ChatColor.GREEN + " (" + String.format("%.2f", pair.getValue().getValue().getValue()) + " mins)");
+                sender.sendMessage(ChatUtils.LINE);
+            } else if (arg2.equalsIgnoreCase("checkTimer")) {
+                sender.sendMessage("Current time into progression: " + ChatColor.GOLD +
+                    (TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().getProgTimer() / 20.0 / 60.0) +
+                    " mins" + ChatColor.RESET + ".");
+            }
+        } else if (arg1.equalsIgnoreCase("troupe")) {
+            if (arg2 == null) { }
+            else if (arg2.equalsIgnoreCase("check")) {
+                int ticksLeft  = TerminatorPlusPlus.getInstance().getManager().getNatSpawner().tickTilNextTroupe();
+                sender.sendMessage("Troupe timer remaining: " + ChatColor.GOLD +
+                    String.format("%.2f", ticksLeft / 20.0 / 60.0) + " minutes" + ChatColor.RESET + " from now.");
+            } else if (arg2.equalsIgnoreCase("setMins")) {
+                double mins = -1.0;
+                try {
+                    mins = Double.parseDouble(arg3);
+                }
+                catch (Exception e) { }
+                if (mins < 0.0)
+                    sender.sendMessage("Timer value \"" + ChatColor.RED + arg3 + ChatColor.RESET
+                        + "\" must be a non-negative decimal number.");
+                else {
+                    TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setTicksTilNextTroupe((int)Math.round(mins * 20.0 * 60.0));
+                    sender.sendMessage("Troupe timer set to " + ChatColor.GOLD + mins + " minutes" + ChatColor.RESET + " from now.");
+                }
+            }  else if (arg2.equalsIgnoreCase("spawnNow")) {
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().setTicksTilNextTroupe(0);
+                sender.sendMessage("Troupe timer set to " + ChatColor.GOLD + "0" + ChatColor.RESET + ". Will spawn on next update.");
+            } else if (arg2.equalsIgnoreCase("resetTimer")) {
+                TerminatorPlusPlus.getInstance().getManager().getNatSpawner().resetTicksTilNextTroupe();
+                int ticksLeft  = TerminatorPlusPlus.getInstance().getManager().getNatSpawner().tickTilNextTroupe();
+                sender.sendMessage("Troupe timer reset to its max value: " + ChatColor.GOLD +
+                    String.format("%.2f", ticksLeft / 20.0 / 60.0) + " minutes" + ChatColor.RESET + " from now.");
+            }
+        } else if (arg1.equalsIgnoreCase("raid")) {
+            if (arg2 == null) { }
+            else if (arg2.equalsIgnoreCase("check")) {
+                var raids = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().getOngoingRaids();
+                sender.sendMessage(ChatUtils.LINE);
+                sender.sendMessage(ChatColor.GOLD + Integer.toString(raids.size()) + " Current Raid(s)" + (raids.isEmpty() ? "" : ":"));
+                for (var r : raids) {
+                    Location loc = r.getCenter();
+                    sender.sendMessage(ChatUtils.BULLET_FORMATTED +
+                        ChatColor.GOLD + loc.getWorld().getEnvironment().name() +
+                        ChatColor.RESET + ": " +
+                        ChatColor.BLUE + "(" +
+                            String.format("%.1f", loc.x()) + ", " +
+                            String.format("%.1f", loc.y()) + ", " +
+                            String.format("%.1f", loc.z()) +
+                        ")" + ChatColor.RESET + " - Wave: " + (r.getWave() + 1) + "/" + r.getLastWave() + ".");
+                }
+                sender.sendMessage(ChatUtils.LINE);
+            } else if (arg2.equalsIgnoreCase("initiate")) {
+                if (sender instanceof Player p) {
+                    TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner()
+                        .initiatePlayerRaid(p.getLocation());
+                    sender.sendMessage("Initiating player bot raid at player position.");
+                }
+                else {
+                    sender.sendMessage(ChatColor.RED + "ERROR:" + ChatColor.RESET
+                        + " Cannot initiate raid without player position.");
+                }
+            } else if (arg2.equalsIgnoreCase("reset")) {
+                var natSpawner = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner();
+                sender.sendMessage("Resetting all " + natSpawner.getOngoingRaids().size() + " player raids.");
+                natSpawner.resetPlayerRaids();
+            } else if (arg2.equalsIgnoreCase("glow")) {
+                var natSpawner = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner();
+                int count = 0;
+                for (var raid : natSpawner.getOngoingRaids()) {
+                    if (raid == null)
+                        continue;
+                    count += raid.getLivingRaiderCount();
+                    raid.makeRaidBotsGlow(1_200);
+                }
+                if (count == 0)
+                    sender.sendMessage("Unable to make raiders glow; " + ChatColor.RED + "No living raiders.");
+                else
+                    sender.sendMessage("Made " + ChatColor.GOLD + count + ChatColor.RESET + " bot raiders glow.");
+            }
+        }
+    }
+
+    @Autofill
+    public List<String> spawningAutofill(CommandSender sender, String[] args) {
+        List<String> output = new ArrayList<>();
+        if (args.length == 2) {
+            output.add("natural");
+            output.add("troupe");
+            output.add("raid");
+        } else if (args.length == 3) {
+            if (args[1].equalsIgnoreCase("natural")) {
+                output.add("enable");
+                output.add("disable");
+                output.add("pause");
+                output.add("resume");
+                output.add("addLevels");
+                output.add("checkLevels");
+            }else if (args[1].equalsIgnoreCase("raid")) {
+                output.add("check");
+                output.add("initiate");
+                output.add("reset");
+                output.add("glow");
+            } else if (args[1].equalsIgnoreCase("troupe")) {
+                output.add("check");
+                output.add("setMins");
+                output.add("spawnNow");
+                output.add("resetTimer");
+            }
+        } else if (args.length == 4) {
+            if (args[1].equalsIgnoreCase("natural")
+                && args[2].equalsIgnoreCase("addLevels")) {
+                output.add("10.0");
+                output.add("20.0");
+                output.add("30.0");
+                output.add("40.0");
+            } else if (args[1].equalsIgnoreCase("troupe")
+                    && args[2].equalsIgnoreCase("setMins")) {
+                output.add("0.5");
+                output.add("5.0");
+                output.add("10.0");
+                output.add("15.0");
+            }
+        } else if (args.length == 4) {
+            if (args[1].equalsIgnoreCase("natural")
+                && args[2].equalsIgnoreCase("addLevels")) {
+                output.add("10.0");
+                output.add("20.0");
+                output.add("30.0");
+                output.add("40.0");
+            } 
+        }
+        return output;
     }
 
     @Command(
@@ -371,7 +576,7 @@ public class BotCommand extends CommandInstance {
     )
     public void info(CommandSender sender, @Arg("bot-name") String name) {
         if (name == null) {
-            sender.sendMessage(ChatColor.YELLOW + "Bot GUI coming soon!");
+            sender.sendMessage("Must provide name of specific bot.");
             return;
         }
 
@@ -386,29 +591,28 @@ public class BotCommand extends CommandInstance {
                     return;
                 }
 
-                /*
-                 * time created
-                 * current life (how long it has lived for)
-                 * health
-                 * inventory
-                 * current target
-                 * current kills
-                 * skin
-                 * neural network values (network name if loaded, otherwise RANDOM)
-                 */
-
                 String botName = bot.getBotName();
+                float h = bot.getBotHealth();
+                float mh = bot.getBotMaxHealth();
+                String strHth = (h > mh * 0.5 ? ChatColor.GREEN : h > mh * 0.25 ? ChatColor.YELLOW : ChatColor.RED)
+                    + formatter.format(h) + ChatColor.GRAY
+                    + "/" + ChatColor.GREEN + formatter.format(mh);
                 String world = ChatColor.YELLOW + bot.getBukkitEntity().getWorld().getName();
                 Location loc = bot.getLocation();
                 String strLoc = ChatColor.YELLOW + formatter.format(loc.getX()) + ", " + formatter.format(loc.getY()) + ", " + formatter.format(loc.getZ());
                 Vector vel = bot.getVelocity();
                 String strVel = ChatColor.AQUA + formatter.format(vel.getX()) + ", " + formatter.format(vel.getY()) + ", " + formatter.format(vel.getZ());
+                String strTemp = ChatColor.RED + bot.getBotTemperment().name();
+                String strPan = ChatColor.BLUE + bot.getBotPanache().name();
 
                 sender.sendMessage(ChatUtils.LINE);
                 sender.sendMessage(ChatColor.GREEN + botName);
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Health: " + strHth);
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "World: " + world);
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Position: " + strLoc);
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Velocity: " + strVel);
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Temperment: " + strTemp);
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Panache: " + strPan);
                 sender.sendMessage(ChatUtils.LINE);
             } catch (Exception e) {
                 sender.sendMessage(ChatUtils.EXCEPTION_MESSAGE);
@@ -424,11 +628,41 @@ public class BotCommand extends CommandInstance {
     @Command(
         name = "count",
         desc = "Counts the amount of bots on screen by name.",
-        aliases = {
-                "list"
-        }
+        // aliases = {
+        //         "list"
+        // },
+        autofill = "countAutofill"
     )
-    public void count(CommandSender sender) {
+    public void count(CommandSender sender, @OptArg("type") String type) {
+        boolean isSeparate = type != null && type.trim().toLowerCase().equals("separate");
+        // Separate count
+        if (isSeparate) {
+            var rets = manager.fetchNamesSeparate();
+            var loaded = rets.loaded;
+            var unloaded = rets.unloaded;
+            Map<String, Integer>
+                freqMapLoaded = loaded.stream().collect(Collectors.toMap(s -> s, s -> 1, Integer::sum)),
+                freqMapUnloaded = unloaded.stream().collect(Collectors.toMap(s -> s, s -> 1, Integer::sum));
+            List<Entry<String, Integer>>
+                entriesLoaded = freqMapLoaded.entrySet().stream()
+                    .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder())).collect(Collectors.toList()),
+                entriesUnloaded = freqMapUnloaded.entrySet().stream()
+                    .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder())).collect(Collectors.toList());
+
+            sender.sendMessage(ChatUtils.LINE);
+            sender.sendMessage("-- " + ChatColor.GOLD + ChatColor.UNDERLINE + "Unloaded" + ChatColor.RESET + " --");
+            entriesUnloaded.forEach(en -> sender.sendMessage(ChatColor.GOLD + en.getKey()
+                + ChatColor.RESET + " - " + ChatColor.BLUE + en.getValue().toString() + ChatColor.RESET));
+            sender.sendMessage("Total bots (unloaded): " + ChatColor.BLUE + freqMapUnloaded.values().stream().reduce(0, Integer::sum) + ChatColor.RESET);
+
+            sender.sendMessage("-- " + ChatColor.GREEN + ChatColor.UNDERLINE + "Loaded" + ChatColor.RESET + " --");
+            entriesLoaded.forEach(en -> sender.sendMessage(ChatColor.GREEN + en.getKey()
+                + ChatColor.RESET + " - " + ChatColor.BLUE + en.getValue().toString() + ChatColor.RESET));
+            sender.sendMessage("Total bots (loaded): " + ChatColor.BLUE + freqMapLoaded.values().stream().reduce(0, Integer::sum) + ChatColor.RESET);
+            sender.sendMessage(ChatUtils.LINE);
+            return;
+        }
+        // Total count
         List<String> names = manager.fetchNames();
         Map<String, Integer> freqMap = names.stream().collect(Collectors.toMap(s -> s, s -> 1, Integer::sum));
         List<Entry<String, Integer>> entries = freqMap.entrySet().stream()
@@ -439,6 +673,13 @@ public class BotCommand extends CommandInstance {
                 + ChatColor.RESET + " - " + ChatColor.BLUE + en.getValue().toString() + ChatColor.RESET));
         sender.sendMessage("Total bots: " + ChatColor.BLUE + freqMap.values().stream().reduce(0, Integer::sum) + ChatColor.RESET);
         sender.sendMessage(ChatUtils.LINE);
+    }
+
+    @Autofill
+    public List<String> countAutofill(CommandSender sender, String[] args) {
+        if (args.length != 2)
+            return new ArrayList<String>();
+        return List.of("total", "separate");
     }
 
     @Command(
@@ -455,12 +696,13 @@ public class BotCommand extends CommandInstance {
     /*
      * EVENTUALLY, we should make a command parent hierarchy system soon too! (so we don't have to do this crap)
      * basically, in the @Command annotation, you can include a "parent" for the command, so it will be a subcommand under the specified parent
+     * ^ yeah, that's not happening.
      */
     @Command(
-            name = "settings",
-            desc = "Make changes to the global configuration file and bot-specific settings.",
-            aliases = "options",
-            autofill = "settingsAutofill"
+        name = "settings",
+        desc = "Make changes to the global configuration file and bot-specific settings.",
+        aliases = "options",
+        autofill = "settingsAutofill"
     )
     public void settings(CommandSender sender, List<String> args) {
         String arg1 = args.isEmpty() ? null : args.get(0);
@@ -471,49 +713,6 @@ public class BotCommand extends CommandInstance {
         boolean noActualOptions = false;
         if (arg1 == null) {
             noActualOptions = true;
-        } else if (arg1.equalsIgnoreCase("setgoal")) {
-            if (arg2 == null) {
-                sender.sendMessage("The global bot goal is currently " + ChatColor.BLUE + agent.getTargetType() + ChatColor.RESET + ".");
-                return;
-            }
-            EnumTargetGoal goal = EnumTargetGoal.from(arg2);
-
-            if (goal == null) {
-                sender.sendMessage(ChatUtils.LINE);
-                sender.sendMessage(ChatColor.GOLD + "Goal Selection Types" + extra);
-                Arrays.stream(EnumTargetGoal.values()).forEach(g -> sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + g.name().replace("_", "").toLowerCase()
-                        + ChatUtils.BULLET_FORMATTED + g.description()));
-                sender.sendMessage(ChatUtils.LINE);
-                return;
-            }
-            agent.setTargetType(goal);
-            sender.sendMessage("The global bot goal has been set to " + ChatColor.BLUE + goal.name() + ChatColor.RESET + ".");
-        } else if (arg1.equalsIgnoreCase("mobtarget")) {
-            if (arg2 == null) {
-                sender.sendMessage("Mob targeting is currently " + (manager.isMobTarget() ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled") + ChatColor.RESET + ".");
-                return;
-            }
-            if (!arg2.equals("true") && !arg2.equals("false")) {
-                sender.sendMessage(ChatColor.RED + "You must specify true or false!");
-                return;
-            }
-            manager.setMobTarget(Boolean.parseBoolean(arg2));
-            sender.sendMessage("Mob targeting is now " + (manager.isMobTarget() ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled") + ChatColor.RESET + ".");
-        } else if (arg1.equalsIgnoreCase("playertarget")) {
-            if (args.size() < 2) {
-                sender.sendMessage(ChatColor.RED + "You must specify a player name!");
-                return;
-            }
-            String playerName = arg2;
-            Player player = Bukkit.getPlayer(playerName);
-            if (player == null) {
-                sender.sendMessage(ChatColor.RED + "Could not find player " + ChatColor.YELLOW + playerName + ChatColor.RED + "!");
-                return;
-            }
-            for (Terminator fetch : manager.fetch()) {
-                fetch.setTargetPlayer(player.getUniqueId());
-            }
-            sender.sendMessage("All spawned bots are now set to target " + ChatColor.BLUE + player.getName() + ChatColor.RESET + ". They will target the closest player if they can't be found.\nYou may need to set the goal to PLAYER.");
         } else if (arg1.equalsIgnoreCase("addplayerlist")) {
             if (arg2 == null) {
                 sender.sendMessage("Adding bots to the player list is currently " + (manager.addToPlayerList() ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled") + ChatColor.RESET + ".");
@@ -525,77 +724,6 @@ public class BotCommand extends CommandInstance {
             }
             manager.setAddToPlayerList(Boolean.parseBoolean(arg2));
             sender.sendMessage("Adding bots to the player list is now " + (manager.addToPlayerList() ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled") + ChatColor.RESET + ".");
-        } else if (arg1.equalsIgnoreCase("region")) {
-            if (arg2 == null) {
-                if (agent.getRegion() == null) {
-                    sender.sendMessage("No region has been set.");
-                    return;
-                }
-                sender.sendMessage("The current region is " + ChatColor.BLUE + agent.getRegion() + ChatColor.RESET + ".");
-                if (agent.getRegionWeightX() == 0 && agent.getRegionWeightY() == 0 && agent.getRegionWeightZ() == 0)
-                    sender.sendMessage("Entities out of range will not be targeted.");
-                else {
-                    sender.sendMessage("The region X weight is " + ChatColor.BLUE + agent.getRegionWeightX() + ChatColor.RESET + ".");
-                    sender.sendMessage("The region Y weight is " + ChatColor.BLUE + agent.getRegionWeightY() + ChatColor.RESET + ".");
-                    sender.sendMessage("The region Z weight is " + ChatColor.BLUE + agent.getRegionWeightZ() + ChatColor.RESET + ".");
-                }
-                return;
-            }
-            if (arg2.equalsIgnoreCase("clear")) {
-                agent.setRegion(null, 0, 0, 0);
-                sender.sendMessage("The region has been cleared.");
-                return;
-            }
-            boolean strict = args.size() == 8 && args.get(7).equalsIgnoreCase("strict");
-            if (args.size() != 10 && !strict) {
-                sender.sendMessage(ChatUtils.LINE);
-                sender.sendMessage(ChatColor.GOLD + "Bot Region Settings" + extra);
-                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "<x1> <y1> <z1> <x2> <y2> <z2> <wX> <wY> <wZ>" + ChatUtils.BULLET_FORMATTED
-                        + "Sets a region for bots to prioritize entities within.");
-                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "<x1> <y1> <z1> <x2> <y2> <z2> strict" + ChatUtils.BULLET_FORMATTED
-                        + "Sets a region so that the bots only target entities within the region.");
-                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "clear" + ChatUtils.BULLET_FORMATTED
-                        + "Clears the region.");
-                sender.sendMessage("Without strict mode, the entity distance from the region is multiplied by the weight values if outside the region.");
-                sender.sendMessage("The resulting value is added to the entity distance when selecting an entity.");
-                sender.sendMessage(ChatUtils.LINE);
-                return;
-            }
-            double x1, y1, z1, x2, y2, z2, wX, wY, wZ;
-            try {
-                Location loc = sender instanceof Player pl ? pl.getLocation() : null;
-                x1 = parseDoubleOrRelative(args.get(1), loc, 0);
-                y1 = parseDoubleOrRelative(args.get(2), loc, 1);
-                z1 = parseDoubleOrRelative(args.get(3), loc, 2);
-                x2 = parseDoubleOrRelative(args.get(4), loc, 0);
-                y2 = parseDoubleOrRelative(args.get(5), loc, 1);
-                z2 = parseDoubleOrRelative(args.get(6), loc, 2);
-                if (strict)
-                    wX = wY = wZ = 0;
-                else {
-                    wX = Double.parseDouble(args.get(7));
-                    wY = Double.parseDouble(args.get(8));
-                    wZ = Double.parseDouble(args.get(9));
-                    if (wX <= 0 || wY <= 0 || wZ <= 0) {
-                        sender.sendMessage("The region weights must be positive values!");
-                        return;
-                    }
-                }
-            } catch (NumberFormatException e) {
-                sender.sendMessage("The region bounds and weights must be valid numbers!");
-                sender.sendMessage("Correct syntax: " + ChatColor.YELLOW + "/bot settings region <x1> <y1> <z1> <x2> <y2> <z2> <wX> <wY> <wZ>"
-                        + ChatColor.RESET);
-                return;
-            }
-            agent.setRegion(new BoundingBox(x1, y1, z1, x2, y2, z2), wX, wY, wZ);
-            sender.sendMessage("The region has been set to " + ChatColor.BLUE + agent.getRegion() + ChatColor.RESET + ".");
-            if (wX == 0 && wY == 0 && wZ == 0)
-                sender.sendMessage("Entities out of range will not be targeted.");
-            else {
-                sender.sendMessage("The region X weight is " + ChatColor.BLUE + agent.getRegionWeightX() + ChatColor.RESET + ".");
-                sender.sendMessage("The region Y weight is " + ChatColor.BLUE + agent.getRegionWeightY() + ChatColor.RESET + ".");
-                sender.sendMessage("The region Z weight is " + ChatColor.BLUE + agent.getRegionWeightZ() + ChatColor.RESET + ".");
-            }
         } else if (arg1.equalsIgnoreCase("debugverbosity")) {
             if (arg2 == null) {
                 sender.sendMessage("Current debug verbosity level is: " + TerminatorPlusPlus.getDebugVerbosity());
@@ -675,11 +803,7 @@ public class BotCommand extends CommandInstance {
             output.add("debugverbosity");
             output.add("talkingBots");
             output.add("coloredChat");
-            output.add("setgoal");
-            output.add("mobtarget");
-            output.add("playertarget");
             output.add("addplayerlist");
-            output.add("region");
         } else if (args.length == 3) {
             if (args[1].equalsIgnoreCase("debugverbosity")) {
                 output.add("0");
@@ -740,8 +864,25 @@ public class BotCommand extends CommandInstance {
         sb.append(']');
 
         // Send & format the output
-        sender.sendMessage("Skin \"" + username + "\" received from Mojang's database: " + sb.toString());
-        TerminatorPlusPlus.log(Level.INFO, "Skin \"" + username + "\" received from Mojang's database:\n" + sb.toString());
+        String networkString = "Skin \"" + username + "\" received from Mojang's database: " + sb.toString();
+        sender.sendMessage(networkString);
+        TerminatorPlusPlus.log(Level.INFO, networkString);
+
+        //// Also try it this other way
+        //var profile = Bukkit.getOfflinePlayer(username).getPlayerProfile();
+        //var textures = profile.getTextures();
+        //TerminatorPlusPlus.log(Level.INFO, "name: " + profile.getName() + ", textures empty? " + textures.isEmpty());
+        //URL url = textures.getSkin();
+        //URI uri;
+        //try {
+        //    uri = url.toURI();
+        //}
+        //catch (Exception e) {
+        //    uri = null;
+        //}
+        //String urlMessage = "Skin \"" + username + "\" has URL \"" + (url == null ? "null" : url.toString()) + "\" & URI \"" + (uri == null ? "null" : uri.toString()) + "\"";
+        //sender.sendMessage(urlMessage);
+        //TerminatorPlusPlus.log(Level.INFO, urlMessage);
     }
 
     @Command(

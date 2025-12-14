@@ -4,12 +4,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 
+import net.nuggetmc.tplus.api.BotManager;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyMats;
 
 import java.io.FileReader;
@@ -23,6 +25,14 @@ public class PlayerUtils {
 
     public static boolean isInvincible(GameMode mode) {
         return mode != GameMode.SURVIVAL && mode != GameMode.ADVENTURE && mode != null;
+    }
+
+    public static boolean isBot(Entity p) {
+        // System.out.println("player \"" + e.getName() + "\" client brand name: "
+        //     + (p.getClientBrandName() == null ? "[it's null!!!!]" : p.getClientBrandName()));
+        // return p.getClientBrandName() == null; // this is the hackiest hack in the world. but it works!
+
+        return BotManager.allBotUUIDs.contains(p.getUniqueId());
     }
 
     public static boolean isShieldActive(LivingEntity le) {

@@ -3,7 +3,9 @@ package net.nuggetmc.tplus;
 import net.kyori.adventure.text.Component;
 import net.nuggetmc.tplus.api.TerminatorPlusPlusAPI;
 import net.nuggetmc.tplus.api.extras.NamingHelper;
+import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.bot.BotManagerImpl;
+import net.nuggetmc.tplus.botspawning.Progression;
 import net.nuggetmc.tplus.bridge.InternalBridgeImpl;
 import net.nuggetmc.tplus.chat.ChatWorldManager;
 import net.nuggetmc.tplus.command.CommandHandler;
@@ -37,6 +39,9 @@ public class TerminatorPlusPlus extends JavaPlugin {
     public static final double PROXIMITY_CHAT_DISTANCE_PLAYERS = 60.0;
     public static final double PROXIMITY_CHAT_DISTANCE_BOTS = 45.0;
     public static final double DEATH_MESSAGE_DISTANCE_BOTS = 55.0;
+    // vvv, breaks a lot of stuff if true (on entering different dimension,
+    // vvv      wandering a bit too far, etc.), but it IS implemented...
+    public static final boolean BOTS_DESPAWN_ON_UNLOAD = false;
 
     private static boolean correctVersion;
 
@@ -133,8 +138,18 @@ public class TerminatorPlusPlus extends JavaPlugin {
         return handler;
     }
 
+    public Progression getProgression() {
+        if (manager == null || manager.getNatBotSpawner() == null)
+            return null;
+        return manager.getNatBotSpawner().getProgression();
+    }
+
     public NamingHelper getNamingHelper() {
         return namingHelper;
+    }
+
+    public NamePair generateNewNamePair() {
+        return namingHelper.generateNewNamePair();
     }
 
     public ChatWorldManager getChatWorldManager() {
@@ -163,7 +178,7 @@ public class TerminatorPlusPlus extends JavaPlugin {
         TerminatorPlusPlusAPI.setInternalBridge(new InternalBridgeImpl());
 
         // Register event listeners
-        this.registerEvents(manager);
+        this.registerEvents(manager, manager.getNatBotSpawner());
 
         if (!correctVersion) {
             for (int i = 0; i < 20; i++) { // Kids are stupid so we need to make sure they see this

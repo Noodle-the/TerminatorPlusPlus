@@ -8,12 +8,13 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import net.nuggetmc.tplus.api.Terminator;
+import net.nuggetmc.tplus.api.utils.ColorUtils;
 
 // verbose but whatever
 public class StatArmor extends BotItemStat {
     // this includes all armor levels (but not the lack of it)
-    private static final int TOOL_TIERS = 6;
-    private static final int MAX_LEVEL = TOOL_TIERS * 2;
+    private static final int ARMOR_TIERS = 6;
+    private static final int MAX_LEVEL = ARMOR_TIERS * 2;
 
     @Override
     public int getMaxLevel() { return MAX_LEVEL; }
@@ -47,25 +48,25 @@ public class StatArmor extends BotItemStat {
         new BotItemEnchant(Enchantment.THORNS, 2),
     };
 
-    public void generateArmor(Terminator bot) {
+    public void generateArmor(Terminator bot, boolean wantsToBeInvis) {
         Random rand = new Random();
         int effectiveLevel = this.getLevel();
         
         // Generate which armor pieces will actually be worn
         boolean genHelmet = true, genChestplate = true, genLeggings = true, genBoots = true;
-        if (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.2f) {
+        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.2f)) {
             genHelmet = false;
             effectiveLevel += 1;
         }
-        if (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f) {
+        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f)) {
             genLeggings = false;
             effectiveLevel += 1; // should be like 1.5 but we're working with ints here
         }
-        if (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f) {
+        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f)) {
             genBoots = false;
             effectiveLevel += 1;
         }
-        if (effectiveLevel <= MAX_LEVEL - 2 && rand.nextFloat() < 0.1f) {
+        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 2 && rand.nextFloat() < 0.1f)) {
             genChestplate = false;
             effectiveLevel += 2;
         }
@@ -84,13 +85,14 @@ public class StatArmor extends BotItemStat {
         int enchants = enchant ? 1 : 0;
 
         // Generate & set them
+        float hue = ColorUtils.getHueNormalized(bot.getChatMessageColor()) * 360.0f;
         if (genHelmet)
-            bot.setItem(generateBotItem(armorLevel, possibleHelmets, enchants, possibleArmorEnchants, bot.getBotAssociatedHue()), EquipmentSlot.HEAD);
+            bot.setItem(generateBotItem(armorLevel, possibleHelmets, enchants, possibleArmorEnchants, hue), EquipmentSlot.HEAD);
         if (genChestplate)
-            bot.setItem(generateBotItem(armorLevel, possibleChestplates, enchants, possibleArmorEnchants, bot.getBotAssociatedHue()), EquipmentSlot.CHEST);
+            bot.setItem(generateBotItem(armorLevel, possibleChestplates, enchants, possibleArmorEnchants, hue), EquipmentSlot.CHEST);
         if (genLeggings)
-            bot.setItem(generateBotItem(armorLevel, possibleLeggings, enchants, possibleArmorEnchants, bot.getBotAssociatedHue()), EquipmentSlot.LEGS);
+            bot.setItem(generateBotItem(armorLevel, possibleLeggings, enchants, possibleArmorEnchants, hue), EquipmentSlot.LEGS);
         if (genBoots)
-            bot.setItem(generateBotItem(armorLevel, possibleBoots, enchants, possibleArmorEnchants, bot.getBotAssociatedHue()), EquipmentSlot.FEET);
+            bot.setItem(generateBotItem(armorLevel, possibleBoots, enchants, possibleArmorEnchants, hue), EquipmentSlot.FEET);
     }
 }

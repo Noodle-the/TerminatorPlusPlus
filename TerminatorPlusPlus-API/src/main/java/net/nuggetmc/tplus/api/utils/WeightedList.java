@@ -6,7 +6,7 @@ import java.util.List;
 import kotlin.random.Random;
 
 public class WeightedList<T> {
-    private static class Pair<T1, T2> {
+    public static class Pair<T1, T2> {
         public T1 key;
         public T2 value;
         public Pair(T1 key, T2 value) {
@@ -23,6 +23,13 @@ public class WeightedList<T> {
     public WeightedList(int capacity) {
         list = new ArrayList<Pair<T, Integer>>(capacity);
         totalWeight = 0;
+    }
+    public WeightedList(@SuppressWarnings("unchecked") Pair<T, Integer>... contents) {
+        list = new ArrayList<Pair<T, Integer>>(contents.length);
+        totalWeight = 0;
+        // I'm beyond caring about inefficiency
+        for (var p : contents)
+            this.addValue(p.key, p.value);
     }
 
     public int size() { return list.size(); }
@@ -61,9 +68,9 @@ public class WeightedList<T> {
         return i - 1; // just return the final one if the weight is too big
     }
     // These operations are O(log(n)), yay!
-    public void removeElement(T ref, int weight) {
+    public boolean removeElement(T ref, int weight) {
         totalWeight -= weight;
-        list.remove(binarySearch(weight, ref));
+        return list.remove(binarySearch(weight, ref)) != null;
     }
     public void changeWeight(T ref, int originalWeight, int newWeight) {
         // Update weight totals
@@ -74,9 +81,12 @@ public class WeightedList<T> {
         pair.value = newWeight;
         list.add(binarySearch(newWeight), pair);
     }
-    public void addValue(T value, int weight) {
+    public boolean addValue(T value, int weight) {
+        if (weight <= 0)
+            return false;
         totalWeight += weight;
         list.add(binarySearch(weight), new Pair<T, Integer>(value, weight));
+        return true;
     }
     // Returns the leftmost index (or where it should be )
     public int binarySearch(int weight, T val) {

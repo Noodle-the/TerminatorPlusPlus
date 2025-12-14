@@ -6,11 +6,9 @@ import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.entity.Entity;
-import org.bukkit.inventory.ItemStack;
 
-public class FleeGoal implements Goal {
+public class FleeGoal extends Goal {
     private final int boredomTicks;
     private final double acceptableDist;
     private UUID attacker;
@@ -78,16 +76,7 @@ public class FleeGoal implements Goal {
         return boredomTicks;
     }
 
-    @Override
-    public ItemStack getDisplayItem() {
-        return null;
-    }
-
     // ~ Misc data for various ~
-    @Override
-    public Material getBlockData() {
-        return null;
-    }
     @Override
     public Location getLocation() {
         // specify location this way if that's how it's done
@@ -96,10 +85,6 @@ public class FleeGoal implements Goal {
         Entity e = Bukkit.getEntity(attacker);
         return e == null ? null : e.getLocation();
         // this doesn't account for the entity being in another dimension but... whatever I don't care that much
-    }
-    @Override
-    public boolean getBooleanData() {
-        return false;
     }
     @Override
     public double getDoubleData() {

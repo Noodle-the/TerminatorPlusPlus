@@ -7,6 +7,34 @@ import org.bukkit.util.Vector;
 
 public class LegacyUtils {
 
+    public static double lengthFreeSpace(Location a, Location b) {
+        return lengthFreeSpace(10, a, b);
+    }
+    public static double lengthFreeSpace(int checkDensity, Location a, Location b) {
+        Vector v = b.toVector().subtract(a.toVector());
+
+        double m = 1 / (double) checkDensity;
+
+        double l = v.length();
+        
+        double j = Math.floor(l * checkDensity);
+        v.multiply(m / l);
+
+        org.bukkit.World world = a.getWorld();
+        if (world == null || !world.getEnvironment().equals(b.getWorld().getEnvironment()))
+            return 0.0;
+
+        for (int i = 0; i <= j; i++) {
+            Block block = world.getBlockAt((a.toVector().add(v.clone().multiply(i))).toLocation(world));
+
+            if (!LegacyMats.NO_HITBOX.contains(block.getType())) {
+                return l * ((double)Math.max(0, i - 1) / j);
+            }
+        }
+
+        return l;
+    }
+
     public static boolean checkFreeSpace(Location a, Location b) {
         return checkFreeSpace(24, a, b);
     }
@@ -15,16 +43,18 @@ public class LegacyUtils {
 
         double m = 1 / (double) checkDensity;
 
-        double j = Math.floor(v.length() * checkDensity);
-        v.multiply(m / v.length());
+        double l = v.length();
+        
+        double j = Math.floor(l * checkDensity);
+        v.multiply(m / l);
 
         org.bukkit.World world = a.getWorld();
-        if (world == null) return false;
+        if (world == null || !world.getEnvironment().equals(b.getWorld().getEnvironment()))
+            return false;
 
         for (int i = 0; i <= j; i++) {
             Block block = world.getBlockAt((a.toVector().add(v.clone().multiply(i))).toLocation(world));
 
-            // Checks for 
             if (!LegacyMats.NO_HITBOX.contains(block.getType())) {
                 return false;
             }
@@ -37,15 +67,21 @@ public class LegacyUtils {
         return checkFreeSpace(24, a, b, excludeBlockX, excludeBlockY, excludeBlockZ);
     }
     public static boolean checkFreeSpace(int checkDensity, Location a, Location b, int excludeBlockX, int excludeBlockY, int excludeBlockZ) {
+        if (!a.getWorld().getEnvironment().equals(b.getWorld().getEnvironment()))
+            return false;
+
         Vector v = b.toVector().subtract(a.toVector());
 
         double m = 1 / (double)checkDensity;
 
-        double j = Math.floor(v.length() * checkDensity);
-        v.multiply(m / v.length());
+        double l = v.length();
+
+        double j = Math.floor(l * checkDensity);
+        v.multiply(m / l);
 
         org.bukkit.World world = a.getWorld();
-        if (world == null) return false;
+        if (world == null || !world.getEnvironment().equals(b.getWorld().getEnvironment()))
+            return false;
 
         for (int i = 0; i <= j; i++) {
             Block block = world.getBlockAt((a.toVector().add(v.clone().multiply(i))).toLocation(world));

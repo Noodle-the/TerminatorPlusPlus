@@ -4,6 +4,7 @@ import net.md_5.bungee.api.ChatColor;
 
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.Set;
 
 public class ChatUtils {
     public static final String LINE = ChatColor.GRAY + "------------------------------------------------";
@@ -18,6 +19,28 @@ public class ChatUtils {
 
     public static String trim16(String str) {
         return str.length() > 16 ? str.substring(0, 16) : str;
+    }
+
+    private static final Set<Character> ILLEGAL_USERNAME_CHARS = Set.of('*', '|', ':', '"', '<', '>', '?');
+    public static String makeUsernameLegal(String str) {
+        // This fuckin' thing allows literally any unicode character...
+        // except for a select few of the most common symbols on the keyboard
+        StringBuilder sb = null;
+        for (int i = 0, j = 0; i < str.length(); ++i, ++j)
+        {
+            if (ILLEGAL_USERNAME_CHARS.contains(str.charAt(i))) {
+                if (sb == null)
+                    sb = new StringBuilder(str);
+                sb.deleteCharAt(j);
+                --j;
+            }
+        }
+        String legal = sb == null ? str : sb.toString();
+        if (legal.length() == 0)
+            legal = "Player"; // just default it. whatever.
+
+        String trimmed = trim16(legal);
+        return trimmed;
     }
 
     public static String camelToDashed(String input) {
