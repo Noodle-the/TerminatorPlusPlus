@@ -1,6 +1,9 @@
 package net.nuggetmc.tplus.api.talking;
 
 import net.nuggetmc.tplus.api.Terminator.Personality;
+
+import static java.util.Map.entry;
+import java.util.Map;
 import java.util.Random;
 import java.util.Stack;
 
@@ -135,6 +138,27 @@ public class BotChatPrompt {
             this.index = 0;
         }
     }
+    private static final Map<Character, Character> shiftMap = Map.ofEntries(
+        entry('`','~'), entry('q','Q'),  entry('a','A'),  entry('z','Z'),
+        entry('1','!'), entry('w','W'),  entry('s','S'),  entry('x','X'),
+        entry('2','@'), entry('e','E'),  entry('d','D'),  entry('c','C'),
+        entry('3','#'), entry('r','R'),  entry('f','F'),  entry('v','V'),
+        entry('4','$'), entry('t','T'),  entry('g','G'),  entry('b','B'),
+        entry('5','%'), entry('y','Y'),  entry('h','H'),  entry('n','N'),
+        entry('6','^'), entry('u','U'),  entry('j','J'),  entry('m','M'),
+        entry('7','&'), entry('i','I'),  entry('k','K'),  entry(',','<'),
+        entry('8','*'), entry('o','O'),  entry('l','L'),  entry('.','>'),
+        entry('9','('), entry('p','P'),  entry(';',':'),  entry('/','?'),
+        entry('0',')'), entry('[','{'),  entry('\'','"'),
+        entry('-','_'), entry(']','}'),
+        entry('=','+'), entry('\\','|')
+        );
+    private char getShiftedVer(char c) {
+        return shiftMap.getOrDefault(c, c);
+    }
+    private boolean needsShift(char c) {
+        return shiftMap.containsValue(c);
+    }
     public String generateChatMessage(BotChatPersonality chatPersonality) {
         StringBuilder sb = new StringBuilder();
 
@@ -144,6 +168,7 @@ public class BotChatPrompt {
 
         double lowerChance = 0.0;
         double upperChance = 0.0;
+        double shiftInertia = 0.0;
         switch (chatPersonality) {
             case Manic:
                 upperChance = 1.0;
@@ -152,13 +177,14 @@ public class BotChatPrompt {
                 lowerChance = 1.0;
                 break;
             case Freak:
-                upperChance = 0.17;
-                lowerChance = 0.17;
+                shiftInertia = 0.15;
+                upperChance = 0.0175;
                 break;
             default:
+                shiftInertia = 0.035;
+                lowerChance = 0.015;
                 break;
         }
-        lowerChance = 1.0 - lowerChance;
         
         // iterate through it (each part after being split into tokens) and add each part to the SB
         // possible generating phrases to fill in the holes
@@ -166,8 +192,8 @@ public class BotChatPrompt {
         messageStack.add(new MessageStackFrame(baseSentence));
         MessageStackFrame curr;
         Random rand = new Random();
-        double r;
-        boolean escaped = false;
+        boolean escaped = false, skipChar = false;
+        boolean holdingShift = false;
         char c;
         int j, i;
         while (!messageStack.isEmpty())
@@ -186,7 +212,7 @@ public class BotChatPrompt {
             // Escape the next character if the tell is given
             if (c == '/') {
                 escaped = true;
-                continue;
+                skipChar = true;
             }
             // Replace phrase if this is the start of one (add it to the stack)
             if (!escaped && c == '<') {
@@ -199,21 +225,32 @@ public class BotChatPrompt {
                     i = j;
                 }
             }
-            // Otherwise, just add it normally
-            else {
+            // Otherwise, just add the next character
+            else if (!skipChar) {
                 // Chance to change its case
-                r = rand.nextDouble();
-                if (r < upperChance)
-                    c = Character.toUpperCase(c);
-                else if (r < lowerChance)
-                    c = Character.toLowerCase(c);
+                // by inertia:
+                if (holdingShift) {
+                    // sb.append('$'); // for debugging it. turns out it was the random caps that ruined it.
+                    c = getShiftedVer(c);
+                }
+                // randomly:
+                {
+                    if (rand.nextDouble() < upperChance)
+                        c = Character.toUpperCase(c);
+                    else if (rand.nextDouble() < lowerChance)
+                        c = Character.toLowerCase(c);
+                }
                 // Otherwise just add the character and move on
                 sb.append(c);
+
+                // Possibly save shift value for next time if it has enough inertia
+                holdingShift = (holdingShift || needsShift(c)) && rand.nextDouble() < shiftInertia;
+                escaped = false;
             }
 
             // Update index
             curr.index = i + 1;
-            escaped = false;
+            skipChar = false;
         }
 
         // Build the string

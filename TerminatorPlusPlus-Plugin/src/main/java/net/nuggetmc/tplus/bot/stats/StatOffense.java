@@ -6,10 +6,11 @@ public class StatOffense extends BotStat {
     @Override
     public int getWeight() { return 1_100 - (int)(levelFactor() * 850); }
     
-    public byte getBaseAttackDelay() {
-        // Max delay is only ~1.5 seconds, and doesn't go down that much with level
+    // Melee attacks
+    public int getBaseAttackDelay() {
+        // Max delay is only 2 seconds, and doesn't go down that much with level
         // because the attacks get more powerful with level so it's dangerous as hell
-        return (byte)Math.ceil((1.0 - levelFactor()) * 30);
+        return (int)Math.ceil(10 + (1.0 - levelFactor()) * 30);
     }
     public double getAxeChanceAsBaseWeapon() { return Math.max(0.0, (levelFactor() - 0.25) * 0.3); }
     public double getAxeChanceAgainstShield() { return 0.025 + levelFactor() * 0.225; }
@@ -27,5 +28,15 @@ public class StatOffense extends BotStat {
     public double getPyromaniacLavaBucketChance() {
         // Only becomes a threat at higher levels, and not even that common at that
         return Math.max(0.0, (levelFactor() - 0.4) * 0.515);
+    }
+
+    // Ranged attacks
+    public int getRangedAttackDelay() {
+        // Min is about 5 seconds, max is like 13.5
+        // (lowered a LOT if the bot is circumstantially meant to do it more)
+        return (int)Math.ceil(100 + (1.0 - levelFactor()) * 170);
+    }
+    public double getMaxProjectileSpread() {
+        return Math.toRadians((1.0 - levelFactor()) * 3.0 + 0.25);
     }
 }

@@ -202,7 +202,7 @@ public class LegacyBlockCheck {
     	// Clutch
     	if (!below2Set.isEmpty()) {
             // Check back with the bot to make sure we're actually allowed to be THIS GOOD at the game
-            if (!bot.calcCanWaterBucket())
+            if (!bot.calcCanFallClutch())
                 return false;
 
     		List<Location> below2List = new ArrayList<>(below2Set);
@@ -226,7 +226,7 @@ public class LegacyBlockCheck {
             }, 1);
 
             // Set the delay!!
-            bot.setWaterBucketDelay();
+            bot.setFallClutchDelay();
 
             Material buildingBlock = bot.getBuildingBlock();
             bot.punch();

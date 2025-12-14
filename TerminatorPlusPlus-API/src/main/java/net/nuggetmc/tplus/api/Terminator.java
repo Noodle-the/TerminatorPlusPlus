@@ -11,6 +11,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
@@ -144,13 +145,20 @@ public interface Terminator {
     // ~ Custom variables based on personality and bot's difficulty level ~
     
     // Tick delays
-    byte getAttackDelay();
+    int getAttackDelay();
     void setAttackDelay(double multiplier);
-    byte getBlockDelay();
+    void setAttackDelay(double multiplier, int extraTicks);
+    int getAttackTicks();
+    int getRangedAttackDelay();
+    void setRangedAttackDelay();
+    int getRangedAttackTicks();
+    int getBlockDelay();
     void setBlockDelay();
-    byte getWaterBucketDelay();
-    void setWaterBucketDelay();
-    byte getJumpDelay();
+    int getFallClutchDelay();
+    void setFallClutchDelay();
+    int getExtinguishSelfDelay();
+    void setExtinguishSelfDelay();
+    int getJumpDelay();
     void setJumpDelay();
 
     // Floating point outputs
@@ -162,8 +170,10 @@ public interface Terminator {
     double getPyromaniacLavaBucketChance();
 
     // Random chances (these have built in delays)
-    boolean calcCanWaterBucket();
-    boolean calcCanWaterBucket(boolean prettyPlease);
+    boolean calcCanFallClutch();
+    boolean calcCanFallClutch(boolean prettyPlease);
+    boolean calcCanExtinguishSelf();
+    boolean calcCanExtinguishSelf(boolean prettyPlease);
     boolean calcCanJump(double distFromTarget);
     boolean calcCanPlaceBlock(boolean emergency);
     boolean calcCanPlaceBlock();
@@ -196,6 +206,8 @@ public interface Terminator {
     void setAttackGoal(); // set the goal to its default attack mode
     void setAttackGoal(UUID specifiedTarget);
 
+    boolean isGoalInvolvedWithEntity();
+
     int getBoredomDelay();
 
     void setBoredomDelay(int boredomTicks);
@@ -225,14 +237,36 @@ public interface Terminator {
 
     void faceLocation(Location location);
 
+    // Combat
     boolean attack(Entity target);
+    public static interface AltAttack {
+        boolean attemptAltAttack(LivingEntity target);
+    }
+    public AltAttack getAltAttackFunc();
+    public static enum RangedAttackType {
+        Crossbow,
+        Trident,
+        SplashPotion,
+        LingeringPotion,
+        WindCharge,
+        Egg,
+        Snowball,
+    }
+    boolean tryFishBucketAttack(Location targetLoc, EntityType fishType);
+    boolean trySpawnEggAttack(Location targetLoc, EntityType entityType);
+    boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType type);
+    boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType type, Object extraData);
 
-    void attemptBlockPlace(Location loc, Material type, boolean down);
+    // Placing/modifying blocks or the world
+    boolean attemptBlockPlace(Location loc, Material type, boolean down);
+    boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force);
+    boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava);
+    boolean attemptIgniteBlock(Location loc);
+    Entity attemptFishBucket(Location loc, EntityType fishType);
+    Entity attemptSpawnEgg(Location loc, EntityType entityType);
 
-    void attemptIgniteBlock(Location loc);
-
+    // Consumption
     boolean tryStartDrinkingPotion(PotionType visualType, PotionEffectType effectType, int duration, int amplifier);
-
     boolean tryStartEatingFood(Material type);
 
     void punch();

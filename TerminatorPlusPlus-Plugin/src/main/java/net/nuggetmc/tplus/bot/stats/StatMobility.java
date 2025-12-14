@@ -17,8 +17,8 @@ public class StatMobility extends BotStat {
     }
     
     // Tick delays
-    public byte calcRandomizedBlockDelay() {
-        return (byte)Math.ceil(
+    public int calcRandomizedBlockDelay() {
+        return (int)Math.ceil(
             // Delay mostly based upon level
             // max delay is only about 1 second, they need to build kinda fast
             35.0 - levelFactor() * 29.0 +
@@ -28,8 +28,8 @@ public class StatMobility extends BotStat {
             ((1.0 - levelFactor()) * 30.0)
             );
     }
-    public byte calcRandomizedWaterBucketDelay() {
-        return (byte)Math.ceil(
+    public int calcRandomizedFallClutchDelay() {
+        return (int)Math.ceil(
             // Delay mostly based upon level
             // max typical delay is 4 seconds, which should hopefully give
             // enough time to juke them out and maybe kill them from fall damage?
@@ -41,8 +41,21 @@ public class StatMobility extends BotStat {
             ((1.0 - levelFactor()) * 35.0)
             );
     }
-    public byte calcRandomizedJumpDelay() {
-        return (byte)Math.ceil(
+    public int calcRandomizedExtinguishSelfDelay() {
+        return (int)Math.ceil(
+            // Delay mostly based upon level
+            // max typical delay is 4 seconds, which should hopefully give
+            // enough time to juke them out and maybe kill them from fall damage?
+            //  also the randomization of this and the chance helps too
+            (1.0 - levelFactor()) * 80 +
+            // Also add some randomization, just for fun!
+            // (this can only add to the delay)
+            Math.random() *
+            ((1.0 - levelFactor()) * 35.0)
+            );
+    }
+    public int calcRandomizedJumpDelay() {
+        return (int)Math.ceil(
             // Delay mostly based upon level
             10 + (1.0 - levelFactor()) * 12 +
             // Also add some randomization, just for fun!
@@ -53,9 +66,13 @@ public class StatMobility extends BotStat {
     }
 
     // Probabilities/chances
-    public double getBaseWaterBucketChance() {
+    public double getBaseFallClutchChance() {
         // Chance ranges from 20% to 100%
         return levelFactor() * 0.8 + 0.2;
+    }
+    public double getBaseExtinguishSelfChance() {
+        // Chance ranges from 17.5% to 90%
+        return levelFactor() * 0.725 + 0.175;
     }
     // When it's right up next to the target
     public double getBaseJumpChanceNear() {

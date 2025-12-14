@@ -15,6 +15,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import net.kyori.adventure.text.Component;
 import net.nuggetmc.tplus.TerminatorPlusPlus;
@@ -100,7 +101,11 @@ public class ChatWorldManager {
         e.setUnlimitedLifetime(true);
         e.setCanMobPickup(false);
         e.setCanPlayerPickup(false);
-        e.setItemStack(new ItemStack(TOP_ITEM));
+        ItemStack item1 = new ItemStack(TOP_ITEM);
+        ItemMeta meta1 = item1.getItemMeta();
+        meta1.setCustomModelData(1111111); // invis in resource pack
+        item1.setItemMeta(meta1);
+        e.setItemStack(item1);
 
         // Create an invisible little thing for it to ride so it can be more spaced out
         org.bukkit.entity.Item e2 = (org.bukkit.entity.Item)loc.getWorld().spawn(loc, org.bukkit.entity.Item.class);
@@ -112,7 +117,11 @@ public class ChatWorldManager {
         e2.setUnlimitedLifetime(true);
         e2.setCanMobPickup(false);
         e2.setCanPlayerPickup(false);
-        e2.setItemStack(new ItemStack(BOTTOM_ITEM));
+        ItemStack item2 = new ItemStack(BOTTOM_ITEM);
+        ItemMeta meta2 = item2.getItemMeta();
+        meta2.setCustomModelData(1111111); // invis in resource pack
+        item2.setItemMeta(meta2);
+        e2.setItemStack(item2);
         
         // other good(?) items
         // Material.POLISHED_BLACKSTONE_BUTTON

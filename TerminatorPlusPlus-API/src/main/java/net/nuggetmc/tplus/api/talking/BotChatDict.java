@@ -265,7 +265,7 @@ public class BotChatDict {
             BotChatPersonality.Normal, new String[]{"Uh oh","Whoops","Aaahh","Help","Uh oh","Yikes","Nooo","Erm","It's time to go"},
             BotChatPersonality.Manic, new String[]{"HELP","AAAAAHHHH","AAAAGGHHHHH","PLEASE HELP","NO NO NO","NO PLEASE","OH NO",},
             BotChatPersonality.Wimp, new String[]{"oh no","it's all over","eek","no no","oh god","help me out here","somebody please","it's not looking good",},
-            BotChatPersonality.Freak, new String[]{"*tugs collar*",":< uh oh","This is BAD","Holy mackerel","The deepest darkest","What in tarnation","Dingly-dong darnit",}
+            BotChatPersonality.Freak, new String[]{"*tugs collar*",":/< uh oh","This is BAD","Holy mackerel","The deepest darkest","What in tarnation","Dingly-dong darnit",}
         )),
         entry("excl pain", Map.of(
             BotChatPersonality.Normal, new String[]{"Ow","Ouch","That hurts","Oof","That'll ache later","I need healing","Uhk",},
@@ -274,7 +274,7 @@ public class BotChatDict {
             BotChatPersonality.Freak, new String[]{"Yeowch","Ouchie","Owww","Owie","Yeeek","Mmmmk","That's gonna leave a mark",}
         )),
         entry("excl big", Map.of(
-            BotChatPersonality.Normal, new String[]{"Wow","Yo","Yay","lol","Booyah","Awesome","No freaking way",},
+            BotChatPersonality.Normal, new String[]{"Doh","Wow","Yo","Yay","lol","Booyah","Awesome","No freaking way",},
             BotChatPersonality.Manic, new String[]{"YEAAHH","BOOYAH","WOAAAH","YOOOOO","I'M ON TOP OF THE WORLD","I'M A GOD","BOW BEFORE ME",},
             BotChatPersonality.Wimp, new String[]{"yippee","yay","wow","huzzah","no flipping way","i can't believe it","unforgettable",},
             BotChatPersonality.Freak, new String[]{"Cool Beans","A-a-Awesome","AWESOMESAUCE","picking my nose rn",":-O",">:-D","That just happened","[CENSORED]",}
@@ -373,6 +373,7 @@ public class BotChatDict {
         entry("In_No_Relation", "Noodle"),
         entry("BlueLego_", "Lego"),
         entry("Monday_________", "Hammy"),
+        entry("elisquaredy", "Eli"),
         entry("DaZapow", "Zapow"),
         entry("OrcaHedral", "Orca"),
         entry("KingKamil", "Kamil"),

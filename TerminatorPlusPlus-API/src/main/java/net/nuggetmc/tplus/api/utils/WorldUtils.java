@@ -112,7 +112,7 @@ public class WorldUtils {
             m0Solid = searchMode.lavaMode.equals(LiquidMode.TreatAsSolid);
         }
         else
-            m0Solid = !(searchMode.isStandable ? LegacyMats.CAN_STAND_IN : LegacyMats.CAN_BLOCK_UP).contains(m0);
+            m0Solid = !(searchMode.isStandable ? LegacyMats.NO_HITBOX : LegacyMats.CAN_BLOCK_UP).contains(m0);
 
         boolean m1Solid;
         if (m1.equals(Material.WATER)) {
@@ -125,7 +125,7 @@ public class WorldUtils {
             m1Solid = searchMode.lavaMode.equals(LiquidMode.TreatAsSolid);
         }
         else
-            m1Solid = !(searchMode.isStandable ? LegacyMats.CAN_STAND_IN : LegacyMats.CAN_BLOCK_UP).contains(m1);
+            m1Solid = !(searchMode.isStandable ? LegacyMats.NO_HITBOX : LegacyMats.CAN_BLOCK_UP).contains(m1);
             
         
         return m0Solid && !m1Solid;

@@ -42,7 +42,7 @@ public class CommandHandler {
 
     private void registerCommands() {
         registerCommands(
-                new MainCommand(this, "terminatorplus", "The TerminatorPlus main command.", "tplus"),
+                new MainCommand(this, "terminatorplusplus", "The TerminatorPlus main command.", "tplusplus"),
                 new BotCommand(this, "bot", "The root command for bot management.", "npc"),
                 new BotEnvironmentCommand(this, "botenvironment", "Do /botenvironment help for more information.", "botenv")
         );

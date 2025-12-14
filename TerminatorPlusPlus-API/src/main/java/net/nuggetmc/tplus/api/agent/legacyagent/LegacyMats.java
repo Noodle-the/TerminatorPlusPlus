@@ -140,7 +140,7 @@ public class LegacyMats {
         Material.WHITE_TULIP
     ));
 
-    public static final Set<Material> CAN_STAND_IN = new HashSet<>(Arrays.asList(
+    public static final Set<Material> NO_HITBOX = new HashSet<>(Arrays.asList(
         Material.AIR,
         Material.CAVE_AIR,
         Material.VOID_AIR,

@@ -177,13 +177,16 @@ public class BotCommand extends CommandInstance {
             // & general minecraft stuff sooo
             scheduler.runTask(plugin, () -> {
                 manager.createBots(sender, namePair, 1, location, skillPoints, personality);
-                TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby..."
-                    + (TerminatorPlusPlus.isDebugVerbosity(1) ? " (and they're located at "
-                        + String.format("%.1f", location.getX()) + ", "
-                        + String.format("%.1f", location.getY()) + ", "
-                        + String.format("%.1f", location.getZ()) + "). Skill Points: "
-                        + skillPoints + ", Personality: " + personality
-                    : ""));
+                // TerminatorPlusPlus.getInstance().sendGlobalChatMessage("Someone has rizzen nearby...");
+                if (TerminatorPlusPlus.isDebugVerbosity(1)) {
+                    TerminatorPlusPlus.getInstance().sendGlobalChatMessage(
+                        "New bot is located at "
+                            + String.format("%.1f", location.getX()) + ", "
+                            + String.format("%.1f", location.getY()) + ", "
+                            + String.format("%.1f", location.getZ()) + "). Skill Points: "
+                            + skillPoints + ", Personality: " + personality
+                        );
+                }
             });
         });
     }

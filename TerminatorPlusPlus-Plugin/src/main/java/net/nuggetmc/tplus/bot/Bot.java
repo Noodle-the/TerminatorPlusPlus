@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -34,11 +35,13 @@ import net.nuggetmc.tplus.api.agent.Agent;
 import net.nuggetmc.tplus.api.agent.legacyagent.EnumTargetGoal;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyEnts;
 import net.nuggetmc.tplus.api.agent.legacyagent.LegacyMats;
+import net.nuggetmc.tplus.api.agent.legacyagent.LegacyUtils;
 import net.nuggetmc.tplus.api.event.BotDamageByPlayerEvent;
 import net.nuggetmc.tplus.api.event.BotFallDamageEvent;
 import net.nuggetmc.tplus.api.event.BotKilledByPlayerEvent;
 import net.nuggetmc.tplus.api.extras.NamingHelper.NamePair;
 import net.nuggetmc.tplus.api.goals.*;
+import net.nuggetmc.tplus.api.goals.Goal.EndGoal;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.nuggetmc.tplus.api.talking.BotChatPrompt.BotChatPersonality;
@@ -49,6 +52,7 @@ import net.nuggetmc.tplus.nms.MockConnection;
 import net.nuggetmc.tplus.utils.NMSUtils;
 
 import org.bukkit.*;
+import org.bukkit.World.Environment;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Waterlogged;
@@ -60,12 +64,21 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Egg;
 //import org.bukkit.entity.Damageable; // conflicts all around!! I hate it here!!!!
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Snowball;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.Trident;
+import org.bukkit.entity.WindCharge;
+import org.bukkit.entity.AbstractArrow.PickupStatus;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -95,13 +108,15 @@ public class Bot extends ServerPlayer implements Terminator {
     private Vector velocity;
     private Vector oldVelocity;
     private boolean removeOnDeath;
-    private byte groundTicks;
-    private byte jumpTicks;
-    private byte noFallTicks;
-    private byte attackTicks;
-    private byte blockTicks;
-    private byte waterBucketTicks;
-    private int notInCombatTicks;
+    private int groundTicks;
+    private int jumpTicks;
+    private int noFallTicks;
+    private int attackTicks;
+    private int rangedAttackTicks;
+    private int blockTicks;
+    private int fallClutchTicks;
+    private int extinguishTicks;
+    private int safeTicks;
     private List<Block> standingOn = new ArrayList<>();
     private UUID targetPlayer = null;
     private boolean inPlayerList;
@@ -112,6 +127,14 @@ public class Bot extends ServerPlayer implements Terminator {
     private static final int RECENT_MOVEMENTS_STORED = 15;
     private Location oldLocation;
     private List<Double> mostRecentMovements;
+    private static final int LOD_MAX_LEVEL = 3;
+    private static final int LOD_ALWAYS_CLUTCH_LEVEL = 2;
+    private static final int LOD_ALWAYS_EXTINGUISH_LEVEL = 2;
+    private static final int LOD_ALWAYS_PLACE_BLOCK_LEVEL = 1;
+    private static final int LOD_DELETE_YOURSELF_TICKS = 7_200;
+    private static final double LOD_LEVEL_DISTANCE = 15.0;
+    private int LOD;
+    private int lowestLODTicks;
 
     // Bot stats & other personalization stuff
     private Personality personality;
@@ -149,7 +172,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private int consumptionTicks;
 
     // Cached values
-    private static final double REUSE_BUILDING_BLOCK_CHANCE = 0.825;
+    private static final double REUSE_BUILDING_BLOCK_CHANCE = 0.7;
     private Material desiredRepeatBuildingBlock;
     private int attacksBlockedByShieldCount;
 
@@ -180,10 +203,12 @@ public class Bot extends ServerPlayer implements Terminator {
         this.oldVelocity = velocity.clone();
         this.noFallTicks = 60;
         this.attackTicks = 0;
+        this.rangedAttackTicks = 0;
         this.blockTicks = 0;
-        this.waterBucketTicks = 0;
+        this.fallClutchTicks = 0;
+        this.extinguishTicks = 0;
         this.jumpTicks = 0;
-        this.notInCombatTicks = 0;
+        this.safeTicks = 0;
         this.attacksBlockedByShieldCount = 0;
         this.setBotPersonalityOrRandomize(Personality.Normal, 0);
         this.talkativeness = rand.nextDouble() * (TALKATIVENESS_MAX - TALKATIVENESS_MIN) + TALKATIVENESS_MIN;
@@ -201,6 +226,7 @@ public class Bot extends ServerPlayer implements Terminator {
         this.consumptionItem = null;
         this.consumptionTicks = 0;
         this.boredomTicks = 0;
+        this.LOD = LOD_MAX_LEVEL;
         this.currentlyWantsToUseAxe = false;
         this.desiredRepeatBuildingBlock = null;
         this.removeOnDeath = true;
@@ -365,9 +391,8 @@ public class Bot extends ServerPlayer implements Terminator {
 
     @Override
     public void renderBot(Object packetListener, boolean login) {
-        if (!(packetListener instanceof ServerGamePacketListenerImpl)) {
+        if (!(packetListener instanceof ServerGamePacketListenerImpl))
             throw new IllegalArgumentException("packetListener must be a instance of ServerGamePacketListenerImpl");
-        }
         render((ServerGamePacketListenerImpl) packetListener, login);
     }
 
@@ -475,14 +500,44 @@ public class Bot extends ServerPlayer implements Terminator {
         if (jumpTicks > 0) --jumpTicks;
         if (noFallTicks > 0) --noFallTicks;
         if (attackTicks > 0) --attackTicks;
+        if (rangedAttackTicks > 0) --rangedAttackTicks;
         if (blockTicks > 0) --blockTicks;
-        if (waterBucketTicks > 0) --waterBucketTicks;
+        if (fallClutchTicks > 0) --fallClutchTicks;
+        if (extinguishTicks > 0) --extinguishTicks;
         if (boredomTicks > 0) --boredomTicks;
         if (this.tickDelay(75) && attacksBlockedByShieldCount > 0)
             --attacksBlockedByShieldCount;
         // safety timer counts up! and doesn't have a cap! and that's fine as long as the server
         // doesn't run for ~2.405 years. But if that happens there's much bigger problems to be worrying about
-        ++notInCombatTicks;
+        ++safeTicks;
+
+        // Check for level of detail stuff
+        // Just delete yourself if you've been low LOD for
+        if (this.LOD == 0)
+            ++this.lowestLODTicks;
+        if (this.lowestLODTicks >= LOD_DELETE_YOURSELF_TICKS) {
+            TerminatorPlusPlus.log(Level.INFO, "Bot \"" + this.displayName + "\" deleting itself because it hasn't near by a player in a long time");
+            this.remove(RemovalReason.DISCARDED);
+        }
+        // Update level of detail every once in a while
+        if (this.tickDelay(60)) {
+            int min = LOD_MAX_LEVEL;
+            Location botLoc = this.getLocation(), playerLoc;
+            int currLOD;
+            for (var player : Bukkit.getOnlinePlayers()) {
+                if (player.getGameMode().equals(GameMode.SPECTATOR))
+                    continue;
+                playerLoc = player.getLocation();
+                if (!playerLoc.getWorld().getEnvironment().equals(botLoc.getWorld().getEnvironment()))
+                    continue;
+                currLOD = (int)(playerLoc.distance(botLoc) / LOD_LEVEL_DISTANCE);
+                if (currLOD < min)
+                    min = currLOD;
+            }
+            this.LOD = LOD_MAX_LEVEL - min;
+            if (this.LOD > 0)
+                this.lowestLODTicks = 0;
+        }
         
         // Try to drink/eat
         if (consumptionTicks > 0) {
@@ -499,7 +554,7 @@ public class Bot extends ServerPlayer implements Terminator {
                         // cancel previous sound & play new one
                         // actually it's really hard to cancel a sound so I just won't do that
                         // also I don't think the sounds get cancelled? someone on a forum said that but I think they're stupid?
-                        w.playSound(this.getBukkitEntity(), sound, 0.6f, rand.nextFloat() * 0.3f + 0.85f);
+                        w.playSound(this.getBukkitEntity(), sound, 0.3f, rand.nextFloat() * 0.3f + 0.85f);
 
                         // Spawn eating particles
                         if (currentDrinkingPotion == null) {
@@ -551,7 +606,11 @@ public class Bot extends ServerPlayer implements Terminator {
 
         float health = getHealth();
         float maxHealth = getMaxHealth();
-        float regenAmount = statConstitution.getRegenPerTick(this.notInCombatTicks);
+        float regenAmount = 0.0f;
+        // Basic regen
+        regenAmount += statConstitution.getBaseRegenPerTick(this.LOD / (float)LOD_MAX_LEVEL);
+        // Extra out of combat regen
+        regenAmount += statConstitution.getOutOfCombatRegenPerTick(this.safeTicks);
         float amount;
 
         amount = Math.min(health + regenAmount, maxHealth);
@@ -773,6 +832,7 @@ public class Bot extends ServerPlayer implements Terminator {
         velocity = sum;
     }
 
+    // Combat
     @Override
     public boolean attack(org.bukkit.entity.Entity entity) {
         // Don't do it if the delay isn't up
@@ -792,14 +852,18 @@ public class Bot extends ServerPlayer implements Terminator {
             && PlayerUtils.isShieldActive((LivingEntity)entity)))
         {
             weapon = this.getAxe();
-            // attack speed ratio actually changes between axe/sword types so this is the compromise
-            attackDelayMultiplier = 1.575;
+            if (weapon != null && !weapon.getType().equals(Material.AIR))
+                // attack speed ratio actually changes between axe/sword types so this is the compromise
+                attackDelayMultiplier = 1.575;
         }
         else
             weapon = this.getBaseWeapon();
 
         // Set the delay
-        this.setAttackDelay(attackDelayMultiplier);
+        if (weapon != null && !weapon.getType().equals(Material.AIR))
+            this.setAttackDelay(attackDelayMultiplier);
+        else // Less variable, and smaller, delay for open fist punching
+            this.setAttackDelay(0.15, 5);
 
         // Decide if it will be a hit or miss
         // Largely based on how fast the target is moving perpendicular to the bot
@@ -847,7 +911,9 @@ public class Bot extends ServerPlayer implements Terminator {
         
         // Do damage!
         if (entity instanceof org.bukkit.entity.Damageable) {
-            notInCombatTicks = 0;
+            // Changed so it can still possibly regen if the player isn't attacking back
+            if (entity instanceof Player)
+                safeTicks = 0;
 
             // Note that this is NOT the default damage! but some dumbfuck (sorry)
             // custom mapping made by the original plugin devs
@@ -912,6 +978,243 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public void punch() {
         swing(InteractionHand.MAIN_HAND);
+    }
+
+    @Override
+    public AltAttack getAltAttackFunc() {
+        // This is performed every tick it can attack, as a possible substitute
+        // so it probably shouldn't do something every tick.
+        switch (this.personality) {
+            // Add angler
+            // Add ranger
+            // Add potion guy
+            // Add spawn egg guy
+            case Normal:
+            case Mellow:
+            case Aggressive:
+            case Pyromaniac:
+            case Fearful:
+            default:
+                return (LivingEntity target) -> {
+                    double r = Math.random();
+                    if (r < 0.8)
+                        return false;
+                    r = Math.random();
+                    if (r < 0.35)
+                        return tryInitiateRangedAttack(target, RangedAttackType.Crossbow);
+                    if (r < 0.55)
+                        return tryInitiateRangedAttack(target, RangedAttackType.Trident);
+                    if (r < 0.6)
+                        return tryFishBucketAttack(target.getLocation(), EntityType.PUFFERFISH);
+                    if (r < 0.65)
+                        return trySpawnEggAttack(target.getLocation(), EntityType.CREEPER);
+                    if (r < 0.7)
+                        return tryInitiateRangedAttack(target, RangedAttackType.Snowball);
+                    if (r < 0.75)
+                        return tryInitiateRangedAttack(target, RangedAttackType.Egg);
+                    if (r < 0.85)
+                        return tryInitiateRangedAttack(target, RangedAttackType.WindCharge);
+                    if (r < 0.925)
+                        return tryInitiateRangedAttack(target, RangedAttackType.SplashPotion, PotionType.HARMING);
+                    return tryInitiateRangedAttack(target, RangedAttackType.SplashPotion, PotionType.WEAKNESS);
+                };
+                //return null;
+        }
+    }
+
+    @Override 
+    public boolean tryFishBucketAttack(Location targetLoc, EntityType fishType) {
+        if (this.attackTicks != 0)
+            return false;
+        
+        Location botLoc = this.getBukkitEntity().getEyeLocation();
+        Location blockCenter = new Location(targetLoc.getWorld(),
+            targetLoc.getBlockX() + 0.5, targetLoc.getBlockY() + 0.5, targetLoc.getBlockZ() + 0.5);
+        // Distance check
+        double dist = botLoc.distance(blockCenter);
+        if (dist < 1.0 || dist > this.getReach())
+            return false;
+        // Eyesight check
+        if (!LegacyUtils.checkFreeSpace(6, botLoc, blockCenter))
+            return false;
+        // Sets delay if it's going to do it
+        this.setAttackDelay(1.5);
+        // Then, do it
+        return attemptFishBucket(blockCenter, fishType) != null;
+    }
+    @Override 
+    public boolean trySpawnEggAttack(Location targetLoc, EntityType entityType) {
+        if (this.attackTicks != 0)
+            return false;
+        
+        Location botLoc = this.getBukkitEntity().getEyeLocation();
+        if (!targetLoc.getWorld().getEnvironment().equals(botLoc.getWorld().getEnvironment()))
+            return false;
+        Vector right = targetLoc.toVector().subtract(botLoc.toVector()).normalize()
+            .crossProduct(new Vector(0.0, 1.0, 0.0));
+
+        // Try some spaces to the left or right
+        Location spawnLoc;
+        boolean foundIt = false;
+        double dist;
+        int i = -1;
+        do {
+            ++i;
+            spawnLoc = targetLoc.clone().add(right.clone().multiply(
+                i == 0 ?  1.75 :
+                i == 1 ? -1.75 :
+                i == 2 ?  1.25 :
+                         -1.25
+            ));
+            spawnLoc.setY(spawnLoc.getBlockY() + 0.1);
+            // Distance check
+            dist = botLoc.distance(spawnLoc);
+            if (dist < 1.1 || dist > this.getReach())
+                continue;
+            // Eyesight check
+            if (!LegacyUtils.checkFreeSpace(6, botLoc, spawnLoc))
+                continue;
+
+            foundIt = true;
+            break;
+        } while (i < 4);
+        if (!foundIt)
+            return false;
+        
+        // Sets delay if it's going to do it
+        this.setAttackDelay(2.0);
+
+        // Then, do it
+        return attemptSpawnEgg(spawnLoc.add(0.0, -0.05, 0.0), entityType) != null;
+    }
+    @Override
+    public boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType attackType) {
+        return tryInitiateRangedAttack(target, attackType, null);
+    }
+    @Override
+    public boolean tryInitiateRangedAttack(LivingEntity target, RangedAttackType attackType, Object extraData) {
+        if (this.rangedAttackTicks != 0)
+            return false;
+        
+        double rangeMin = 0.0, rangeMax = 25.0, startingSpeed = 1.5;
+        Class<? extends Projectile> projClass = null;
+        Sound throwSound = null;
+        switch (attackType) {
+            case Crossbow:
+                rangeMin = 6.0;
+                rangeMax = 35.0;
+                startingSpeed = 3.05; // this is a little under the normal crossbow speed
+                projClass = Arrow.class;
+                throwSound = Sound.ITEM_CROSSBOW_SHOOT;
+                break;
+            case Trident:
+                rangeMin = 6.5;
+                rangeMax = 40.0;
+                startingSpeed = 1.9; // ???
+                projClass = Trident.class;
+                throwSound = Sound.ITEM_TRIDENT_THROW;
+                break;
+            case SplashPotion:
+                throwSound = Sound.ENTITY_SPLASH_POTION_THROW;
+            case LingeringPotion:
+                rangeMin = 3.5;
+                rangeMax = 7.5;
+                startingSpeed = 1.25; // ???
+                projClass = ThrownPotion.class;
+                if (throwSound == null)
+                    throwSound = Sound.ENTITY_LINGERING_POTION_THROW;
+                break;
+            case WindCharge:
+                rangeMin = 10.0;
+                rangeMax = 45.0;
+                startingSpeed = 1.5; // ???
+                projClass = WindCharge.class;
+                throwSound = Sound.ENTITY_WIND_CHARGE_THROW;
+                break;
+            case Egg:
+                projClass = Egg.class;
+                throwSound = Sound.ENTITY_EGG_THROW;
+            case Snowball:
+                rangeMin = 2.75;
+                rangeMax = 16.5;
+                startingSpeed = 1.25; // ???
+                if (projClass == null)
+                    projClass = Snowball.class;
+                if (throwSound == null)
+                    throwSound = Sound.ENTITY_SNOWBALL_THROW;
+                break;
+        }
+        double approxDistance = target.getLocation().distance(this.getLocation());
+        if (approxDistance < rangeMin || approxDistance > rangeMax)
+            return false;
+        Vector vel = target.getVelocity();
+        vel.multiply(approxDistance / startingSpeed);
+
+        // Try location 1 (aiming at head)
+        Location shootLoc = this.getBukkitEntity().getEyeLocation();
+        Vector dir = null;
+        Location l1 = target.getLocation().add(vel.getX(), vel.getY() + target.getEyeHeight(), vel.getZ());
+        if (LegacyUtils.checkFreeSpace(3, shootLoc, l1))
+            dir = l1.toVector().subtract(shootLoc.toVector()).normalize();
+
+        // Try location 2 (aiming at legs kinda)
+        if (dir == null) {
+            Location l2 = target.getLocation().add(vel.getX(), vel.getY() + target.getEyeHeight() * 0.5, vel.getZ());
+            if (LegacyUtils.checkFreeSpace(3, shootLoc, l2))
+                dir = l2.toVector().subtract(shootLoc.toVector()).normalize();
+        }
+
+        // Shoot if it's a clear shot
+        if (dir != null) {
+            // Randomize the direction slightly
+            Random rand = new Random();
+            double spreadMax = statOffense.getMaxProjectileSpread();
+            dir.rotateAroundX(rand.nextDouble(-spreadMax, spreadMax));
+            dir.rotateAroundY(rand.nextDouble(-spreadMax, spreadMax));
+            dir.rotateAroundZ(rand.nextDouble(-spreadMax, spreadMax));
+
+            // Looks in direction & shoots it
+            this.look(dir, false);
+            Projectile projEntity = this.getBukkitEntity().launchProjectile(projClass, dir.multiply(startingSpeed));
+
+            // Sets delay also
+            this.setRangedAttackDelay();
+
+            // Make the sound effect!
+            this.getLocation().getWorld().playSound(this.getBukkitEntity().getEyeLocation(), throwSound, 1.f, rand.nextFloat(0.9f, 1.1f));
+
+            if (projEntity instanceof AbstractArrow) {
+                // Make sure arrows/arrow-likes can't be picked up
+                AbstractArrow proj = (AbstractArrow)projEntity;
+                proj.setPickupStatus(PickupStatus.CREATIVE_ONLY);
+                proj.setCritical(false);
+
+                // Also use the crossbow model if it's shooting
+                if (attackType == RangedAttackType.Crossbow)
+                    setItem(new ItemStack(Material.CROSSBOW));
+            }
+            if (projEntity instanceof ThrowableProjectile) {
+                // Look like you've just thrown it
+                setItem(null);
+                punch();
+            }
+            // Set the potion type if it's a potion
+            if (projEntity instanceof ThrownPotion) {
+                // Create item that will define the effect
+                ItemStack potionItem = new ItemStack(
+                    attackType == RangedAttackType.LingeringPotion
+                    ? Material.LINGERING_POTION : Material.SPLASH_POTION);
+                PotionMeta meta = (PotionMeta) potionItem.getItemMeta();
+                meta.setBasePotionType((PotionType)extraData);
+                potionItem.setItemMeta(meta);
+
+                // Give that item to the projectile
+                ThrownPotion potion = (ThrownPotion)projEntity;
+                potion.setItem(potionItem);
+            }
+            return true;
+        }
+        return false;
     }
 
     public boolean checkGround() {
@@ -1002,11 +1305,9 @@ public class Bot extends ServerPlayer implements Terminator {
 
     // Tick delays
     @Override
-    public byte getAttackDelay() {
-        byte delay = 10; // minimum delay of 10. They're (not quite) perfect!
-
+    public int getAttackDelay() {
         // Delay mostly based upon level
-        delay += statOffense.getBaseAttackDelay();
+        int delay = statOffense.getBaseAttackDelay();
         
         // Also add some randomization, just for fun!
         // at max, changes it by a second in either direction
@@ -1029,11 +1330,43 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public void setAttackDelay(double multiplier) {
-        attackTicks = (byte)Math.ceil(getAttackDelay() * multiplier);
+        attackTicks = (int)Math.ceil(getAttackDelay() * multiplier);
     }
     @Override
-    public byte getBlockDelay() {
-        byte delay = statMobility.calcRandomizedBlockDelay();
+    public void setAttackDelay(double multiplier, int extraTicks) {
+        attackTicks = (int)Math.ceil(getAttackDelay() * multiplier) + extraTicks;
+    }
+    @Override
+    public int getAttackTicks() { return this.attackTicks; }
+    @Override
+    public int getRangedAttackDelay() {
+        // Delay mostly based upon level
+        int delay = statOffense.getRangedAttackDelay();
+        
+        // Also add a LOT of randomization, just for fun!
+        delay += Math.round((Math.random() * 2.0 - 1.0) * 60);
+
+        // Slight changes based on personality
+        if (isBotOfPersonality(Personality.Mellow))
+            delay += 20;
+        // else if (isBotOfPersonality(Personality.Ranger))
+        //     delay /= 2;
+        
+        // Clamp it, just in case
+        if (delay < 0)
+            delay = 0;
+
+        return delay;
+    }
+    @Override
+    public void setRangedAttackDelay() {
+        rangedAttackTicks = (int)Math.ceil(getRangedAttackDelay());
+    }
+    @Override
+    public int getRangedAttackTicks() { return this.rangedAttackTicks; }
+    @Override
+    public int getBlockDelay() {
+        int delay = statMobility.calcRandomizedBlockDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
@@ -1042,6 +1375,10 @@ public class Bot extends ServerPlayer implements Terminator {
         // Much lower if it's towering
         if (agent.isTowering(this.getBukkitEntity()))
             delay -= 12;
+        
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_PLACE_BLOCK_LEVEL)
+            delay = 0;
         
         // Clamp it, just in case
         if (delay < 0)
@@ -1054,13 +1391,17 @@ public class Bot extends ServerPlayer implements Terminator {
         blockTicks = getBlockDelay();
     }
     @Override
-    public byte getWaterBucketDelay() {
-        byte delay = statMobility.calcRandomizedWaterBucketDelay();
+    public int getFallClutchDelay() {
+        int delay = statMobility.calcRandomizedFallClutchDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
             delay -= 22; // the zen mindset of the mellow bots makes them perfect clutch-ers
         
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_CLUTCH_LEVEL)
+            delay = 0;
+
         // Clamp it, just in case
         if (delay < 0)
             delay = 0;
@@ -1068,12 +1409,34 @@ public class Bot extends ServerPlayer implements Terminator {
         return delay;
     }
     @Override
-    public void setWaterBucketDelay() {
-        waterBucketTicks = getWaterBucketDelay();
+    public void setFallClutchDelay() {
+        fallClutchTicks = getFallClutchDelay();
     }
     @Override
-    public byte getJumpDelay() {
-        byte delay = statMobility.calcRandomizedJumpDelay();
+    public int getExtinguishSelfDelay() {
+        int delay = statMobility.calcRandomizedExtinguishSelfDelay();
+
+        // Slight changes based on goal context
+        if (this.isGoalInvolvedWithEntity())
+            delay += 40;
+        
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_EXTINGUISH_LEVEL)
+            delay = 0;
+
+        // Clamp it, just in case
+        if (delay < 0)
+            delay = 0;
+
+        return delay;
+    }
+    @Override
+    public void setExtinguishSelfDelay() {
+        extinguishTicks = getFallClutchDelay();
+    }
+    @Override
+    public int getJumpDelay() {
+        int delay = statMobility.calcRandomizedJumpDelay();
 
         // Slight changes based on personality
         if (isBotOfPersonality(Personality.Mellow))
@@ -1133,15 +1496,15 @@ public class Bot extends ServerPlayer implements Terminator {
 
     // Random chances (these have built in delays)
     @Override
-    public boolean calcCanWaterBucket() {
-        return calcCanWaterBucket(false);
+    public boolean calcCanFallClutch() {
+        return calcCanFallClutch(false);
     }
     @Override
-    public boolean calcCanWaterBucket(boolean prettyPlease) {
-        if (waterBucketTicks != 0 && (!prettyPlease || Math.random() >= 0.25))
+    public boolean calcCanFallClutch(boolean prettyPlease) {
+        if (this.LOD > LOD_ALWAYS_CLUTCH_LEVEL && fallClutchTicks != 0 && (!prettyPlease || Math.random() >= 0.25))
             return false;
 
-        double chance = statMobility.getBaseWaterBucketChance();
+        double chance = statMobility.getBaseFallClutchChance();
 
         if (prettyPlease)
             chance *= 2.0;
@@ -1149,6 +1512,42 @@ public class Bot extends ServerPlayer implements Terminator {
         // Modification based on personality
         if (isBotOfPersonality(Personality.Mellow))
             chance = 1.0; // this is what they're putting all their mental energy towards
+
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_CLUTCH_LEVEL)
+            chance = 1.0;
+
+        // this one is done in LegacyAgent, so the tick check has to be done here
+        if (chance > Math.random()) {
+            return true;
+        }
+        return false;
+    }
+    @Override
+    public boolean calcCanExtinguishSelf() {
+        return this.calcCanExtinguishSelf(false);
+    }
+    @Override
+    public boolean calcCanExtinguishSelf(boolean prettyPlease) {
+        if (this.LOD > LOD_ALWAYS_EXTINGUISH_LEVEL && extinguishTicks != 0
+            && (!prettyPlease || Math.random() >= 0.25))
+            return false;
+
+        double chance = statMobility.getBaseExtinguishSelfChance();
+
+        // Less likely to do it when attacking or otherwise involved actively with an entity
+        // This is because they're more "distracted",
+        // but really it's just so lighting them on fire is a better strategy and so you can't stunlock them with fire aspect
+        if (this.isGoalInvolvedWithEntity())
+            chance *= 0.3;
+
+        // Extra allowance in case it's dire
+        if (prettyPlease)
+            chance *= 2.65;
+
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_EXTINGUISH_LEVEL)
+            chance = 1.0;
 
         // this one is done in LegacyAgent, so the tick check has to be done here
         if (chance > Math.random()) {
@@ -1193,7 +1592,7 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public boolean calcCanPlaceBlock(boolean emergency) {
         // chance to bypass timer if it's REALLY important
-        if (blockTicks != 0 && (!emergency || Math.random() >= 0.225))
+        if (this.LOD > LOD_ALWAYS_PLACE_BLOCK_LEVEL && blockTicks != 0 && (!emergency || Math.random() >= 0.25))
             return false;
 
         double chance = statMobility.getBasePlaceBlockChance();
@@ -1207,6 +1606,10 @@ public class Bot extends ServerPlayer implements Terminator {
         // More likely to be able to place successfully when it's pillaring
         if (agent.isTowering(this.getBukkitEntity()))
             chance += 0.25;
+        
+        // Level-of-detail modification
+        if (this.LOD <= LOD_ALWAYS_PLACE_BLOCK_LEVEL)
+            chance = 1.0;
 
         if (chance > Math.random()) {
             return true;
@@ -1245,11 +1648,11 @@ public class Bot extends ServerPlayer implements Terminator {
         else {
             // Personality overrides some rolls
             if (isBotOfPersonality(Personality.Pyromaniac)) {
-                if (rand < 0.075) {
+                if (rand < 0.15) {
                     canReuseBlock = false;
                     block = Material.TNT; // :)
                 }
-                else if (rand < 0.265)
+                else if (rand < 0.325)
                     block = Material.WHITE_WOOL;
             }
                 
@@ -1263,12 +1666,12 @@ public class Bot extends ServerPlayer implements Terminator {
                     double y = this.getY();
                     if (y < 32)
                     {
-                        if (Math.random() > (y + 16.0) / 23.0)
+                        if (Math.random() > (y + 20.0) / 23.0)
                             block = Material.COBBLED_DEEPSLATE;
                     }
                     else
                     {
-                        if (Math.random() < (y - 64.0) / 136.0)
+                        if (Math.random() < (y - 50.0) / 30.0)
                             block = Material.OAK_PLANKS;
                     }
     
@@ -1333,6 +1736,7 @@ public class Bot extends ServerPlayer implements Terminator {
         Material.OAK_LOG,
         Material.LOOM,
         Material.COMPOSTER,
+        Material.CAKE,
         Material.TNT,
     };
     @Override
@@ -1685,14 +2089,19 @@ public class Bot extends ServerPlayer implements Terminator {
                     newGoal = new AttackGoal(this); // shouldn't even ever get to this point!
                     break;
                 case Personality.Pyromaniac:
+                    // Chance to just place TNT down somewhere
+                    if (rand < 0.075)
+                        newGoal = new PlaceBlockGoal(
+                            WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.5, 10.0, SearchBlockMode.PlaceMode()),
+                            Material.TNT, 300);
                     // Random chance to try to- FIRE! FIRE! FIRE!
-                    if (rand < 0.3) {
+                    if (rand < 0.3375) {
                         // Search for TNT in a radius, and prioritize lighting it
                         Location fireLoc = WorldUtils.findBlockInRange(Material.TNT, this.getLocation(), 10);
                         // Otherwise, just light some random block on fire, that's still fun
                         if (fireLoc == null)
                             fireLoc = WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 8.0, SearchBlockMode.PlaceMode());
-                        newGoal = new IgniteGoal(375, fireLoc);
+                        newGoal = new IgniteGoal(375, fireLoc.getBlock().getLocation());
                     }
                     // chance to wander
                     else if (rand < 0.6)
@@ -1756,6 +2165,14 @@ public class Bot extends ServerPlayer implements Terminator {
             specifiedTarget != null ? 
             new AttackGoal(this, boredTime, specifiedTarget)
             : new AttackGoal(this, boredTime));
+    }
+
+    @Override
+    public boolean isGoalInvolvedWithEntity() {
+        return this.goal != null &&
+            (this.goal.getEndGoal().equals(EndGoal.Attack) ||
+             this.goal.getTargetType() != null ||
+             this.goal.getOverridingUUID() != null);
     }
 
     @Override
@@ -1861,7 +2278,7 @@ public class Bot extends ServerPlayer implements Terminator {
             ExperienceOrb xpOrb = this.getLocation().getWorld().spawn(this.getLocation(), ExperienceOrb.class);
             xpOrb.setExperience(Math.max(1,
                 (int)Math.round(
-                    (this.usedSkillPoints * 0.785 + rand.nextDouble(-0.5, 0.5))
+                    (this.usedSkillPoints * 1.2 + rand.nextDouble(-1.5, 1.5))
                     / (double)orbCount)
                 ));
         }
@@ -1995,7 +2412,8 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // Respond to an attack/damage
         if (damaged) {
-            notInCombatTicks = 0;
+            if (playerInstance)
+                safeTicks = 0;
 
             if (attacker != null) {
                 if (playerInstance && !isAlive()) {
@@ -2074,7 +2492,7 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public ItemStack getBaseWeapon() {
         // Uses the selected weapon unless the overriding oxymoronic "default item" is supplied
-        if (this.defaultItem != null && this.defaultItem.getType() != Material.AIR)
+        if (this.defaultItem != null && !this.defaultItem.getType().equals(Material.AIR))
             return this.defaultItem;
         // Only use the axe as a default sometimes, when the stat decides it
         return currentlyWantsToUseAxe ? this.axe : this.sword;
@@ -2167,8 +2585,9 @@ public class Bot extends ServerPlayer implements Terminator {
         setRot(yaw, pitch);
     }
 
+    // Placing/modifying blocks or the world
     @Override
-    public void attemptBlockPlace(Location loc, Material type, boolean down) {
+    public boolean attemptBlockPlace(Location loc, Material type, boolean down) {
         if (down) {
             look(BlockFace.DOWN);
         } else {
@@ -2201,11 +2620,103 @@ public class Bot extends ServerPlayer implements Terminator {
             block.setType(type);
             if (world != null)
                 world.playSound(loc, block.getBlockSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 1, 1);
+            return true;
         // }
+        // return false;
     }
-
     @Override
-    public void attemptIgniteBlock(Location loc) {
+    public boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force) {
+        return attemptPlaceLiquid(isClutch, loc, force, false);
+    }
+    @Override
+    public boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava) {
+        Block block = loc.getBlock();
+        Waterlogged waterlogData = null;
+        if (!isLava && block.getBlockData() instanceof Waterlogged) {
+            waterlogData = (Waterlogged)block.getBlockData();
+            if (!waterlogData.isWaterlogged())
+                waterlogData = null;
+        }
+
+        World w = loc.getWorld();
+
+        // Short circuit if desired block is already there
+        // if (isLava ? (block.getType() == Material.LAVA)
+        //     : block.getType() == Material.WATER && waterlogData != null)
+        //     return true;
+        // (doesn't do this anymore actually because it might be flowing and there's not a nice way to check for that)
+
+        // Checks if it's placable, unless it's forced
+        if (!force && !isLava && waterlogData == null
+            && !LegacyMats.CAN_BLOCK_UP.contains(block.getType()))
+        {
+            return false;
+        }
+
+        // Aesthetic stuff
+        this.look(BlockFace.DOWN);
+        this.punch();
+        this.setItem(new org.bukkit.inventory.ItemStack(Material.BUCKET));
+        w.playSound(loc, isLava ? Sound.ITEM_BUCKET_EMPTY_LAVA : Sound.ITEM_BUCKET_EMPTY, 1, 1);
+
+        // Nether checks
+        boolean evaporated = !isLava && w.getEnvironment().equals(Environment.NETHER);
+
+        // Actually placing the liquid (or not, I guess)
+        if (evaporated) {
+            Location center = block.getLocation();
+            center.setX(center.getBlockX() + 0.5);
+            center.setY(center.getBlockY() + 0.5);
+            center.setZ(center.getBlockZ() + 0.5);
+            w.playSound(center, Sound.ENTITY_GENERIC_BURN, 0.4f, (float)Math.random() * 0.4f + 2.0f);
+            w.spawnParticle(Particle.LARGE_SMOKE, center, 6);
+            return true;
+        }
+
+        if (waterlogData == null)
+            loc.getBlock().setType(isLava ? Material.LAVA : Material.WATER);
+        else {
+            waterlogData.setWaterlogged(true);
+            block.setBlockData(waterlogData);
+        }
+
+        // Leave it how you found it!
+        scheduler.runTaskLater(plugin, () -> {
+            Block schedBlock = loc.getBlock();
+            Waterlogged schedWaterData = null;
+            if (!isLava && schedBlock.getBlockData() instanceof Waterlogged) {
+                schedWaterData = (Waterlogged)schedBlock.getBlockData();
+                if (!schedWaterData.isWaterlogged())
+                    schedWaterData = null;
+            }
+
+            if (isLava ? (schedBlock.getType() == Material.LAVA)
+                : schedBlock.getType() == Material.WATER || schedWaterData != null)
+            {
+                if (isClutch)
+                    this.setFallClutchDelay();
+                else if (!isLava)
+                    // that's the only other case really. well actually placing fish also but whatever
+                    this.setExtinguishSelfDelay();
+                
+                // Aesthetics
+                this.faceLocation(loc);
+                this.setItem(new ItemStack(isLava ? Material.LAVA_BUCKET : Material.WATER_BUCKET));
+                loc.getWorld().playSound(loc, isLava ? Sound.ITEM_BUCKET_FILL_LAVA : Sound.ITEM_BUCKET_FILL, 1, 1);
+
+                // Empty block
+                if (schedWaterData == null)
+                    schedBlock.setType(Material.AIR);
+                else {
+                    schedWaterData.setWaterlogged(true);
+                    schedBlock.setBlockData(schedWaterData);
+                }
+            }
+        }, 5);
+        return true;
+    }
+    @Override
+    public boolean attemptIgniteBlock(Location loc) {
         faceLocation(loc);
 
         setItem(new org.bukkit.inventory.ItemStack(Material.FLINT_AND_STEEL));
@@ -2222,35 +2733,71 @@ public class Bot extends ServerPlayer implements Terminator {
                 world.playSound(loc, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
                 world.playSound(loc, Sound.ENTITY_GENERIC_EXTINGUISH_FIRE, SoundCategory.BLOCKS, .8f, 1);
             }
-            return;
+            return false;
         }
 
         // Place down fire if the block is air and has solid ground below it
         if (!block.getType().equals(Material.FIRE) &&
-            LegacyMats.AIR.contains(block.getType()) &&
-            !LegacyMats.AIR.contains(loc.clone().add(0.0, -1.0, 0.0).getBlock().getType())) {
+            LegacyMats.CAN_BLOCK_UP.contains(block.getType()) &&
+            !LegacyMats.AIR.contains(block.getRelative(BlockFace.DOWN).getType())) {
             block.setType(Material.FIRE);
             if (world != null)
                 world.playSound(loc, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
+            return true;
         }
         // Otherwise, try to ignite the block itself
         else {
-            Location above = loc.clone().add(0.0, 1.0, 0.0);
+            Block above = block.getRelative(BlockFace.UP);
 
             if (block.getType().equals(Material.TNT)) {
                 block.setType(Material.AIR);
                 TNTPrimed tnt = world.spawn(block.getLocation().add(0.5, 0.0, 0.5), TNTPrimed.class);
                 tnt.setFuseTicks(80);
+                return true;
             }
-            else if (LegacyMats.AIR.contains(above.getBlock().getType())) // or the block above it??
+            else if (LegacyMats.CAN_BLOCK_UP.contains(above.getType())) // or the block above it??
             {
-                above.getBlock().setType(Material.FIRE);
+                above.setType(Material.FIRE);
                 if (world != null)
-                    world.playSound(above, Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
+                    world.playSound(above.getLocation().add(0.5, 0.5, 0.5), Sound.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1f, 1);
+                return true;
             }
         }
+        return false;
+    }
+    @Override 
+    public org.bukkit.entity.Entity attemptFishBucket(Location loc, EntityType fishType) {
+        // Place the water
+        if (!attemptPlaceWater(false, loc, false))
+            return null;
+
+        // Then spawn the entity
+        var entity = loc.getWorld().spawnEntity(loc, fishType, true);
+        return entity;
+    }
+    @Override
+    public org.bukkit.entity.Entity attemptSpawnEgg(Location loc, EntityType entityType) {
+        // Spawn it
+        var entity = loc.getWorld().spawnEntity(loc, entityType, true);
+        if (entity == null)
+            return null;
+
+        // Aesthetic stuff
+        // Apparently there's no better way to do this? This is the hackiest thing ever
+        Material spawnEggMaterial;
+        try {
+            spawnEggMaterial = Material.valueOf(entityType.name() + "_SPAWN_EGG");
+        } catch (IllegalArgumentException e) {
+            // cod is default-looking enough.
+            spawnEggMaterial = Material.COD_SPAWN_EGG;
+        }
+        setItem(new ItemStack(spawnEggMaterial));
+        punch();
+        this.look(loc.toVector().subtract(this.getBukkitEntity().getEyeLocation().toVector()), false);
+        return entity;
     }
 
+    // Consumables
     @Override
     public boolean tryStartDrinkingPotion(PotionType visualType, PotionEffectType effectType, int duration, int amplifier) {
         if (consumptionTicks != 0)
@@ -2267,7 +2814,6 @@ public class Bot extends ServerPlayer implements Terminator {
         // (sound is actually played separately because it has to repeat)
         return true;
     }
-
     private void finishDrinkingPotion(PotionEffect effect) {
         // apply the effect
         effect.apply(this.getBukkitLivingEntity());
@@ -2296,7 +2842,6 @@ public class Bot extends ServerPlayer implements Terminator {
         // there isn't an eating animation in 3rd person. How did I not remember that.
         return true;
     }
-
     private void finishEatingFood(ItemStack item) {
         // The rest of this is unimplemented for now.
 

@@ -14,7 +14,8 @@ public class ColorUtils {
     // Hard-coded names for the cast members (if I remember to put them in here)
     private static final Map<String, TextColor> usernameToHue = Map.ofEntries(
         entry("In_No_Relation", TextColor.color(115f / 255f, 74f  / 255f, 211f / 255f)),
-        entry("Nappy3",         TextColor.color(247f / 255f, 249f / 255f, 102f / 255f))
+        entry("Nappy3",         TextColor.color(247f / 255f, 249f / 255f, 102f / 255f)),
+        entry("elisquaredy",    TextColor.color(255f / 255f, 184f / 255f, 100f / 255f))
     );
     public static TextColor getTextColorFromUsername(String name) {
         // Try to find a hard-coded color

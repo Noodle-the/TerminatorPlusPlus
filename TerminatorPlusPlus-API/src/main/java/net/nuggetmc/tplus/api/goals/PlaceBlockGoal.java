@@ -17,7 +17,8 @@ public class PlaceBlockGoal implements Goal {
         this(loc, block, 200);
     }
     public PlaceBlockGoal(Location loc, Material block, int boredomTicks) {
-        this.loc = loc;
+        this.loc = loc.clone();
+        this.loc.set(this.loc.getBlockX() + 0.5, this.loc.getBlockY() + 0.5, this.loc.getBlockZ() + 0.5);
         this.block = block;
         this.boredomTicks = boredomTicks;
     }

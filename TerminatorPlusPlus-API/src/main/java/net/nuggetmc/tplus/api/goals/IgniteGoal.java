@@ -18,7 +18,8 @@ public class IgniteGoal implements Goal {
     public IgniteGoal(int boredomTicks, Location loc) {
         this.entityTarget = false;
         this.boredomTicks = boredomTicks;
-        this.loc = loc;
+        this.loc = loc.clone();
+        this.loc.set(this.loc.getBlockX() + 0.5, this.loc.getBlockY() + 0.5, this.loc.getBlockZ() + 0.5);
         this.targetType = null;
         this.specifiedTarget = null;
     }
@@ -64,7 +65,7 @@ public class IgniteGoal implements Goal {
 
     @Override
     public double getOffsetRadius() {
-        return 1.3;
+        return 1.6;
     }
 
     @Override

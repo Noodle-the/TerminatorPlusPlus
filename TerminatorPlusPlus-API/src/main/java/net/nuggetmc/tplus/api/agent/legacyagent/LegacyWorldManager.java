@@ -1,7 +1,6 @@
 package net.nuggetmc.tplus.api.agent.legacyagent;
 
 import org.bukkit.Location;
-import org.bukkit.Material;
 
 public class LegacyWorldManager {
 
@@ -13,7 +12,7 @@ public class LegacyWorldManager {
         int y = 1;
 
         while (y < 25) {
-            if (loc.clone().add(0, y, 0).getBlock().getType() != Material.AIR) {
+            if (!LegacyMats.AIR.contains(loc.clone().add(0, y, 0).getBlock().getType())) {
                 return false;
             }
 
