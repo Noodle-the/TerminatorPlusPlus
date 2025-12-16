@@ -133,10 +133,11 @@ public class PlayerRaid {
     protected static final int WAVE_COUNT = WAVES.size();
     protected static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
         // (most noob)
+        NamePair.newWithIGN(NamingHelper.IGN_MSN),
         NamePair.newWithIGN(NamingHelper.IGN_NID),
         NamePair.newWithIGN(NamingHelper.IGN_CRK),
         NamePair.newWithIGN(NamingHelper.IGN__AJ),
-        NamePair.newWithIGN(NamingHelper.IGN_ELI),
+        // NamePair.newWithIGN(NamingHelper.IGN_ELI),
         NamePair.newWithIGN(NamingHelper.IGN_LEG),
         NamePair.newWithIGN(NamingHelper.IGN_HMY),
         NamePair.newWithIGN(NamingHelper.IGN_NAP),

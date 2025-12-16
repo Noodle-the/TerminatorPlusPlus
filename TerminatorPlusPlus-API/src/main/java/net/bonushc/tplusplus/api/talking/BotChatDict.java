@@ -471,7 +471,7 @@ public class BotChatDict {
         entry(NamingHelper.IGN_WAK, NamingHelper.NAM_WAK),
         entry(NamingHelper.IGN_PAD, NamingHelper.NAM_PAD),
         entry(NamingHelper.IGN_MAR, NamingHelper.NAM_MAR),
-        entry(NamingHelper.IGN_ENN, NamingHelper.NAM_ENN),
+        entry(NamingHelper.IGN_TOL, NamingHelper.NAM_TOL),
         entry(NamingHelper.IGN_OZY, NamingHelper.NAM_OZY),
         entry(NamingHelper.IGN_SOD, NamingHelper.NAM_SOD),
         entry(NamingHelper.IGN_LUK, NamingHelper.NAM_LUK),
@@ -480,7 +480,8 @@ public class BotChatDict {
         entry(NamingHelper.IGN_NID, NamingHelper.NAM_NID),
         entry(NamingHelper.IGN__AJ, NamingHelper.NAM__AJ),
         entry(NamingHelper.IGN_ELI, NamingHelper.NAM_ELI),
-        entry(NamingHelper.IGN_CRK, NamingHelper.NAM_CRK)
+        entry(NamingHelper.IGN_CRK, NamingHelper.NAM_CRK),
+        entry(NamingHelper.IGN_MSN, NamingHelper.NAM_MSN)
     );
     public static String getPhrase(String expr, BotChatPersonality pers, Panache panache, Object extraData) {
         // First check for some special, contextual phrases

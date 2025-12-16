@@ -10,16 +10,16 @@ import net.bonushc.tplusplus.api.utils.ShuffledArray;
 
 public class NamingHelper {
     public static final String NAM_NAP = "Nappy";
-    public static final String IGN_NAP = "Nappy3";
+    public static final String IGN_NAP = "Nappy3"; // formerly Allah111
     
     public static final String NAM_NOD = "Noodle";
     public static final String IGN_NOD = "In_No_Relation";
     
     public static final String NAM_LEG = "BlueLego";
-    public static final String IGN_LEG = "BlueLego_";
+    public static final String IGN_LEG = "BlueLego_"; // formerly BlueLego510
     
     public static final String NAM_HMY = "Hammy";
-    public static final String IGN_HMY = "Monday_________";
+    public static final String IGN_HMY = "Monday_________"; // formerly GuyBehindSneaky
     
     public static final String NAM_ZAP = "Zapow";
     public static final String IGN_ZAP = "DaZapow";
@@ -42,8 +42,9 @@ public class NamingHelper {
     public static final String NAM_STR = "Strato";
     public static final String IGN_STR = "StratoBlast74";
     
+    // pronouns, name, pfp... never changing
     public static final String NAM_TRI = "Tri";
-    public static final String IGN_TRI = "TriforceDeLink"; // same, pronouns... never changing
+    public static final String IGN_TRI = "TriforceDeLink";
     
     public static final String NAM_ZEK = "Zeke";
     public static final String IGN_ZEK = "EzekielDudeMan";
@@ -55,7 +56,7 @@ public class NamingHelper {
     public static final String IGN_ATH = "AetherKnight64";
     
     public static final String NAM_JAM = "Jam";
-    public static final String IGN_JAM = "Jam0799"; // formerly Jam_0800
+    public static final String IGN_JAM = "Jam0799"; // formerly Jam_0800. we're screwed when this gets to 0
     
     public static final String NAM_GST = "Ghost";
     public static final String IGN_GST = "Ghostcowz";
@@ -72,7 +73,7 @@ public class NamingHelper {
     public static final String IGN_KSH = "Kashino55";
     
     public static final String NAM_NIK = "Nick";
-    public static final String IGN_NIK = "Nyecholas";
+    public static final String IGN_NIK = "Nyecholas"; // formerly "Sloshy_Comixxx"
     
     public static final String NAM_DAR = "Dario";
     public static final String IGN_DAR = "ddario";
@@ -86,8 +87,8 @@ public class NamingHelper {
     public static final String NAM_MAR = "Mario";
     public static final String IGN_MAR = "Mariojaymen1";
     
-    public static final String NAM_ENN = "Ennui";
-    public static final String IGN_ENN = "EnnuiPasquale";
+    public static final String NAM_TOL = "Toll";
+    public static final String IGN_TOL = "WonderfulToll"; // formerly EnnuiPasquale
     
     public static final String NAM_OZY = "Ozzy";
     public static final String IGN_OZY = "ozzyntoby13";
@@ -105,11 +106,12 @@ public class NamingHelper {
     public static final String IGN_PEP = "DumDumPeeps";
     
     public static final String NAM_NID = "Nidgey";
-    public static final String IGN_NID = "_Nidgey";
+    public static final String IGN_NID = "Nidgeyy"; // formerly _Nidgey
     
     public static final String NAM__AJ = "AJ";
-    public static final String IGN__AJ = "MrPtezd"; // formerly Supa_Mario/Super_Mayrio, etc.
+    public static final String IGN__AJ = "Z0tch"; // formerly MrPtezd/Super_Mayrio/BagpipeBovine, etc.
     
+    // :\
     public static final String NAM_ELI = "Eli";
     public static final String IGN_ELI = "elisquaredy";
     
@@ -119,6 +121,9 @@ public class NamingHelper {
     // (space intentionally left blank)
     public static final String NAM_KYR = "Kyrie";
     public static final String IGN_KYR = "Kyrie_Gamin";
+
+    public static final String NAM_MSN = "Mason";
+    public static final String IGN_MSN = "masonbozo"; // formerly SnowyPackel
 
     public static final Map<String, String[]> STATIC_SKINS = Map.ofEntries(
         // Paddy keeps changing skins. GRAHH! The yoshi one will always be your true self!
@@ -274,12 +279,11 @@ public class NamingHelper {
             entryCombined(IGN_ORC),
             // entryCombined(IGN_KYR),
             entryCombined(IGN_KAM),
-            entryCombined(IGN_LIL),
+            // entryCombined(IGN_LIL),
             entryCombined(IGN_COP),
             entryCombined(IGN_ROY),
             entryCombined(IGN_STR),
-            // Originally tri wasn't included. to my surprise, every playtester thought it was funny
-            entryCombined(IGN_TRI),
+            entryCombined(IGN_TRI), // Originally tri wasn't included. to my surprise, every playtester thought it was funny
             entryCombined(IGN_ZEK),
             entryCombined(IGN_PNG),
             entryCombined(IGN_ATH),
@@ -293,16 +297,17 @@ public class NamingHelper {
             entryCombined(IGN_WAK),
             entryCombined(IGN_PAD),
             entryCombined(IGN_MAR),
-            entryCombined(IGN_ENN),
+            entryCombined(IGN_TOL),
             entryCombined(IGN_OZY),
             entryCombined(IGN_SOD),
             entryCombined(IGN_LUK),
             entryCombined(IGN_FLT),
             entryCombined(IGN_PEP),
             entryCombined(IGN_NID),
-            entryCombined(IGN__AJ), //Supa_Mario
-            entryCombined(IGN_ELI),
+            entryCombined(IGN__AJ),
+            // entryCombined(IGN_ELI),
             entryCombined(IGN_CRK),
+            entryCombined(IGN_MSN),
             
             // all the players but just their actual names
             entrySeparate(NAM_NAP, IGN_NAP),
@@ -313,11 +318,11 @@ public class NamingHelper {
             entrySeparate(NAM_ORC, IGN_ORC),
             // entrySeparate(NAM_KYR, IGN_KYR),
             entrySeparate(NAM_KAM, IGN_KAM),
-            entrySeparate(NAM_LIL, IGN_LIL),
+            // entrySeparate(NAM_LIL, IGN_LIL),
             entrySeparate(NAM_COP, IGN_COP),
             entrySeparate(NAM_ROY, IGN_ROY),
             entrySeparate(NAM_STR, IGN_STR),
-            entrySeparate(NAM_TRI, IGN_TRI), // nooooo!
+            // entrySeparate(NAM_TRI, IGN_TRI), // half chance for the funny ones
             entrySeparate(NAM_ZEK, IGN_ZEK),
             entrySeparate(NAM_PNG, IGN_PNG),
             entrySeparate(NAM_ATH, IGN_ATH),
@@ -327,76 +332,83 @@ public class NamingHelper {
             entrySeparate(NAM_SNT, IGN_SNT),
             entrySeparate(NAM_KSH, IGN_KSH),
             entrySeparate(NAM_NIK, IGN_NIK),
-            entrySeparate(NAM_DAR, IGN_DAR), // lol
+            // entrySeparate(NAM_DAR, IGN_DAR), // half chance for the funny ones
             entrySeparate(NAM_WAK, IGN_WAK),
             entrySeparate(NAM_PAD, IGN_PAD),
             entrySeparate(NAM_MAR, IGN_MAR),
-            entrySeparate(NAM_ENN, IGN_ENN),
+            entrySeparate(NAM_TOL, IGN_TOL),
             entrySeparate(NAM_OZY, IGN_OZY),
             entrySeparate(NAM_SOD, IGN_SOD),
             entrySeparate(NAM_LUK, IGN_LUK),
             entrySeparate(NAM_FLT, IGN_FLT),
             entrySeparate(NAM_PEP, IGN_PEP),
             entrySeparate(NAM_NID, IGN_NID),
-            entrySeparate(NAM__AJ, IGN__AJ), //Supa_Mario
-            entrySeparate(NAM_ELI, IGN_ELI),
+            entrySeparate(NAM__AJ, IGN__AJ),
+            // entrySeparate(NAM_ELI, IGN_ELI),
             entrySeparate(NAM_CRK, IGN_CRK),
+            entrySeparate(NAM_MSN, IGN_MSN),
             
-            // jokes for each player
-            // (nappy said I need to remove these GRAAAHHH!!!!)
-            entrySeparate("Allah111", IGN_NAP),
-            entrySeparate("xX_BigAlfredo_Xx", IGN_NOD),
-            entrySeparate("RedLego_", IGN_LEG),
-            entrySeparate("Dylan/Hammy", IGN_HMY),
-            entrySeparate("ZaDapow", IGN_ZAP),
-            entrySeparate("decagon_fan", IGN_ORC),
-            // entrySeparate("", IGN_KYR), // it's not even that funny
-            entrySeparate("camel", IGN_KAM),
-            entrySeparate("Billi_L", IGN_LIL),
-            entrySeparate("c00per", IGN_COP),
-            entrySeparate("roily!reviews", IGN_ROY),
-            entrySeparate("AwesomeProgress", IGN_STR),
-            entrySeparate("hitlerguy1488", IGN_TRI), // it's so funny, dude
-            entrySeparate("MeekialDudeMan", IGN_ZEK),
-            entrySeparate("FlightlessBird", IGN_PNG),
-            entrySeparate("Knight", IGN_ATH),
-            entrySeparate("Jelly_0900", IGN_JAM),
-            entrySeparate("DropShadower", IGN_GST),
-            entrySeparate("CreeperWoman496", IGN_CRM),
-            entrySeparate("SummerOfSentret", IGN_SNT),
-            entrySeparate("K4$H1N0", IGN_KSH),
-            entrySeparate("NicksRoommate!", IGN_NIK),
-            entrySeparate("WhiteWomanGaming", IGN_DAR), // previously "lolcowSUPREME" // a lolcow to the very end...
-            entrySeparate("wuhjiccy", IGN_WAK),
-            entrySeparate("homonculus", IGN_PAD),
-            entrySeparate("PlergPlergPlerg", IGN_MAR),
-            entrySeparate("onwee", IGN_ENN),
-            entrySeparate("toby", IGN_OZY),
-            entrySeparate("soder.awesome", IGN_SOD),
-            entrySeparate("SnobblySlob", IGN_LUK),
-            entrySeparate("fletching", IGN_FLT),
-            entrySeparate("pe_pe_pe", IGN_PEP),
-            entrySeparate("fridgey", IGN_NID),
-            entrySeparate("ay_jay_weary", IGN__AJ), //Supa_Mario
-            entrySeparate("Eli^2", IGN_ELI),
-            entrySeparate("cracker.box", IGN_CRK),
+            // // jokes for each player
+            // // (nappy said I need to remove these GRAAAHHH!!!!)
+            // entrySeparate("Allah111", IGN_NAP),
+            // entrySeparate("xX_BigAlfredo_Xx", IGN_NOD),
+            // entrySeparate("RedLego_", IGN_LEG),
+            // entrySeparate("Dylan/Hammy", IGN_HMY),
+            // entrySeparate("ZaDapow", IGN_ZAP),
+            // entrySeparate("decagon_fan", IGN_ORC),
+            // // entrySeparate("", IGN_KYR), // it's not even funny
+            // entrySeparate("camel", IGN_KAM),
+            // // entrySeparate("Billi_L", IGN_LIL),
+            // entrySeparate("c00per", IGN_COP),
+            // entrySeparate("roily!reviews", IGN_ROY),
+            // entrySeparate("AwesomeProgress", IGN_STR),
+            // entrySeparate("hitlerguy1488", IGN_TRI), // it's so funny, dude
+            // entrySeparate("MeekialDudeMan", IGN_ZEK),
+            // entrySeparate("FlightlessBird", IGN_PNG),
+            // entrySeparate("Knight", IGN_ATH),
+            // entrySeparate("Jelly_0900", IGN_JAM),
+            // entrySeparate("DropShadower", IGN_GST),
+            // entrySeparate("CreeperWoman496", IGN_CRM),
+            // entrySeparate("SummerOfSentret", IGN_SNT),
+            // entrySeparate("K4$H1N0", IGN_KSH),
+            // entrySeparate("NicksRoommate!", IGN_NIK),
+            // entrySeparate("WhiteWomanGaming", IGN_DAR), // previously "lolcowSUPREME" // EDIT: a lolcow to the very end...
+            // entrySeparate("wuhjiccy", IGN_WAK),
+            // entrySeparate("homonculus", IGN_PAD),
+            // entrySeparate("PlergPlergPlerg", IGN_MAR),
+            // entrySeparate("_forWhomTheBell", IGN_TOL),
+            // entrySeparate("toby", IGN_OZY),
+            // entrySeparate("soder.awesome", IGN_SOD),
+            // entrySeparate("SnobblySlob", IGN_LUK),
+            // entrySeparate("fletching", IGN_FLT),
+            // entrySeparate("pe_pe_pe", IGN_PEP),
+            // entrySeparate("fridgey", IGN_NID),
+            // entrySeparate("ay_jay_weary", IGN__AJ), // alt: MrPtezd
+            // // entrySeparate("Eli^2", IGN_ELI),
+            // entrySeparate("cracker.box", IGN_CRK),
+            // entrySeparate("[BFDI_mouth_here]", IGN_MSN),
             
-            // ones where the skin is filled in (random names)
-            entryRandomSkin("Player"),
-            entryRandomSkin("Person"),
-            entryRandomSkin("Satan"),
-            entryRandomSkin("123"),
-            entryRandomSkin("BonusHCFan"),
-            entryRandomSkin("NoodlecoreFan"),
-            entryRandomSkin("thumbs_up"),
-            entryRandomSkin("PorbisLover"),
-            entryRandomSkin("Glebsmiser"),
-            entryRandomSkin("Brapster"),
-            entryRandomSkin("xX_Gamer_Xx"),
-            entryRandomSkin("MrSkunky"),
-            entryRandomSkin("MsSkunky"),
-            entryRandomSkin("the_grue"),
-            entryRandomSkin("1stDeath"),
+            // // ones where the skin is filled in (random names)
+            // entryRandomSkin("Player"),
+            // entryRandomSkin("Person"),
+            // entryRandomSkin("Satan"),
+            // entryRandomSkin("123"),
+            // entryRandomSkin("BonusHCFan"),
+            // entryRandomSkin("NoodlecoreFan"),
+            // entryRandomSkin("thumbs_up"),
+            // entryRandomSkin("PorbisLover"),
+            // entryRandomSkin("Glebsmiser"),
+            // entryRandomSkin("Brapster"),
+            // entryRandomSkin("xX_Gamer_Xx"),
+            // entryRandomSkin("MrSkunky"),
+            // entryRandomSkin("MsSkunky"),
+            // entryRandomSkin("the_grue"),
+            // entryRandomSkin("1stDeath"),
+            // entryRandomSkin("T-Raxi"),
+            // entryRandomSkin("TheScrapper"),
+            // entryRandomSkin("THIS_IS_A_BUG"),
+            // entryRandomSkin("."),
+            // entryRandomSkin("poop9"),
         });
     }
 

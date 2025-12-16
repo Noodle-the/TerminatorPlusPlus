@@ -125,6 +125,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private final TerminatorPlusPlus plugin;
     private final BukkitScheduler scheduler;
     private final Agent agent;
+    private String identifyingName;
     public ItemStack defaultItem;
     private boolean shield;
     private boolean blocking;
@@ -311,7 +312,8 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // trim name & make it legal, just in case
         names.setDisplayName(ChatUtils.makeUsernameLegal(names.getDisplayName()));
-        TextColor color = ColorUtils.getTextColorFromUsername(names.getSkinName() == null ? names.getDisplayName() : names.getSkinName());
+        String identifyingName = names.getSkinName() == null ? names.getDisplayName() : names.getSkinName();
+        TextColor color = ColorUtils.getTextColorFromUsername(identifyingName);
         CustomGameProfile profile = new CustomGameProfile(uuid, names.getDisplayName(), names.getOrGenerateTextures());
 
         boolean addPlayerList = TerminatorPlusPlus.getInstance().getManager().addToPlayerList();
@@ -321,6 +323,9 @@ public class Bot extends ServerPlayer implements Terminator {
         bot.connection = new ServerGamePacketListenerImpl(nmsServer, new MockConnection(), bot, CommonListenerCookie.createInitial(bot.getGameProfile(), false));
         
         BotManager.allBotUUIDs.add(bot.getBukkitEntity().getUniqueId());
+
+        // Make it remember its skin's name
+        bot.identifyingName = identifyingName;
 
         // Set the personality
         bot.setBotTempermentOrRandomize(temperment, skillPoints);
@@ -432,6 +437,11 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public String getBotName() {
         return displayName;
+    }
+
+    @Override
+    public String getBotIdentifyingName() {
+        return identifyingName;
     }
 
     @Override

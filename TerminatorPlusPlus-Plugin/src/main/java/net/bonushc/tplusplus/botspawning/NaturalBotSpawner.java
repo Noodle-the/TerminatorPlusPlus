@@ -966,7 +966,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
             int surgeBotCountBase, int surgeBotCountPerPlayer, double surgeBotSpawnRadiusMin,
             double surgeBotSpawnRadiusMax, boolean surgeSpawnOnSurface, int botLevelMin, int botLevelMax)
         {
-            this(name, username, ColorUtils.getTextColorFromUsername(name), textures,
+            this(name, username, ColorUtils.getTextColorFromUsername(username), textures,
                 surgeBotCountBase, surgeBotCountPerPlayer, surgeBotSpawnRadiusMin,
                 surgeBotSpawnRadiusMax, surgeSpawnOnSurface, botLevelMin, botLevelMax);
         }

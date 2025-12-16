@@ -383,8 +383,13 @@ public class BotManagerImpl implements BotManager, Listener {
         final boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
         final boolean proximity = TerminatorPlusPlus.isBotChatProximity();
         final boolean colored = TerminatorPlusPlus.isChatColored();
+        String identifyingName = null;
+        if (player instanceof Terminator terminator)
+            identifyingName = terminator.getBotIdentifyingName();
+        if (identifyingName == null)
+            identifyingName = player.getName();
         final TextColor playerColor = colored
-            ? ColorUtils.getTextColorFromUsername(player.getName())
+            ? ColorUtils.getTextColorFromUsername(identifyingName)
             : null;
 
         // Cancel event & send individually (only if it has to edit it though)
@@ -492,7 +497,14 @@ public class BotManagerImpl implements BotManager, Listener {
 
         Component message = p.displayName();
         if (TerminatorPlusPlus.ALT_ADVANCEMENT_USERNAMES_COLORED)
-            message = message.color(ColorUtils.getTextColorFromUsername(p.getName()));
+        {
+            String identifyingName = null;
+            if (p instanceof Terminator terminator)
+                identifyingName = terminator.getBotIdentifyingName();
+            if (identifyingName == null)
+                identifyingName = p.getName();
+            message = message.color(ColorUtils.getTextColorFromUsername(identifyingName));
+        }
         message = message.append(Component.text(" has made the advancement ", TextColor.color(0xFFFFFF))).append(
             (Component.text('[').append(disp.title()).append(Component.text(']')))
                 .color(TextColor.color(0x54fb54)));

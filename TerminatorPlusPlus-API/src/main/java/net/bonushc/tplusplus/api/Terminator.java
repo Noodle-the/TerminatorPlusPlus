@@ -137,6 +137,8 @@ public interface Terminator {
     public static final PanacheExtra[] PANACHE_EXTRAS = PanacheExtra.values();
 
     String getBotName();
+    /** The name used for its skin and/or chat color */
+    String getBotIdentifyingName();
 
     void setScriptedFirstBot(boolean val);
     boolean isScriptedFirstBot();
