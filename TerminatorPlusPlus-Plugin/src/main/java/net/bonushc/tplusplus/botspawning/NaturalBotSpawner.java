@@ -40,6 +40,7 @@ import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
@@ -868,22 +869,30 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         if (entity == null)
             return;
         ItemStack item = entity.getItemStack();
+        ItemMeta meta = item.getItemMeta();
         int headID = getSpecialHeadID(item);
-        if (headID == 0)
+        boolean isHeadCompass = meta instanceof CompassMeta cm
+            && cm.isLodestoneCompass() && cm.hasEnchants();
+        if (headID == 0 && !isHeadCompass)
             return;
         
-        // Make the item invincible, glowing, etc.
-        ItemMeta meta = item.getItemMeta();
-        var headData = specialHeadData.get(headID - 1);
-        
+        // Make the item invincible, glowing, etc.        
         // Edit the item & its metadata
         meta.setFireResistant(true);
         meta.setUnbreakable(true);
         item.setItemMeta(meta);
         // Edit the entity itself
         entity.setItemStack(item);
-        entity.customName(Component.text(headData.name + "'s Head").color(headData.color));
-        entity.setCustomNameVisible(true);
+        if (isHeadCompass) {
+            if (meta.hasDisplayName()) {
+                entity.customName(meta.displayName().color(TextColor.color(0xFFFFFF)));
+                entity.setCustomNameVisible(true);
+            }
+        } else {
+            var headData = specialHeadData.get(headID - 1);
+            entity.customName(Component.text(headData.name + "'s Head").color(headData.color));
+            entity.setCustomNameVisible(true);
+        }
         entity.setGlowing(true);
         entity.setInvulnerable(true);
         entity.setPersistent(true);
