@@ -1620,6 +1620,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     rangeMin = 6.5;
                     rangeMax = 45.0;
                     startingSpeed = 3.0 * 0.8; // the wiki says it has ""80% arrow strength""
+                    delayFactor = 1.25;
                     projClass = Trident.class;
                     sound = Sound.ITEM_TRIDENT_THROW;
                     mat = Material.TRIDENT;
@@ -1820,13 +1821,18 @@ public class Bot extends ServerPlayer implements Terminator {
             botEnt.getWorld().playSound(botEnt.getEyeLocation(),
                 this.sound, 1.f, rand.nextFloat(0.9f, 1.125f));
     
-            if (projEntity instanceof AbstractArrow) {
+            if (projEntity instanceof AbstractArrow proj) {
                 // Make sure arrows/arrow-likes can't be picked up
-                AbstractArrow proj = (AbstractArrow)projEntity;
                 proj.setPickupStatus(PickupStatus.CREATIVE_ONLY);
     
-                proj.setDamage(2.0); // default bow & crossbow damage
-                proj.setCritical(true); // minecraft combat mechanics are so weird...
+                
+                if (projEntity instanceof Trident) {
+                    proj.setDamage(8.0); // default trident damage
+                    proj.setCritical(false);
+                } else {
+                    proj.setDamage(2.0); // default bow & crossbow damage
+                    proj.setCritical(true); // minecraft combat mechanics are so weird...
+                }
     
                 // Update the bow item if it's shooting
                 var itemMeta = holdingItem.getItemMeta();
@@ -1842,7 +1848,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 firingBot.punch();
             }
             // Set the potion type if it's a potion
-            if (projEntity instanceof ThrownPotion) {
+            if (projEntity instanceof ThrownPotion potion) {
                 // Create item that will define the effect
                 ItemStack potionItem = new ItemStack(
                     this.type == RangedAttackType.LingeringPotion
@@ -1852,7 +1858,6 @@ public class Bot extends ServerPlayer implements Terminator {
                 potionItem.setItemMeta(meta);
     
                 // Give that item to the projectile
-                ThrownPotion potion = (ThrownPotion)projEntity;
                 potion.setItem(potionItem);
             }
         }
