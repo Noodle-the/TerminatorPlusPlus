@@ -1210,6 +1210,7 @@ public class Bot extends ServerPlayer implements Terminator {
             org.bukkit.entity.Damageable damageable = (org.bukkit.entity.Damageable) entity;
             double healthBeforeHit = damageable.getHealth();
             
+            // Actually apply damage
             var ds = org.bukkit.damage.DamageSource.builder(DamageType.PLAYER_ATTACK);
             ds.withCausingEntity(this.getBukkitEntity());
             ds.withDirectEntity(this.getBukkitEntity());
@@ -1229,11 +1230,21 @@ public class Bot extends ServerPlayer implements Terminator {
                     , entity), 0.785);
             }
 
-            // If it didn't do any damage, check if it's probably) due to it shielding
-            if (!didAnyDamage && entity instanceof LivingEntity) {
+            if (didAnyDamage) {
+                // Also light entity on fire if using fire aspect
+                // (would love to do this before dealing damage, in case it's an entity that cooks its meat upon death or something,
+                //  but .damage() checks for shields, so we gotta do it after that)
+                if (weapon != null && weapon.containsEnchantment(Enchantment.FIRE_ASPECT)) {
+                    int fireticks = 80 * weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT);
+                    if (fireticks > damageable.getFireTicks())
+                        damageable.setFireTicks(fireticks);
+                }
+            }
+            // If it didn't do any damage, check if it's (probably) due to it shielding
+            else if (entity instanceof LivingEntity le) {
                 // this only checks if its shield is active. It could have resistance or something,
                 // but I'm okay with that bug
-                if (PlayerUtils.isShieldActive((LivingEntity)entity))
+                if (PlayerUtils.isShieldActive(le))
                 {
                     // I'm also okay with the bug of multiple people shielding around it
                     if (attacksBlockedByShieldCount < 5)
