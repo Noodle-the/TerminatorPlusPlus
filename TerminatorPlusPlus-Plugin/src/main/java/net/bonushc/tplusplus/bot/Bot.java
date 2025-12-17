@@ -144,6 +144,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private int safeTicks;
     private List<Block> standingOn = new ArrayList<>();
     private UUID targetPlayer = null;
+    private UUID lastTickTarget = null;
     private boolean inPlayerList;
 
     // For tracking stats
@@ -1219,28 +1220,9 @@ public class Bot extends ServerPlayer implements Terminator {
 
             // Send a gloating message if it killed it
             if (entity.isDead()) {
-                BotChatMessageTopic topic;
-                if (entity instanceof Player) {
-                    // Check if this is the final player
-                    boolean killedLastPlayer = true;
-                    for (Player p : Bukkit.getOnlinePlayers()) {
-                        if (!PlayerUtils.isInvincible(p.getGameMode()) &&
-                            !PlayerUtils.isBot(p) &&
-                            !p.isDead())
-                        {
-                            killedLastPlayer = false;
-                            break;
-                        }
-                    }
-                    topic = killedLastPlayer
-                        ? BotChatMessageTopic.GotTheFinalKill
-                        : BotChatMessageTopic.GotAKillPlayer;
-                }
-                else
-                    topic = BotChatMessageTopic.GotAKillNonPlayer;
-                this.trySendChatMessage(new BotChatPrompt(topic, entity), true);
+                this.trySendKillTargetChatMessage(entity);
             }
-            // Send a different gloting message if it just hit
+            // Send a different gloting message if it merely hit
             else {
                 this.trySendChatMessage(new BotChatPrompt(
                     entity instanceof Player ? BotChatMessageTopic.GotAHitPlayer : BotChatMessageTopic.GotAHitNonPlayer
@@ -2796,6 +2778,34 @@ public class Bot extends ServerPlayer implements Terminator {
         this.talkativeness = Math.clamp(val, 0.0, 1.0);
     }
     @Override
+    public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {
+        UUID uuid = entity.getUniqueId();
+        if (plugin.getManager().hasBeenDeathGloated(uuid))
+            return false;
+        BotChatMessageTopic topic;
+        if (entity instanceof Player) {
+            // Check if this is the final player
+            boolean killedLastPlayer = true;
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (!PlayerUtils.isInvincible(p.getGameMode()) &&
+                    !PlayerUtils.isBot(p) &&
+                    !p.isDead())
+                {
+                    killedLastPlayer = false;
+                    break;
+                }
+            }
+            topic = killedLastPlayer
+                ? BotChatMessageTopic.GotTheFinalKill
+                : BotChatMessageTopic.GotAKillPlayer;
+        }
+        else
+            topic = BotChatMessageTopic.GotAKillNonPlayer;
+        if (this.trySendChatMessage(new BotChatPrompt(topic, entity), true))
+            plugin.getManager().declareDeathGloated(uuid);
+        return true;
+    }
+    @Override
     public boolean trySendChatMessage(BotChatPrompt prompt, boolean alwaysSend) {
         return trySendChatMessage(prompt, 0.0, false);
     }
@@ -3266,6 +3276,16 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     @Override
+    public UUID getLastTickTarget() {
+        return this.lastTickTarget;
+    }
+
+    @Override
+    public void setLastTickTarget(UUID target) {
+        this.lastTickTarget = target;
+    }
+
+    @Override
     public double getLODFactor() {
         return (double)this.LOD / (double)LOD_MAX_LEVEL;
     }
@@ -3469,7 +3489,7 @@ public class Bot extends ServerPlayer implements Terminator {
                         // Because of the delay here, to not burden the system with expensive delays, we just do all the checks ahead of time
                         scheduler.runTaskLater(plugin, () -> {
                             bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Mourn, deadbotName), true);
-                        }, rand.nextInt(5, 30));
+                        }, rand.nextInt(10, 60));
                     }
                 }
             }

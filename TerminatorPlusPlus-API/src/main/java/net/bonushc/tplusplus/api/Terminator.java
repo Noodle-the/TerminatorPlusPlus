@@ -263,6 +263,7 @@ public interface Terminator {
     // ~ End of that section ~
 
     // Chat message stuff
+    boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
     public static final double TALKATIVENESS_MIN = 0.30;
@@ -287,6 +288,9 @@ public interface Terminator {
 
     boolean isGoalInvolvedWithEntity();
     boolean isGoalToAttackEntity();
+    
+    UUID getLastTickTarget();
+    void setLastTickTarget(UUID target);
 
     /** 1.0 is max level of detail, 0.0 is lowest */
     double getLODFactor();

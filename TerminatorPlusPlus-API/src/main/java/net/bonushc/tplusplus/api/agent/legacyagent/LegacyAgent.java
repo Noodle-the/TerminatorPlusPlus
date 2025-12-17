@@ -95,6 +95,7 @@ public class LegacyAgent extends Agent {
     protected void tick() {
     	botsInPlayerList = manager.fetch().stream().filter(t -> t.isInPlayerList()).map(b -> b.getBukkitEntity()).toList();
     	manager.fetch().forEach(this::tickBot);
+        manager.tickDeathGloats();
     }
 
     private void saveLocation(Terminator bot) {
@@ -172,7 +173,7 @@ public class LegacyAgent extends Agent {
         // FEAR CHECK
         // Occasionally interrupt what it's doing and run away from some imminent hazards
         // (this means explosives)
-        // (TNT minecarts could be abused because of their lack of ticking)
+        // (TNT minecarts could be abused because of their usual lack of ticking)
         if (bot.tickDelay(SCARED_CHECK_DELAY)) {
             int minScaredTicks = Integer.MAX_VALUE;
             int currScaredTicks;
@@ -247,10 +248,19 @@ public class LegacyAgent extends Agent {
         blockCheck.tryPreMLG(bot, botLoc);
         
         // Fucks off if it doesn't have a target or is bored
+        Entity lastTickTarget = bot.getLastTickTarget() == null ? null : Bukkit.getEntity(bot.getLastTickTarget());
+        bot.setLastTickTarget(livingTarget == null ? null : livingTarget.getUniqueId());
+        boolean indirectKillLast = lastTickTarget != null && lastTickTarget.isDead();
+        boolean indirectKillNow = livingTarget != null && livingTarget.isDead();
         if (goal == null || actualUneditedTargetLoc == null || !WorldUtils.inSameDimension(actualUneditedTargetLoc, botLoc)
-            || targetLoc == null || bot.getBoredomDelay() == 0 || (livingTarget != null && livingTarget.isDead()))
+            || targetLoc == null || bot.getBoredomDelay() == 0 || indirectKillLast || indirectKillNow)
         {
-            if (bot.getBoredomDelay() == 0)
+            // Sends a gloating message if the entity it was chasing was killed indirectly
+            if (indirectKillNow)
+                bot.trySendKillTargetChatMessage(livingTarget);
+            else if (indirectKillLast)
+                bot.trySendKillTargetChatMessage(lastTickTarget);
+            else if (bot.getBoredomDelay() == 0)
                 bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Boredom), 0.933);
             // reset goal if it needs to, except if it's indefinite
             if (bot.getBoredomDelay() != -1 || goal == null)

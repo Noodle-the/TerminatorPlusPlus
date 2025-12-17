@@ -17,6 +17,7 @@ import java.util.UUID;
 public interface BotManager {
     // can't be "protected"? really?
     // It's an interface. It's supposed to be inherited. ???
+    // EDIT: I guess I get the logic, but it doesn't check out for fields
     public static Set<UUID> allBotUUIDs = new HashSet<UUID>();
 
     Set<Terminator> fetch();
@@ -81,6 +82,12 @@ public interface BotManager {
     Terminator getBot(UUID uuid);
 
     Terminator getBot(int entityId);
+
+    boolean hasBeenDeathGloated(UUID entityUUID);
+    
+    void declareDeathGloated(UUID entityUUID);
+
+    void tickDeathGloats();
 
     boolean isMobTarget();
 

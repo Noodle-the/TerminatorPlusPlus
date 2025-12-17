@@ -38,7 +38,9 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Dictionary;
 import java.util.HashSet;
+import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -52,6 +54,8 @@ public class BotManagerImpl implements BotManager, Listener {
     private final NaturalBotSpawner natBotSpawner;
     private final Set<Terminator> bots;
     private final NumberFormat numberFormat;
+    private List<UUID> deathGloatTracker1;
+    private List<UUID> deathGloatTracker2;
 
     public boolean joinMessages = false;
     private boolean mobTarget = false;
@@ -62,6 +66,8 @@ public class BotManagerImpl implements BotManager, Listener {
         this.natBotSpawner = new NaturalBotSpawner(this, TerminatorPlusPlus.getInstance());
         this.bots = ConcurrentHashMap.newKeySet(); //should fix concurrentmodificationexception
         this.numberFormat = NumberFormat.getInstance(Locale.US);
+        this.deathGloatTracker1 = new ArrayList<UUID>();
+        this.deathGloatTracker2 = new ArrayList<UUID>();
     }
 
     @Override
@@ -316,6 +322,26 @@ public class BotManagerImpl implements BotManager, Listener {
 
     public void forEachBot(java.util.function.Consumer<? super Terminator> task) {
         bots.forEach(task);
+    }
+
+    @Override
+    public boolean hasBeenDeathGloated(UUID entityUUID) {
+        return deathGloatTracker1.contains(entityUUID)
+            || deathGloatTracker2.contains(entityUUID);
+    }
+    
+    @Override
+    public void declareDeathGloated(UUID entityUUID) {
+        deathGloatTracker1.add(entityUUID);
+    }
+    
+    @Override
+    public void tickDeathGloats() {
+        // clear from list 2 and move it down the line
+        deathGloatTracker2.clear();
+        var temp = deathGloatTracker2;
+        deathGloatTracker2 = deathGloatTracker1;
+        deathGloatTracker1 = temp;
     }
 
     @Override
