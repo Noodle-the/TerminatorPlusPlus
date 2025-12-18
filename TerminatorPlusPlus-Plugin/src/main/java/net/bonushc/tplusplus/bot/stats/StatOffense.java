@@ -29,6 +29,16 @@ public class StatOffense extends BotStat {
         // Only becomes a threat at higher levels, and not even that common at that
         return Math.max(0.0, (levelFactor() - 0.4) * 0.515);
     }
+    public double getRangerFireworkCrossbowRatio() {
+        // They (try) to use firework crossbows more at higher levels
+        // (even though it's probably always a strategically awful decision)
+        return Math.max(0.0, 0.075 + (levelFactor() + 0.25));
+    }
+    public int getFireworkCrossbowBaseCharges() {
+        // So they don't instakill you before you even have armor
+        // but yeah this gets pretty darn scary
+        return 2 + Math.round((float)levelFactor() * 4f);
+    }
 
     // Ranged attacks
     public int getRangedAttackDelay() {

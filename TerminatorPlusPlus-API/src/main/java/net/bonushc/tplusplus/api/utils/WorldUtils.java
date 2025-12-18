@@ -1,13 +1,17 @@
 package net.bonushc.tplusplus.api.utils;
 
+import java.util.Collection;
 import java.util.Random;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import net.bonushc.tplusplus.api.agent.legacyagent.LegacyMats;
@@ -57,6 +61,26 @@ public class WorldUtils {
         if (w1.getEnvironment().equals(w2.getEnvironment()))
             return v1.distance(v2);
         return Double.POSITIVE_INFINITY;
+    }
+
+    public static Collection<LivingEntity> getBotsInRange(Location l, double dist, Entity exclude) {
+        World w = l.getWorld();
+        return w.getNearbyLivingEntities(l, dist, (LivingEntity le) -> {
+            return le != null && PlayerUtils.isBot(le) && !le.equals(exclude);
+        });
+    }
+
+    public static boolean isEntityRaycastClean(Location l1, Location l2, double width, LivingEntity exclude1, LivingEntity exclude2) {
+        World w = l1.getWorld();
+        if (!w.getEnvironment().equals(l2.getWorld().getEnvironment()))
+            return false;
+        double dist = l1.distance(l2);
+        Vector dir = l2.toVector().subtract(l1.toVector()).multiply(1.0 / dist);
+        RayTraceResult result = w.rayTraceEntities(l1, dir, dist, width, (Entity e) -> {
+            return !e.equals(exclude1) && !e.equals(exclude2)
+                && e instanceof LivingEntity le && !le.isDead();
+        });
+        return result == null ? true : result.getHitEntity() == null;
     }
 
     public static void breakWithEffects(Block block, ItemStack tool, boolean makeParticles) {

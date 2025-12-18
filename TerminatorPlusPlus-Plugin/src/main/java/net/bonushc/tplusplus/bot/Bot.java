@@ -32,6 +32,7 @@ import net.bonushc.tplusplus.utils.NMSUtils;
 // import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.util.HSVLike;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
@@ -95,6 +96,7 @@ import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
@@ -119,6 +121,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
+
+import org.bukkit.entity.Firework;
 
 public class Bot extends ServerPlayer implements Terminator {
     
@@ -1269,10 +1273,10 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // This is performed every tick it can attack, as a possible substitute
         // so it probably shouldn't do something every tick.
-        int bowWeight = 0, crossbowWeight = 0, pufferfishWeight = 0,
-            tridentChance = 0, spawneggWeight = 0, windchargeWeight = 0,
-            potionWeight = 0, tntWeight = 0, wackyWeight = 0,
-            noActionWeight = 0;
+        int bowWeight = 0, crossbowWeight = 0, fireworkCrossbowWeight = 0,
+            pufferfishWeight = 0, tridentChance = 0, spawneggWeight = 0,
+            windchargeWeight = 0, potionWeight = 0, tntWeight = 0,
+            wackyWeight = 0, noActionWeight = 0;
         switch (this.panache) {
             case Normal:
                 bowWeight = 25;
@@ -1283,15 +1287,16 @@ public class Bot extends ServerPlayer implements Terminator {
                 break;
             case Ranger:
                 bowWeight = 350;
-                crossbowWeight = 125;
-                windchargeWeight = 190;
+                crossbowWeight = (int)Math.round(160 * this.statOffense.getRangerFireworkCrossbowRatio());
+                fireworkCrossbowWeight = 160 - crossbowWeight;
+                windchargeWeight = 160;
                 wackyWeight = 18;
                 noActionWeight = 1_000;
                 break;
             case Angler:
-                tridentChance = 250;
-                pufferfishWeight = 200;
-                wackyWeight = 12;
+                tridentChance = 225;
+                pufferfishWeight = 175;
+                wackyWeight = 9;
                 noActionWeight = 1_000;
                 break;
             case Alchemist:
@@ -1321,19 +1326,31 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
+            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 2.5, 0.9))
+                return false;
             return tryInitiateRangedAttack(target, RangedAttackType.Bow);
         }, bowWeight);
         // Crossbow
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
+            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 2.0, 0.75))
+                return false;
             return tryInitiateRangedAttack(target, RangedAttackType.Crossbow);
         }, crossbowWeight);
+        // Firework Crossbow
+        attacks.addValue((LivingEntity target) -> {
+            if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
+                return false;
+            if (!passesSimpleProjectileSafetyChecks(target, 2.5, 4.0, 1.2))
+                return false;
+            return tryInitiateRangedAttack(target, RangedAttackType.FireworkCrossbow);
+        }, fireworkCrossbowWeight);
         // Pufferfish
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
-            boolean againstPlayer = target != null && target instanceof Player;
+            boolean againstPlayer = target instanceof Player;
             return againstPlayer
                 && tryFishBucketAttack(target.getLocation(), EntityType.PUFFERFISH);
         }, pufferfishWeight);
@@ -1347,7 +1364,7 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
-            boolean againstPlayer = target != null && target instanceof Player;
+            boolean againstPlayer = target instanceof Player;
             if (!againstPlayer)
                 return false;
             // Randomly choose entity to spawn
@@ -1418,6 +1435,20 @@ public class Bot extends ServerPlayer implements Terminator {
         if (attacks.isEmpty())
             return null;
         return attacks.getRandom();
+    }
+
+    /** Quick and (hopefully) cheap tests for the safety of shooting a projectile at a target without friendly fire */
+    private boolean passesSimpleProjectileSafetyChecks(LivingEntity target, double meDist, double youDist, double rayWidth) {
+        LivingEntity botEnt = this.getBukkitEntity();
+        Location l1 = botEnt.getEyeLocation();
+        Location l2 = target.getEyeLocation(); // (it doesn't necessarily shoot at eye level, but it's good enough)
+        if (meDist > 0.0 && !WorldUtils.getBotsInRange(l1, meDist, botEnt).isEmpty())
+            return false;
+        if (youDist > 0.0 && !WorldUtils.getBotsInRange(l2, youDist, botEnt).isEmpty())
+            return false;
+        if (rayWidth > 0.0 && !WorldUtils.isEntityRaycastClean(l1, l2, rayWidth, botEnt, target))
+            return false;
+        return true;
     }
 
     @Override 
@@ -1598,8 +1629,8 @@ public class Bot extends ServerPlayer implements Terminator {
             Material mat = null;
             switch (type) {
                 case Bow:
-                    rangeMin = 9;
-                    rangeMax = 50;
+                    rangeMin = 9.0;
+                    rangeMax = 50.0;
                     startingSpeed = 3.0; // normal bow speed
                     projClass = Arrow.class;
                     sound = Sound.ENTITY_ARROW_SHOOT;
@@ -1607,11 +1638,19 @@ public class Bot extends ServerPlayer implements Terminator {
                     timer = 21 + (int)Math.round(Math.random() * 4);
                     useUsingAnimation = true;
                     break;
+                case FireworkCrossbow:
+                    rangeMin = 10.0;
+                    rangeMax = 60.0; // if only to scare them :)
+                    delayFactor = 1.8;
+                    projClass = Firework.class;
                 case Crossbow:
-                    rangeMin = 6.0;
-                    rangeMax = 35.0;
+                    if (projClass == null) {
+                        rangeMin = 6.0;
+                        rangeMax = 35.0;
+                        projClass = Arrow.class;
+                        delayFactor = 1.0;
+                    }
                     startingSpeed = 3.15; // normal crossbow speed
-                    projClass = Arrow.class;
                     sound = Sound.ITEM_CROSSBOW_SHOOT;
                     mat = Material.CROSSBOW;
                     timer = 6 + (int)Math.round(Math.random() * 5); // just to "aim"
@@ -1669,8 +1708,12 @@ public class Bot extends ServerPlayer implements Terminator {
             if (itemMeta != null) {
                 if (itemMeta instanceof PotionMeta potionMeta)
                     potionMeta.setBasePotionType((PotionType)this.extraData);
-                else if (itemMeta instanceof CrossbowMeta crossbowMeta)
-                    crossbowMeta.addChargedProjectile(new ItemStack(Material.ARROW));
+                else if (itemMeta instanceof CrossbowMeta crossbowMeta) {
+                    if (type == RangedAttackType.FireworkCrossbow)
+                        crossbowMeta.addChargedProjectile(new ItemStack(Material.FIREWORK_ROCKET));
+                    else
+                        crossbowMeta.addChargedProjectile(new ItemStack(Material.ARROW));
+                }
                 holdingItem.setItemMeta(itemMeta);
             }
         }
@@ -1821,19 +1864,62 @@ public class Bot extends ServerPlayer implements Terminator {
             botEnt.getWorld().playSound(botEnt.getEyeLocation(),
                 this.sound, 1.f, rand.nextFloat(0.9f, 1.125f));
     
-            if (projEntity instanceof AbstractArrow proj) {
+            if (projEntity instanceof AbstractArrow arrow) {
                 // Make sure arrows/arrow-likes can't be picked up
-                proj.setPickupStatus(PickupStatus.CREATIVE_ONLY);
-    
+                arrow.setPickupStatus(PickupStatus.CREATIVE_ONLY);
                 
                 if (projEntity instanceof Trident) {
-                    proj.setDamage(8.0); // default trident damage
-                    proj.setCritical(false);
+                    arrow.setDamage(8.0); // default trident damage
+                    arrow.setCritical(false);
                 } else {
-                    proj.setDamage(2.0); // default bow & crossbow damage
-                    proj.setCritical(true); // minecraft combat mechanics are so weird...
+                    arrow.setDamage(2.0); // default bow & crossbow damage
+                    arrow.setCritical(true); // minecraft combat mechanics are so weird...
                 }
     
+                // Update the bow item as if it's shooting
+                var itemMeta = holdingItem.getItemMeta();
+                if (itemMeta instanceof CrossbowMeta crossbowMeta) {
+                    crossbowMeta.setChargedProjectiles(null);
+                    holdingItem.setItemMeta(itemMeta);
+                }
+                firingBot.setItem(holdingItem);
+            }
+            if (projEntity instanceof Firework firework) {
+                // Create & set firework data
+                ItemStack fireworkItem = new ItemStack(Material.FIREWORK_ROCKET);
+                FireworkMeta meta = (FireworkMeta)fireworkItem.getItemMeta();
+                meta.setPower(rand.nextInt(2, 4));
+                List<FireworkEffect> effects = new ArrayList<FireworkEffect>(6);
+                HSVLike baseColor = bot.chatMessageColor.asHSV();
+                int additionalEffects = bot.statOffense.getFireworkCrossbowBaseCharges();
+                for (int i = Math.min(6, additionalEffects + rand.nextInt(0, 2)); i > 0; i--) {
+                    Color effectCol = ColorUtils.fromHSV(
+                        MathUtils.clamp(baseColor.h() + (float)rand.nextDouble(-0.05, 0.05), 0f, 1f),
+                        MathUtils.clamp(baseColor.s() + (float)rand.nextDouble(-0.2, 0.2), 0f, 1f),
+                        MathUtils.clamp(baseColor.v() + (float)rand.nextDouble(-0.2, 0.2), 0f, 1f));
+                    var builder = FireworkEffect.builder();
+                    builder.with(switch (rand.nextInt(0, 8)) {
+                        case 0 -> FireworkEffect.Type.CREEPER;
+                        case 1 -> FireworkEffect.Type.STAR;
+                        case 2 -> FireworkEffect.Type.BALL_LARGE;
+                        case 3 -> FireworkEffect.Type.BURST;
+                        case 4 -> FireworkEffect.Type.BURST;
+                        default -> FireworkEffect.Type.BALL;
+                    });
+                    builder.withColor(effectCol);
+                    if (rand.nextFloat() < 0.15f) builder.withTrail();
+                    if (rand.nextFloat() < 0.25f) builder.withFlicker();
+                    if (rand.nextFloat() < 0.3f) {
+                        if (rand.nextFloat() < 0.5f) // to white
+                            builder.withFade(Color.fromRGB(0xFAFAFA));
+                        else // to black
+                            builder.withFade(Color.fromRGB(0x333333));
+                    }
+                    effects.add(builder.build());
+                }
+                meta.addEffects(effects);
+                firework.setFireworkMeta(meta);
+
                 // Update the bow item if it's shooting
                 var itemMeta = holdingItem.getItemMeta();
                 if (itemMeta instanceof CrossbowMeta crossbowMeta) {
@@ -1853,7 +1939,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 ItemStack potionItem = new ItemStack(
                     this.type == RangedAttackType.LingeringPotion
                     ? Material.LINGERING_POTION : Material.SPLASH_POTION);
-                PotionMeta meta = (PotionMeta) potionItem.getItemMeta();
+                PotionMeta meta = (PotionMeta)potionItem.getItemMeta();
                 meta.setBasePotionType((PotionType)this.extraData);
                 potionItem.setItemMeta(meta);
     

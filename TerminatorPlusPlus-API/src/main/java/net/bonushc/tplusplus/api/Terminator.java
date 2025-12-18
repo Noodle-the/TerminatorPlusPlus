@@ -338,6 +338,7 @@ public interface Terminator {
     public static enum RangedAttackType {
         Bow,
         Crossbow,
+        FireworkCrossbow,
         Trident,
         SplashPotion,
         LingeringPotion,
