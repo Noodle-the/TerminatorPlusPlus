@@ -1224,9 +1224,8 @@ public class Bot extends ServerPlayer implements Terminator {
             boolean didAnyDamage = healthBeforeHit > damageable.getHealth();
 
             // Send a gloating message if it killed it
-            if (entity.isDead()) {
+            if (entity.isDead())
                 this.trySendKillTargetChatMessage(entity);
-            }
             // Send a different gloting message if it merely hit
             else {
                 this.trySendChatMessage(new BotChatPrompt(
@@ -2881,8 +2880,10 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {
-        UUID uuid = entity.getUniqueId();
-        if (plugin.getManager().hasBeenDeathGloated(uuid))
+        if (entity == null)
+            return false;
+        UUID targetUUID = entity.getUniqueId();
+        if (plugin.getManager().hasBeenDeathGloated(targetUUID))
             return false;
         BotChatMessageTopic topic;
         if (entity instanceof Player) {
@@ -2903,75 +2904,79 @@ public class Bot extends ServerPlayer implements Terminator {
         }
         else
             topic = BotChatMessageTopic.GotAKillNonPlayer;
-        if (this.trySendChatMessage(new BotChatPrompt(topic, entity), true))
-            plugin.getManager().declareDeathGloated(uuid);
+        if (!this.trySendChatMessage(new BotChatPrompt(topic, entity), true))
+            return false;
+        TerminatorPlusPlus.log(Level.WARNING, "~" + this.getBotName() + " sent message~");
+        plugin.getManager().declareDeathGloated(targetUUID);
         return true;
     }
     @Override
     public boolean trySendChatMessage(BotChatPrompt prompt, boolean alwaysSend) {
-        return trySendChatMessage(prompt, 0.0, false);
+        return trySendChatMessage(prompt, 0.0, alwaysSend);
     }
     @Override
     public boolean trySendChatMessage(BotChatPrompt prompt, double extraFailChance) {
         return trySendChatMessage(prompt, extraFailChance, false);
     }
     private boolean trySendChatMessage(BotChatPrompt prompt, double extraFailChance, boolean alwaysSend) {
-        // extra check so invis bots (with no armor) don't talk
-        double effectiveTalkativeness = this.talkativeness;
-        if (this.getBukkitEntity().hasPotionEffect(PotionEffectType.INVISIBILITY)) {
-            double visibility = 1.0;
-            var item = this.getItemBySlot(EquipmentSlot.HEAD);
-            if (item == null || item.isEmpty()) visibility -= 0.15;
-            item = this.getItemBySlot(EquipmentSlot.BODY);
-            if (item == null || item.isEmpty()) visibility -= 0.4;
-            item = this.getItemBySlot(EquipmentSlot.LEGS);
-            if (item == null || item.isEmpty()) visibility -= 0.35;
-            item = this.getItemBySlot(EquipmentSlot.FEET);
-            if (item == null || item.isEmpty()) visibility -= 0.1;
-            effectiveTalkativeness = Math.max(0.0, effectiveTalkativeness * visibility);
+        if (!TerminatorPlusPlus.doBotsTalk())
+            return false;
+
+        if (!alwaysSend) {
+            if (Math.random() < extraFailChance)
+                return false;
+
+            // extra check so invis bots (with no armor) don't talk
+            double effectiveTalkativeness = this.talkativeness;
+            if (this.getBukkitEntity().hasPotionEffect(PotionEffectType.INVISIBILITY)) {
+                double visibility = 1.0;
+                var item = this.getItemBySlot(EquipmentSlot.HEAD);
+                if (item == null || item.isEmpty()) visibility -= 0.15;
+                item = this.getItemBySlot(EquipmentSlot.BODY);
+                if (item == null || item.isEmpty()) visibility -= 0.4;
+                item = this.getItemBySlot(EquipmentSlot.LEGS);
+                if (item == null || item.isEmpty()) visibility -= 0.35;
+                item = this.getItemBySlot(EquipmentSlot.FEET);
+                if (item == null || item.isEmpty()) visibility -= 0.1;
+                effectiveTalkativeness = Math.max(0.0, effectiveTalkativeness * visibility);
+            }
+            if (Math.random() >= effectiveTalkativeness)
+                return false;
         }
         
-        if (TerminatorPlusPlus.doBotsTalk() &&
-            (alwaysSend ||
-            (Math.random() < effectiveTalkativeness
-            && Math.random() >= extraFailChance)))
-        {
-            // Get the message first
-            String genMessage = prompt.generateChatMessage(this.chatPersonality, this.panache);
-            net.kyori.adventure.text.Component message;
-            
-            // Sending it in chat is easy
-            if (TerminatorPlusPlus.doBotsTalkInChat()) {
-                // Generate the message w/ the username (and possibly with color)
-                message = net.kyori.adventure.text.Component.text('<' + this.displayName + "> ").append(
-                    TerminatorPlusPlus.isChatColored() ?
-                    net.kyori.adventure.text.Component.text(genMessage, this.chatMessageColor)
-                    :
-                    net.kyori.adventure.text.Component.text(genMessage));
+        // Get the message first
+        String genMessage = prompt.generateChatMessage(this.chatPersonality, this.panache);
+        net.kyori.adventure.text.Component message;
+        
+        // Sending it in chat is easy
+        if (TerminatorPlusPlus.doBotsTalkInChat()) {
+            // Generate the message w/ the username (and possibly with color)
+            message = net.kyori.adventure.text.Component.text('<' + this.displayName + "> ").append(
+                TerminatorPlusPlus.isChatColored()
+                ? net.kyori.adventure.text.Component.text(genMessage, this.chatMessageColor)
+                : net.kyori.adventure.text.Component.text(genMessage));
 
-                // Just send it to all players
-                if (!TerminatorPlusPlus.isBotChatProximity())
-                    plugin.sendGlobalChatMessage(message);
-                // Except for if it has to have a proximity check
-                else {
-                    Location botLoc = this.getLocation();
-                    for (Player p : plugin.getServer().getOnlinePlayers()) {
-                        if (WorldUtils.realDistance(botLoc, p.getLocation()) <= TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS)
-                            p.sendMessage(message);
-                    }
+            // Just send it to all players
+            if (!TerminatorPlusPlus.isBotChatProximity())
+                plugin.sendGlobalChatMessage(message);
+            // Except for if it has to have a proximity check
+            else {
+                Location botLoc = this.getLocation();
+                for (Player p : plugin.getServer().getOnlinePlayers()) {
+                    if (WorldUtils.realDistance(botLoc, p.getLocation()) <= TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS)
+                        p.sendMessage(message);
                 }
             }
-            // Putting it above its head is a little more difficult
-            if (TerminatorPlusPlus.doBotsTalkAboveHeads())
-            {
-                message = net.kyori.adventure.text.Component.text(genMessage, this.chatMessageColor);
-                // But we don't have to worry about it. Send it off to another method to worry about!
-                plugin.getChatWorldManager()
-                    .createOverheadChatMessage(this.getBukkitEntity(), message);
-            }
-            return true;
         }
-        return false;
+        // Putting it above its head is a little more difficult
+        if (TerminatorPlusPlus.doBotsTalkAboveHeads())
+        {
+            message = net.kyori.adventure.text.Component.text(genMessage, this.chatMessageColor);
+            // But we don't have to worry about it. Send it off to another method to worry about!
+            plugin.getChatWorldManager()
+                .createOverheadChatMessage(this.getBukkitEntity(), message);
+        }
+        return true;
     }
 
     // The higher this value is, the closer the Y is to the original (asymptotically)

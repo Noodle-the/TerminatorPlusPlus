@@ -1,39 +1,5 @@
 package net.bonushc.tplusplus.api.agent.legacyagent;
 
-import com.google.common.base.Optional;
-
-import net.bonushc.tplusplus.api.BotManager;
-import net.bonushc.tplusplus.api.Terminator;
-import net.bonushc.tplusplus.api.TerminatorPlusPlusAPI;
-import net.bonushc.tplusplus.api.agent.Agent;
-import net.bonushc.tplusplus.api.event.BotDamageByPlayerEvent;
-import net.bonushc.tplusplus.api.event.BotDeathEvent;
-import net.bonushc.tplusplus.api.event.BotFallDamageEvent;
-import net.bonushc.tplusplus.api.event.TerminatorLocateTargetEvent;
-import net.bonushc.tplusplus.api.goals.*;
-import net.bonushc.tplusplus.api.goals.Goal.EndGoal;
-import net.bonushc.tplusplus.api.talking.BotChatPrompt;
-import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
-import net.bonushc.tplusplus.api.utils.BotUtils;
-import net.bonushc.tplusplus.api.utils.MathUtils;
-import net.bonushc.tplusplus.api.utils.PlayerUtils;
-import net.bonushc.tplusplus.api.utils.WorldUtils;
-
-import org.bukkit.*;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.Waterlogged;
-import org.bukkit.block.data.type.Door;
-import org.bukkit.block.data.type.TrapDoor;
-import org.bukkit.entity.*;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
-import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.BoundingBox;
-import org.bukkit.util.Vector;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -45,6 +11,57 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.TrapDoor;
+import org.bukkit.entity.Boat;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Raider;
+import org.bukkit.entity.TNTPrimed;
+import org.bukkit.entity.Vex;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import com.google.common.base.Optional;
+
+import net.bonushc.tplusplus.api.BotManager;
+import net.bonushc.tplusplus.api.Terminator;
+import net.bonushc.tplusplus.api.TerminatorPlusPlusAPI;
+import net.bonushc.tplusplus.api.agent.Agent;
+import net.bonushc.tplusplus.api.event.BotDamageByPlayerEvent;
+import net.bonushc.tplusplus.api.event.BotDeathEvent;
+import net.bonushc.tplusplus.api.event.BotFallDamageEvent;
+import net.bonushc.tplusplus.api.event.TerminatorLocateTargetEvent;
+import net.bonushc.tplusplus.api.goals.FleeGoal;
+import net.bonushc.tplusplus.api.goals.Goal;
+import net.bonushc.tplusplus.api.goals.Goal.EndGoal;
+import net.bonushc.tplusplus.api.talking.BotChatPrompt;
+import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
+import net.bonushc.tplusplus.api.utils.BotUtils;
+import net.bonushc.tplusplus.api.utils.MathUtils;
+import net.bonushc.tplusplus.api.utils.PlayerUtils;
+import net.bonushc.tplusplus.api.utils.WorldUtils;
 
 // Yes, this code is very unoptimized, I know.
 public class LegacyAgent extends Agent {

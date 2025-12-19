@@ -38,14 +38,13 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.Dictionary;
 import java.util.HashSet;
-import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class BotManagerImpl implements BotManager, Listener {
@@ -54,8 +53,9 @@ public class BotManagerImpl implements BotManager, Listener {
     private final NaturalBotSpawner natBotSpawner;
     private final Set<Terminator> bots;
     private final NumberFormat numberFormat;
-    private List<UUID> deathGloatTracker1;
-    private List<UUID> deathGloatTracker2;
+    private static final int DEATH_GLOAT_TRACKER_BUFFER_SIZE = 4;
+    private final List<List<UUID>> deathGloatTrackers;
+    private int deathGloatTrackerI;
 
     public boolean joinMessages = false;
     private boolean mobTarget = false;
@@ -66,8 +66,11 @@ public class BotManagerImpl implements BotManager, Listener {
         this.natBotSpawner = new NaturalBotSpawner(this, TerminatorPlusPlus.getInstance());
         this.bots = ConcurrentHashMap.newKeySet(); //should fix concurrentmodificationexception
         this.numberFormat = NumberFormat.getInstance(Locale.US);
-        this.deathGloatTracker1 = new ArrayList<UUID>();
-        this.deathGloatTracker2 = new ArrayList<UUID>();
+        deathGloatTrackers = new ArrayList<List<UUID>>(DEATH_GLOAT_TRACKER_BUFFER_SIZE);
+        for (int i = 0; i < DEATH_GLOAT_TRACKER_BUFFER_SIZE; ++i) {
+            deathGloatTrackers.add(new ArrayList<UUID>());
+        }
+        this.deathGloatTrackerI = 0;
     }
 
     @Override
@@ -326,22 +329,33 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public boolean hasBeenDeathGloated(UUID entityUUID) {
-        return deathGloatTracker1.contains(entityUUID)
-            || deathGloatTracker2.contains(entityUUID);
+        for (int i = 0; i < deathGloatTrackers.size(); ++i) {
+            if (deathGloatTrackers.get(i).contains(entityUUID))
+                return true;
+        }
+        return false;
+    }
+
+    @Override
+    public int ticksSinceBeenDeathGloated(UUID entityUUID) {
+        for (int wrapped, i = 0; i < deathGloatTrackers.size(); ++i) {
+            wrapped = (deathGloatTrackerI + i) % deathGloatTrackers.size();
+            if (deathGloatTrackers.get(wrapped).contains(entityUUID))
+                return wrapped;
+        }
+        return -1;
     }
     
     @Override
     public void declareDeathGloated(UUID entityUUID) {
-        deathGloatTracker1.add(entityUUID);
+        deathGloatTrackers.get(deathGloatTrackerI).add(entityUUID);
     }
     
     @Override
     public void tickDeathGloats() {
-        // clear from list 2 and move it down the line
-        deathGloatTracker2.clear();
-        var temp = deathGloatTracker2;
-        deathGloatTracker2 = deathGloatTracker1;
-        deathGloatTracker1 = temp;
+        // step onwards to next last used list
+        deathGloatTrackerI = (deathGloatTrackerI + 1) % deathGloatTrackers.size();
+        deathGloatTrackers.get(deathGloatTrackerI).clear();
     }
 
     @Override
@@ -447,6 +461,7 @@ public class BotManagerImpl implements BotManager, Listener {
                 for (Player p : player.getLocation().getNearbyPlayers(
                     TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS))
                 {
+                    TerminatorPlusPlus.log(Level.INFO, "- chat trying to send to player: " + p.getName());
                     // (ghosts can only send messages to ghosts)
                     if (!isGhost || p.getGameMode() == GameMode.SPECTATOR)
                         p.sendMessage(finalChatMessage);
@@ -472,9 +487,11 @@ public class BotManagerImpl implements BotManager, Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         
-        Terminator bot = getBot(event.getEntity().getEntityId());
+        // Proximity death messages for bots
+        Player player = event.getEntity();
+        Terminator bot = getBot(player.getEntityId());
         if (bot != null) {
-            // Call normal death functions
+            // Call bot-specific death functions
             agent.onBotDeath(new BotDeathEvent(event, bot));
 
             // Only send the death message to nearby players if proximity chat is on
@@ -496,6 +513,38 @@ public class BotManagerImpl implements BotManager, Listener {
                         p.sendMessage(deathMessage);
                 }
             }
+        }
+        else if (TerminatorPlusPlus.doBotsTalk() && !PlayerUtils.isInvincible(player.getGameMode())) {
+            // Check back in two ticks, and if nobody's gloated yet, well, someone's gotta do it.
+            final UUID deadUUID = player.getUniqueId();
+            final Location deathLoc = player.getLocation();
+            Bukkit.getScheduler().runTaskLater(TerminatorPlusPlus.getInstance(), () -> {
+                if (this.hasBeenDeathGloated(deadUUID))
+                    return;
+
+                // Find the nearest bot able to talk
+                double tempDist;
+                double dist =
+                    (TerminatorPlusPlus.doBotsTalkInChat()
+                    && !TerminatorPlusPlus.doBotsTalkAboveHeads()
+                    && TerminatorPlusPlus.isBotChatProximity())
+                    ? TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS
+                    : Double.POSITIVE_INFINITY;
+                Terminator closest = null;
+                for (Terminator t : this.bots) {
+                    if (!t.isBotAlive())
+                        continue;
+                    tempDist = WorldUtils.realDistanceSquared(deathLoc, t.getLocation());
+                    if (tempDist >= dist)
+                        continue;
+                    dist = tempDist;
+                    closest = t;
+                }
+
+                // If we found something, then make it say a few words
+                if (closest != null)
+                    closest.trySendKillTargetChatMessage(Bukkit.getEntity(deadUUID));
+            }, 2);
         }
     }
 

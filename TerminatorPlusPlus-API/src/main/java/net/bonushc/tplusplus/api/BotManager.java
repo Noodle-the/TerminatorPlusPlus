@@ -84,6 +84,8 @@ public interface BotManager {
     Terminator getBot(int entityId);
 
     boolean hasBeenDeathGloated(UUID entityUUID);
+
+    int ticksSinceBeenDeathGloated(UUID entityUUID);
     
     void declareDeathGloated(UUID entityUUID);
 
