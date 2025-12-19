@@ -105,6 +105,7 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -2906,7 +2907,6 @@ public class Bot extends ServerPlayer implements Terminator {
             topic = BotChatMessageTopic.GotAKillNonPlayer;
         if (!this.trySendChatMessage(new BotChatPrompt(topic, entity), true))
             return false;
-        TerminatorPlusPlus.log(Level.WARNING, "~" + this.getBotName() + " sent message~");
         plugin.getManager().declareDeathGloated(targetUUID);
         return true;
     }
@@ -3255,15 +3255,18 @@ public class Bot extends ServerPlayer implements Terminator {
         this.goal = null;
         // Some personalities have a set overriding starting/boredom goal
         if (isBotOfTemperment(Temperment.Mellow)) {
+            // (this one doesn't attack if not provoked)
             // chance to wander
-            if (rand < 0.725)
+            if (rand < 0.6)
                 newGoal = new WanderGoal(425, this.getLocation(), true);
+            // chance to follow, but it's chill about it :)
+            else if (rand < 0.725)
+                newGoal = tryCreateFollowGoal(false);
             // otherwise it builds some bullshit
-            else
+            if (newGoal == null)
                 newGoal = new PlaceBlockGoal(
                     WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 6.5, SearchBlockMode.PlaceMode()),
                     this.getSillyBuildingBlock(), 150);
-            // this one doesn't attack if not provoked.
         }
         else if (isBotOfTemperment(Temperment.Aggressive)) {
             // Always attack
@@ -3303,7 +3306,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 extraRandomMobAttackChance += 0.1;
             }
             else if (isBotOfTemperment(Temperment.Aggressive)) {
-                extraRandomMobAttackChance += 0.05; // (don't do it by that much because you mostly want to fight the player)
+                extraRandomMobAttackChance += 0.05; // (don't do it by that much because you mostly want to fight players)
                 doNonAttackGoals = false;
             }
 
@@ -3311,10 +3314,13 @@ public class Bot extends ServerPlayer implements Terminator {
             if (newGoal == null) {
                 if (doNonAttackGoals) {
                     // chance to wander
-                    if (rand < 0.35)
+                    if (rand < 0.325)
                         newGoal = new WanderGoal(450, this.getLocation(), true);
+                    // chance to follow a player around
+                    else if (rand < 0.4)
+                        trySetFollowGoal(!isBotOfTemperment(Temperment.Mellow)); // mellow bots should never get here, but it's a principled lifestyle
                     // chance to build some bullshit
-                    else if (rand < 0.5)
+                    else if (rand < 0.525)
                         newGoal = new PlaceBlockGoal(
                             WorldUtils.getRandomBlockAboveGround(this.getLocation(), 2.0, 8.0, SearchBlockMode.PlaceMode()),
                             this.getSillyBuildingBlock(), 325);
@@ -3334,6 +3340,45 @@ public class Bot extends ServerPlayer implements Terminator {
         }
         else
             this.setGoal(newGoal);
+    }
+
+    @Override
+    public FollowGoal tryCreateFollowGoal(boolean canMenace) {
+        // Find nearest player
+        Location loc = this.getLocation();
+        Player nearest = null;
+        double distSqd, minDistSqd = 300.0 * 300.0; // max of like 300 blocks for feasibility reasons
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (PlayerUtils.isBot(p) || PlayerUtils.isInvincible(p.getGameMode()))
+                continue;
+            distSqd = WorldUtils.realDistanceSquared(loc, p.getLocation());
+            if (distSqd >= minDistSqd)
+                continue;
+            minDistSqd = distSqd;
+            nearest = p;
+        }
+
+        if (nearest == null)
+            return null;
+        return createFollowGoal(nearest.getUniqueId(), canMenace);
+    }
+    @Override
+    public FollowGoal createFollowGoal(@NotNull UUID specifiedTarget, boolean canMenace) {
+        // it should do this for a while (35 to 90 seconds)
+        int boredTime = 700 + (int)(Math.random() * 1_100);
+        return new FollowGoal(boredTime, this, specifiedTarget, canMenace);
+    }
+    @Override
+    public boolean trySetFollowGoal(boolean canMenace) {
+        FollowGoal goal = tryCreateFollowGoal(canMenace);
+        if (goal == null)
+            return false;
+        this.setGoal(goal);
+        return true;
+    }
+    @Override
+    public void setFollowGoal(@NotNull UUID target, boolean canMenace) {
+        this.setGoal(this.createFollowGoal(target, canMenace));
     }
 
     @Override

@@ -2,6 +2,7 @@ package net.bonushc.tplusplus.api;
 
 import com.mojang.authlib.GameProfile;
 
+import net.bonushc.tplusplus.api.goals.FollowGoal;
 import net.bonushc.tplusplus.api.goals.Goal;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt;
 import net.bonushc.tplusplus.api.utils.WeightedList;
@@ -20,6 +21,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.List;
@@ -283,7 +285,13 @@ public interface Terminator {
     // (mostly context-independent)    
     void selfSetNewGoal();
 
-    void setAttackGoal(); // set the goal to its default attack mode
+    FollowGoal tryCreateFollowGoal(boolean canMenace);
+    FollowGoal createFollowGoal(@NotNull UUID target, boolean canMenace);
+    boolean trySetFollowGoal(boolean canMenace);
+    void setFollowGoal(@NotNull UUID target, boolean canMenace);
+
+    /** Set the goal to its default attack mode */
+    void setAttackGoal();
     void setAttackGoal(UUID specifiedTarget);
 
     boolean isGoalInvolvedWithEntity();

@@ -87,7 +87,7 @@ public class LegacyAgent extends Agent {
     private final Map<BukkitRunnable, Integer> mining = new HashMap<>();
     public boolean offsets = true;
     private List<LivingEntity> botsInPlayerList;
-    private EnumTargetGoal goal;
+    private EnumTargetGoal targetType;
 
     public static final Set<EntityType> CUSTOM_MOB_LIST = new HashSet<>();
     public static CustomListMode customListMode = CustomListMode.CUSTOM;
@@ -95,7 +95,7 @@ public class LegacyAgent extends Agent {
     public LegacyAgent(BotManager manager, Plugin plugin) {
         super(manager, plugin);
 
-        this.goal = EnumTargetGoal.NEAREST_VULNERABLE_PLAYER;
+        this.targetType = EnumTargetGoal.NEAREST_VULNERABLE_PLAYER;
         this.blockCheck = new LegacyBlockCheck(this, plugin);
     }
 
@@ -1871,18 +1871,18 @@ public class LegacyAgent extends Agent {
     }
     
     public EnumTargetGoal getTargetType() {
-        return goal;
+        return targetType;
     }
 
-    public void setTargetType(EnumTargetGoal goal) {
-        this.goal = goal;
+    public void setTargetType(EnumTargetGoal targetType) {
+        this.targetType = targetType;
     }
 
     private LivingEntity locateTarget(Terminator bot, Location loc, EnumTargetGoal... targetGoal) {
         LivingEntity botLE = bot.getBukkitEntity();
         LivingEntity result = null;
 
-        EnumTargetGoal g = goal;
+        EnumTargetGoal g = targetType;
         if (targetGoal.length > 0) g = targetGoal[0];
         switch (g) {
             default:

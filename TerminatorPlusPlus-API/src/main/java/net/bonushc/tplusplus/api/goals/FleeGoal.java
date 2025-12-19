@@ -85,6 +85,7 @@ public class FleeGoal extends Goal {
         Entity e = Bukkit.getEntity(attacker);
         return e == null ? null : e.getLocation();
         // this doesn't account for the entity being in another dimension but... whatever I don't care that much
+        // (actually the location's dimension is tested anyways so it's chill)
     }
     @Override
     public double getDoubleData() {

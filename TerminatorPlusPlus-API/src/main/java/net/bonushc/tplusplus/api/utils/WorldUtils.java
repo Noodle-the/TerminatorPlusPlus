@@ -242,13 +242,13 @@ public class WorldUtils {
             throw new IllegalArgumentException("Max radius cannot be smaller than the min radius");
 
         Random rand = new Random();
-        double theta, radius;
+        double theta = 0.0, radius = 0.0;
         Location loc = null, temp;
         int maxHeight = center.getWorld().getLogicalHeight(), minHeight = center.getWorld().getMinHeight();
 
         for (int i = 0; i < MAX_RANDOM_TRIES; i++) {
             theta = rand.nextDouble(minRadians, maxRadians);
-            radius = rand.nextDouble() * (maxRadius - minRadius) + minRadius;
+            radius = rand.nextDouble(minRadius, maxRadius);
             loc = center.clone().add(Math.sin(theta) * radius, 0.0, Math.cos(theta) * radius);
             loc.setY(Math.clamp(loc.getY(), minHeight, maxHeight));
             temp = getBlockAboveGroundSameXZ(loc, searchMode);
