@@ -197,11 +197,11 @@ public class Bot extends ServerPlayer implements Terminator {
     private PanacheExtra panacheExtra;
     private int usedSkillPoints;
     private int origAvailableSkillPoints;
-    private StatArmor statArmor;
-    private StatConstitution statConstitution;
-    private StatMobility statMobility;
-    private StatOffense statOffense;
-    private StatToolsAndWeapons statToolsAndWeapons;
+    private final StatArmor statArmor;
+    private final StatConstitution statConstitution;
+    private final StatMobility statMobility;
+    private final StatOffense statOffense;
+    private final StatToolsAndWeapons statToolsAndWeapons;
     private Goal goal;
     private int boredomTicks;
 
@@ -500,17 +500,17 @@ public class Bot extends ServerPlayer implements Terminator {
         }
 
         switch (cause) {
-            case TimedOut:
+            case TimedOut -> {
                 TerminatorPlusPlus.log(Level.INFO, "Bot \"" + this.displayName +
                     "\" deleting itself because it hasn't near by a player in a long time ("
                     + String.format("%.2f", (this.lowestLODTicks / 20.0 / 60.0)) + " minutes)"
                     + extraDebugInfo);
-                break;
-            case Unloaded:
+            }
+            case Unloaded -> {
                 TerminatorPlusPlus.log(Level.INFO, "Bot \"" + this.displayName +
                     "\" deleting itself because it has been unloaded"
                     + extraDebugInfo);
-                break;
+            }
         }
 
         this.removeBot();
@@ -882,11 +882,11 @@ public class Bot extends ServerPlayer implements Terminator {
         if (tickDelay(POSITION_UPDATE_INTERVAL)) {
             var be = this.getBukkitEntity();
             Location loc = be.getLocation();
-            new ClientboundPlayerPositionPacket(
+            sendPacket(new ClientboundPlayerPositionPacket(
                 loc.getX(), loc.getY(), loc.getZ(),
                 be.getYaw(), be.getPitch(),
                 RelativeMovement.ALL,
-                Integer.MAX_VALUE);
+                Integer.MAX_VALUE));
         }
 
         doTick();
@@ -2297,9 +2297,8 @@ public class Bot extends ServerPlayer implements Terminator {
             chance = 1.0;
 
         // this one is done in LegacyAgent, so the tick check has to be done here
-        if (chance > Math.random()) {
+        if (chance > Math.random())
             return true;
-        }
         return false;
     }
     @Override
@@ -2364,9 +2363,8 @@ public class Bot extends ServerPlayer implements Terminator {
         // Clamp it just in case
         chance = Math.max(chance, 0.06667);
 
-        if (chance > Math.random()) {
+        if (chance > Math.random())
             return true;
-        }
         return false;
     }
     @Override
@@ -2395,9 +2393,8 @@ public class Bot extends ServerPlayer implements Terminator {
         if (this.LOD <= LOD_ALWAYS_PLACE_BLOCK_LEVEL)
             chance = 1.0;
 
-        if (chance > Math.random()) {
+        if (chance > Math.random())
             return true;
-        }
         return false;
     }
 
@@ -2541,41 +2538,41 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @SuppressWarnings("unchecked")
     private static final WeightedList<Material> SILLY_BLOCKS = new WeightedList<Material>(
-        new WeightedList.Pair<Material, Integer>(Material.BRICK_WALL, 100),
-        new WeightedList.Pair<Material, Integer>(Material.ACACIA_FENCE, 70),
-        new WeightedList.Pair<Material, Integer>(Material.IRON_BARS, 130),
-        new WeightedList.Pair<Material, Integer>(Material.SEA_LANTERN, 100),
-        new WeightedList.Pair<Material, Integer>(Material.GLOWSTONE, 100),
-        new WeightedList.Pair<Material, Integer>(Material.TORCH, 800),
-        new WeightedList.Pair<Material, Integer>(Material.WAXED_WEATHERED_CUT_COPPER_STAIRS, 130),
-        new WeightedList.Pair<Material, Integer>(Material.RED_WOOL, 40),
-        new WeightedList.Pair<Material, Integer>(Material.ORANGE_WOOL, 40),
-        new WeightedList.Pair<Material, Integer>(Material.GREEN_WOOL, 40),
-        new WeightedList.Pair<Material, Integer>(Material.WHITE_WOOL, 40),
-        new WeightedList.Pair<Material, Integer>(Material.YELLOW_GLAZED_TERRACOTTA, 40),
-        new WeightedList.Pair<Material, Integer>(Material.PINK_GLAZED_TERRACOTTA, 40),
-        new WeightedList.Pair<Material, Integer>(Material.MAGENTA_GLAZED_TERRACOTTA, 40),
-        new WeightedList.Pair<Material, Integer>(Material.GLASS, 400),
-        new WeightedList.Pair<Material, Integer>(Material.LIME_STAINED_GLASS, 70),
-        new WeightedList.Pair<Material, Integer>(Material.BLACK_CANDLE, 50),
-        new WeightedList.Pair<Material, Integer>(Material.CYAN_CANDLE, 50),
-        new WeightedList.Pair<Material, Integer>(Material.COARSE_DIRT, 60),
-        new WeightedList.Pair<Material, Integer>(Material.ROOTED_DIRT, 60),
-        new WeightedList.Pair<Material, Integer>(Material.NETHER_WART_BLOCK, 50),
-        new WeightedList.Pair<Material, Integer>(Material.WARPED_WART_BLOCK, 50),
-        new WeightedList.Pair<Material, Integer>(Material.DRIED_KELP_BLOCK, 60),
-        new WeightedList.Pair<Material, Integer>(Material.CRAFTING_TABLE, 700),
-        new WeightedList.Pair<Material, Integer>(Material.CHEST, 525),
-        new WeightedList.Pair<Material, Integer>(Material.TRAPPED_CHEST, 50),
-        new WeightedList.Pair<Material, Integer>(Material.BARREL, 300),
-        new WeightedList.Pair<Material, Integer>(Material.STONECUTTER, 400),
-        new WeightedList.Pair<Material, Integer>(Material.SCAFFOLDING, 500),
-        new WeightedList.Pair<Material, Integer>(Material.OAK_LOG, 80),
-        new WeightedList.Pair<Material, Integer>(Material.BIRCH_LOG, 80),
-        new WeightedList.Pair<Material, Integer>(Material.LOOM, 300),
-        new WeightedList.Pair<Material, Integer>(Material.COMPOSTER, 300),
-        new WeightedList.Pair<Material, Integer>(Material.CAKE, 400),
-        new WeightedList.Pair<Material, Integer>(Material.TNT, 350)
+        new WeightedList.Pair<>(Material.BRICK_WALL, 100),
+        new WeightedList.Pair<>(Material.ACACIA_FENCE, 70),
+        new WeightedList.Pair<>(Material.IRON_BARS, 130),
+        new WeightedList.Pair<>(Material.SEA_LANTERN, 100),
+        new WeightedList.Pair<>(Material.GLOWSTONE, 100),
+        new WeightedList.Pair<>(Material.TORCH, 800),
+        new WeightedList.Pair<>(Material.WAXED_WEATHERED_CUT_COPPER_STAIRS, 130),
+        new WeightedList.Pair<>(Material.RED_WOOL, 40),
+        new WeightedList.Pair<>(Material.ORANGE_WOOL, 40),
+        new WeightedList.Pair<>(Material.GREEN_WOOL, 40),
+        new WeightedList.Pair<>(Material.WHITE_WOOL, 40),
+        new WeightedList.Pair<>(Material.YELLOW_GLAZED_TERRACOTTA, 40),
+        new WeightedList.Pair<>(Material.PINK_GLAZED_TERRACOTTA, 40),
+        new WeightedList.Pair<>(Material.MAGENTA_GLAZED_TERRACOTTA, 40),
+        new WeightedList.Pair<>(Material.GLASS, 400),
+        new WeightedList.Pair<>(Material.LIME_STAINED_GLASS, 70),
+        new WeightedList.Pair<>(Material.BLACK_CANDLE, 50),
+        new WeightedList.Pair<>(Material.CYAN_CANDLE, 50),
+        new WeightedList.Pair<>(Material.COARSE_DIRT, 60),
+        new WeightedList.Pair<>(Material.ROOTED_DIRT, 60),
+        new WeightedList.Pair<>(Material.NETHER_WART_BLOCK, 50),
+        new WeightedList.Pair<>(Material.WARPED_WART_BLOCK, 50),
+        new WeightedList.Pair<>(Material.DRIED_KELP_BLOCK, 60),
+        new WeightedList.Pair<>(Material.CRAFTING_TABLE, 700),
+        new WeightedList.Pair<>(Material.CHEST, 525),
+        new WeightedList.Pair<>(Material.TRAPPED_CHEST, 50),
+        new WeightedList.Pair<>(Material.BARREL, 300),
+        new WeightedList.Pair<>(Material.STONECUTTER, 400),
+        new WeightedList.Pair<>(Material.SCAFFOLDING, 500),
+        new WeightedList.Pair<>(Material.OAK_LOG, 80),
+        new WeightedList.Pair<>(Material.BIRCH_LOG, 80),
+        new WeightedList.Pair<>(Material.LOOM, 300),
+        new WeightedList.Pair<>(Material.COMPOSTER, 300),
+        new WeightedList.Pair<>(Material.CAKE, 400),
+        new WeightedList.Pair<>(Material.TNT, 350)
     );
     @Override
     public Material getSillyBuildingBlock() {
@@ -2608,67 +2605,73 @@ public class Bot extends ServerPlayer implements Terminator {
         return Material.COOKED_BEEF;
     }
     private Material tryGetFoodItem(Panache p, double r) {
-        if (p.equals(Panache.Pyromaniac)) {
-            // it. cooks things
-            if (r < 0.1) return Material.COOKED_COD;
-            if (r < 0.2) return Material.COOKED_RABBIT;
-            if (r < 0.3) return Material.COOKED_SALMON;
-            if (r < 0.45) return Material.BAKED_POTATO;
-        }
-        else if (p.equals(Panache.Ranger)) {
-            // it hunts game; poaching victims
-            if (r < 0.1) return Material.RABBIT;
-            if (r < 0.2) return Material.COOKED_RABBIT;
-            if (r < 0.3) return Material.RABBIT_STEW;
-            if (r < 0.4) return Material.CHICKEN;
-            if (r < 0.5) return Material.COOKED_CHICKEN;
-        }
-        else if (p.equals(Panache.Angler)) {
-            // self explanatory
-            if (r < 0.10) return Material.SALMON;
-            if (r < 0.25) return Material.COOKED_SALMON;
-            if (r < 0.35) return Material.COD;
-            if (r < 0.50) return Material.COOKED_COD;
-            if (r < 0.60) return Material.TROPICAL_FISH;
-            if (r < 0.75) return Material.DRIED_KELP;
-            // I would put pufferfish here but I think I might sometimes make them eat it so maybe not
-        }
-        else if (p.equals(Panache.Alchemist)) {
-            // it does wacky experiments or something
-            // I'd love to put suspicious stew right here but that's require a lot of specialized code...
-            if (r < 0.2) return Material.HONEY_BOTTLE;
-            if (r < 0.3) return Material.MUSHROOM_STEW;
-            if (r < 0.4) return Material.GOLDEN_CARROT;
-        }
-        else if (p.equals(Panache.Summoner)) {
-            // it has access to exotic animals (wish there were more...)
-            // yeah, I guess this one just uses creative or something
-            if (r < 0.2) return Material.COOKIE;
-            if (r < 0.3) return Material.GOLDEN_CARROT;
-            if (r < 0.4) return Material.PUMPKIN_PIE;
+        switch(p) {
+            case Panache.Pyromaniac -> {
+                // it. cooks things
+                if (r < 0.1) return Material.COOKED_COD;
+                if (r < 0.2) return Material.COOKED_RABBIT;
+                if (r < 0.3) return Material.COOKED_SALMON;
+                if (r < 0.45) return Material.BAKED_POTATO;
+            }
+            case Panache.Ranger -> {
+                // it hunts game; poaching victims
+                if (r < 0.1) return Material.RABBIT;
+                if (r < 0.2) return Material.COOKED_RABBIT;
+                if (r < 0.3) return Material.RABBIT_STEW;
+                if (r < 0.4) return Material.CHICKEN;
+                if (r < 0.5) return Material.COOKED_CHICKEN;
+            }
+            case Panache.Angler -> {
+                // self explanatory
+                if (r < 0.10) return Material.SALMON;
+                if (r < 0.25) return Material.COOKED_SALMON;
+                if (r < 0.35) return Material.COD;
+                if (r < 0.50) return Material.COOKED_COD;
+                if (r < 0.60) return Material.TROPICAL_FISH;
+                if (r < 0.75) return Material.DRIED_KELP;
+                // I would put pufferfish here but I think I might sometimes make them eat it so maybe not
+            }
+            case Panache.Alchemist -> {
+                // it does wacky experiments or something
+                // I'd love to put suspicious stew right here but that's require a lot of specialized code...
+                if (r < 0.2) return Material.HONEY_BOTTLE;
+                if (r < 0.3) return Material.MUSHROOM_STEW;
+                if (r < 0.4) return Material.GOLDEN_CARROT;
+            }
+            case Panache.Summoner -> {
+                // it has access to exotic animals (wish there were more...)
+                // yeah, I guess this one just uses creative or something
+                if (r < 0.2) return Material.COOKIE;
+                if (r < 0.3) return Material.GOLDEN_CARROT;
+                if (r < 0.4) return Material.PUMPKIN_PIE;
+            }
+            default -> { return null; }
         }
         return null;
     }
     private Material tryGetFoodItem(Temperment t, double r) {
-        if (t.equals(Temperment.Aggressive)) {
-            if (r < 0.2) return Material.COOKED_CHICKEN;
-            if (r < 0.3) return Material.ROTTEN_FLESH;
-            if (r < 0.4) return Material.COOKED_MUTTON;
-        }
-        else if (t.equals(Temperment.Fearful)) {
-            // this one's food sucks!
-            if (r < 0.3) return Material.COOKIE;
-            if (r < 0.4) return Material.MELON_SLICE;
-            if (r < 0.5) return Material.DRIED_KELP;
-        }
-        else if (t.equals(Temperment.Mellow)) {
-            // this one's a vegan or something!
-            if (r < 0.3) return Material.PUMPKIN_PIE;
-            if (r < 0.4) return Material.BEETROOT;
-            if (r < 0.5) return Material.SWEET_BERRIES;
-            if (r < 0.65) return Material.APPLE;
-            if (r < 0.85) return Material.POTATO;
-            return Material.CARROT;
+        switch (t) {
+            case Temperment.Aggressive -> {
+                if (r < 0.2) return Material.COOKED_CHICKEN;
+                if (r < 0.3) return Material.ROTTEN_FLESH;
+                if (r < 0.4) return Material.COOKED_MUTTON;
+            }
+            case Temperment.Fearful -> {
+                // this one's food sucks!
+                if (r < 0.3) return Material.COOKIE;
+                if (r < 0.4) return Material.MELON_SLICE;
+                if (r < 0.5) return Material.DRIED_KELP;
+            }
+            case Temperment.Mellow -> {
+                // this one's a vegan or something!
+                if (r < 0.3) return Material.PUMPKIN_PIE;
+                if (r < 0.4) return Material.BEETROOT;
+                if (r < 0.5) return Material.SWEET_BERRIES;
+                if (r < 0.65) return Material.APPLE;
+                if (r < 0.85) return Material.POTATO;
+                return Material.CARROT;
+            }
+            default -> { return null; }
         }
         return null;
     }
@@ -2676,7 +2679,7 @@ public class Bot extends ServerPlayer implements Terminator {
     public ItemStack getPanacheItem() {
         Random rand = new Random();
         double roll = rand.nextDouble();
-        Material m = null;
+        Material m;
         int count = 1;
         switch (this.panache) {
             case Pyromaniac:
@@ -2752,7 +2755,6 @@ public class Bot extends ServerPlayer implements Terminator {
             default:
                 return null;
         }
-        // if (m == null) return null;
         ItemStack item = new ItemStack(m, count);
         // Damage it if it's damageable
         ItemMeta meta = item.getItemMeta();
@@ -3020,11 +3022,6 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     @Override
-    public boolean calcLineOfSight(Object entity) {
-        return this.hasLineOfSight((Entity)entity);
-    }
-
-    @Override
     public Temperment getBotTemperment() {
         return this.temperment;
     }
@@ -3122,12 +3119,12 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     private void setNewNameAndSendPackets(String name) {
-        // // Turns out this doesn't work because the bot is a mock-player, and the game profile fake username overrides
-        // // any custom entity name given... oh well...
-        // // ^ that stuff is NOT true by the way! it's because the packets just weren't getting distributed
-        // // actually it's a completely different issue; there's not an easy way to change the bot's game profile.
-        // this.getBukkitEntity().setCustomName(name);
-        // sendPacket(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
+        // Turns out this doesn't work because the bot is a mock-player, and the game profile's fake username overrides
+        // any custom entity name given... oh well...
+        // ^ that stuff is NOT true by the way! it's because the packets just weren't getting distributed
+        // actually it's a completely different issue; there's not an easy way to change the bot's game profile.
+        this.getBukkitEntity().setCustomName(name);
+        sendPacket(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
     }
 
     @Override
@@ -3151,9 +3148,8 @@ public class Bot extends ServerPlayer implements Terminator {
         }
 
         // Reset the name if it has to
-        if (newVerbosity >= 1) {
+        if (newVerbosity >= 1)
             setDebugInfoAsName();
-        }
         else
             setNewNameAndSendPackets(this.displayName);
 
@@ -3236,7 +3232,7 @@ public class Bot extends ServerPlayer implements Terminator {
         }
 
         // Select one and try to attack it if we found any
-        if (possibleEntities.size() > 0) {
+        if (!possibleEntities.isEmpty()) {
             UUID selected = possibleEntities.get(
                 MathUtils.clamp(
                     (int)(Math.random() * possibleEntities.size()),
@@ -3370,10 +3366,10 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public boolean trySetFollowGoal(boolean canMenace) {
-        FollowGoal goal = tryCreateFollowGoal(canMenace);
-        if (goal == null)
+        FollowGoal followGoal = tryCreateFollowGoal(canMenace);
+        if (followGoal == null)
             return false;
-        this.setGoal(goal);
+        this.setGoal(followGoal);
         return true;
     }
     @Override
@@ -4319,6 +4315,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private void finishEatingFood(ItemStack item) {
         this.completeUsingItem();
         // The rest of this is unimplemented for now.
+        // (it will remain this way probably)
 
         // Play burp sound (may be redundant?)
         World w = this.getLocation().getWorld();

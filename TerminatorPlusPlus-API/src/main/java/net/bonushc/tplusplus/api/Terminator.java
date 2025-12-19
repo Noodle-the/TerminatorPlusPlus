@@ -82,6 +82,7 @@ public interface Terminator {
     }
     // Helper used in a couple other places
     public static class PanacheComparator implements Comparator<Entry<Panache, Integer>> {
+        @Override
         public int compare(Entry<Panache, Integer> e1, Entry<Panache, Integer> e2) {
             return e1.getValue().compareTo(e2.getValue());
         }
@@ -276,8 +277,6 @@ public interface Terminator {
     // function to apply to the Y values of vectors for when the bot is figuring out where to go
     // (for dep-prioritizing vertical movement when tracking something far away)
     double transformMoveY(double baseY, double horizDist);
-
-    boolean calcLineOfSight(Object entity); // this has to be done genericly due to type conflicts or something
 
     void setGoal(Goal goal);
 
