@@ -209,9 +209,14 @@ public class Bot extends ServerPlayer implements Terminator {
 
     // Chat
     /** Min interval it can attempt to make conversation */
-    private static final int CHAT_CONVERSATIONAL_DELAY = 250;
-    private static final double CHAT_CONVERSATIONAL_CHANCE_BASE = 1.0;//0.05; // this will probably happen a lot
-    private static final double CHAT_CONVERSATIONAL_CHANCE_FOLLOWING = 0.25;
+    private static final int CHAT_CONVERSATIONAL_START_DELAY = 250;
+    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 1.0;//0.05; // this will probably happen a lot
+    private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.25;
+    /** on top of normal talkativeness check */
+    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.33;
+    private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 4;
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_MIN = 60;
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_MAX = 140;
     private BotChatPersonality chatPersonality;
     private double talkativeness;
     private TextColor chatMessageColor;
@@ -880,13 +885,13 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // If it's in a good mood, and there's some players (or other bots) nearby,
         // sometimes try to make some friendly conversation
-        if (this.tickDelay(CHAT_CONVERSATIONAL_DELAY)
+        if (this.tickDelay(CHAT_CONVERSATIONAL_START_DELAY)
             && !this.isAngry()
             && Math.random() > this.getEffectiveTalkativeness())
         {
             Player p = null;
             // Extra chance to talk to the player it's following (if it is)
-            if (Math.random() > CHAT_CONVERSATIONAL_CHANCE_FOLLOWING &&
+            if (Math.random() > CHAT_CONVERSATION_START_CHANCE_FOLLOWING &&
                 goal instanceof FollowGoal followGoal)
             {
                 org.bukkit.entity.Entity potentialP = Bukkit.getEntity(followGoal.getFollowingTarget());
@@ -896,7 +901,7 @@ public class Bot extends ServerPlayer implements Terminator {
             }
             // Otherwise there's a chance to randomly talk to someone nearby
             if (p == null &&
-                Math.random() > CHAT_CONVERSATIONAL_CHANCE_BASE)
+                Math.random() > CHAT_CONVERSATION_START_CHANCE_BASE)
             {
                 Location l = this.getLocation();
                 World w = l.getWorld();
@@ -927,13 +932,8 @@ public class Bot extends ServerPlayer implements Terminator {
                         new BotChatConversationInfo(p)),
                     true);
                 // Possibly queue up bot response if it's talking to one
-                // TODO implement this ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                // if (sent && p instanceof Terminator otherBot) {
-                //     scheduler.runTaskLater(plugin, () -> {
-
-                //     }, );
-                //     // have to make this function recursive :((((
-                // }
+                if (sent && p instanceof Terminator otherBot)
+                    otherBot.tryRespondToBotConversation(this, CHAT_CONVERSATION_BOT_MAX_DEPTH);
             }
         }
 
@@ -2971,9 +2971,34 @@ public class Bot extends ServerPlayer implements Terminator {
         return this.chatPersonality;
     }
     @Override
-    public boolean respondToBotConversationInChat(Terminator other) {
-        // TODO implement me ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-        return false;
+    public void tryRespondToBotConversation(Terminator other, int maxDepth) {
+        if (other == null || maxDepth < 1)
+            return;
+        // Copy all normal checks out here so we don't waste the scheduler's time
+        if (this.isAngry())
+            return;
+        Random rand = new Random();
+        if (rand.nextDouble() >= CHAT_CONVERSATION_BOT_CONTINUE_CHANCE)
+            return;
+        if (rand.nextDouble() >= this.getEffectiveTalkativeness())
+            return;
+        
+        scheduler.runTaskLater(plugin, () -> {
+            if (this.isAngry())
+                return;
+            // (decided it was funnier if bots can respond to dead ones)
+            // if (!other.isBotAlive())
+            //     return;
+
+            // Actually send the message
+            BotChatPrompt prompt = new BotChatPrompt(
+                BotChatPrompt.BotChatMessageTopic.ConversationRespondBot, (Player)other);
+            this.trySendChatMessage(prompt, true);
+
+            // maybe try to respond... again!
+            if (maxDepth > 1)
+                other.tryRespondToBotConversation(this, maxDepth - 1);
+        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_MIN, CHAT_CONVERSATIONAL_INTERVAL_MAX));
     }
     @Override
     public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {

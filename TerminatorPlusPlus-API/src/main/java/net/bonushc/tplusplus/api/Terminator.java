@@ -269,7 +269,7 @@ public interface Terminator {
     // ~ End of that section ~
 
     // Chat message stuff
-    boolean respondToBotConversationInChat(Terminator other);
+    void tryRespondToBotConversation(Terminator other, int maxDepth);
     boolean trySendKillTargetChatMessage(Entity entity);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
