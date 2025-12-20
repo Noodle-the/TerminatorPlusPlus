@@ -15,6 +15,7 @@ import net.bonushc.tplusplus.api.utils.PlayerUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.botspawning.NaturalBotSpawner;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -421,7 +422,8 @@ public class BotManagerImpl implements BotManager, Listener {
     @EventHandler
     public void onPlayerChat(AsyncChatEvent event) {
         final Player player = event.getPlayer();
-        final Location loc = player.getLocation();
+        if (PlayerUtils.isBot(player))
+            return;
         final Component message = event.message();
         final boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
         final boolean proximity = TerminatorPlusPlus.isBotChatProximity();
@@ -464,7 +466,6 @@ public class BotManagerImpl implements BotManager, Listener {
                 for (Player p : player.getLocation().getNearbyPlayers(
                     TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS))
                 {
-                    TerminatorPlusPlus.log(Level.INFO, "- chat trying to send to player: " + p.getName());
                     // (ghosts can only send messages to ghosts)
                     if (!isGhost || p.getGameMode() == GameMode.SPECTATOR)
                         p.sendMessage(finalChatMessage);
@@ -487,6 +488,7 @@ public class BotManagerImpl implements BotManager, Listener {
         }
 
         // Do a check for nearby bots (but only really nearby), because they may want to reply
+        final Location loc = player.getLocation();
         var nearbyBots = new PriorityQueue<Entry<Terminator, Double>>(new BotDistComparator());
         for (Terminator t : this.bots) {
             double dist = WorldUtils.realDistance(loc, t.getLocation());
@@ -497,9 +499,8 @@ public class BotManagerImpl implements BotManager, Listener {
         // Poll the nearest (max of 2) that are willing to speak on this matter
         if (!nearbyBots.isEmpty()) {
             int probablySpoken = 0;
-            String messageStr = message.toString().toLowerCase();
-            do
-            {
+            String messageStr = ((TextComponent)message).content().toLowerCase();
+            do {
                 if (nearbyBots.remove().getKey().tryRespondToPlayerConversation(player, messageStr))
                     ++probablySpoken;
             } while (!nearbyBots.isEmpty()

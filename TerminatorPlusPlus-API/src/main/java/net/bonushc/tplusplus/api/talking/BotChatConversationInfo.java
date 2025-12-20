@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 import net.bonushc.tplusplus.api.Terminator;
+import net.bonushc.tplusplus.api.utils.ChatUtils;
+import net.bonushc.tplusplus.api.utils.ShuffledArray;
 
 public class BotChatConversationInfo {
     private final Player p;
@@ -26,13 +28,13 @@ public class BotChatConversationInfo {
     private static final String PLUG = "<context>";
     // I could make these ShuffledArray's, but there's not too many of each,
     // and they shouldn't come up too often so I think the saved complexity is worth it
-    private static final String[] PHRASES_HOLD_DIAMOND = new String[] {
+    private static final ShuffledArray<String> PHRASES_HOLD_DIAMOND = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> feeling generous<punct question>",
         "<entity name><punct comma> got enough to share with the class<punct question>",
         "Stop flaunting your wealth, <entity name><punct>",
         "Drop the diamonds, <entity name><punct excited>",
-    };
-    private static final String[] PHRASES_HOLD = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_HOLD = new ShuffledArray<>(new String[] {
         "Nice <context> you got there<punct comma> <entity name><punct excited>",
         "<excl big><punct excited> Is that a <context><punct excited question>",
         "<entity name><punct comma> what're you holding that <context> for<punct question>",
@@ -43,36 +45,36 @@ public class BotChatConversationInfo {
         "Carrying a <context><punct excited question> <entity name> must be a <pronoun good><punct excited>",
         "<entity name>'s <context> is <adj good><punct excited>",
         "Hand over the <context><punct comma> <entity name><punct>",
-    };
-    private static final String[] PHRASES_ARMOR = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_ARMOR = new ShuffledArray<>(new String[] {
         "You really think that <context> will save you<punct question>",
         "<entity name>'s <context> is doing them no favors<punct pensive>",
         "<entity name><punct comma> upgrade your <context><punct>",
         "<entity name><punct excited> <adj good> <context><punct excited>",
         "<entity name><punct comma> <adj bad> <context><punct pensive>",
         "Gimme that <context><punct comma> <entity name><punct>",
-    };
-    private static final String[] PHRASES_MANY_ARROWS = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_MANY_ARROWS = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you look like a pincushion<punct excited>",
         "<entity name> is looking like a hedgehog<punct pensive>",
         "Bad day at the arrow factory<punct comma> <entity name><punct question>",
-    };
-    private static final String[] PHRASES_ON_FIRE = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_ON_FIRE = new ShuffledArray<>(new String[] {
         "<entity name><punct excited> You're on fire<punct excited>",
         "<entity name><punct excited> Get to water quick<punct excited>",
         "<entity name><punct comma> wish I could help you<punct pensive>",
         "<entity name><punct comma> your gameplay is fire<punct excited>",
         "Burn<punct comma> <entity name><punct comma> burn<punct>",
         "Looks like it burns<punct comma> <entity name><punct pensive>",
-    };
-    private static final String[] PHRASES_IN_WATER = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_IN_WATER = new ShuffledArray<>(new String[] {
         "Breaststroke<pucnt comma> <entity name><punct>",
         "<entity name><pucnt comma> you forgot your swimsuit<punct>",
         "<entity name> really does need a bath<punct>",
         "Try not to drown, <entity name><pucnt pensive>",
         "Everybody, <entity name>'s drowning<pucnt excited>",
-    };
-    private static final String[] PHRASES_LOW_HEALTH = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_LOW_HEALTH = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you're a <context> heart hero<punct excited>",
         "Check tab<punct exclamation> <entity name>'s on <context> hearts<punct excited>",
         "<entity name><punct comma> need some help<punct excited question>",
@@ -81,153 +83,155 @@ public class BotChatConversationInfo {
         "<entity name> needs healing<punct excited>",
         "<entity name>'s a noob lol",
         "<entity name> might be noobing out<punct pensive>",
-    };
-    private static final String[] PHRASES_SPRINTING = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_SPRINTING = new ShuffledArray<>(new String[] {
         "What's got you in such a hurry<punct comma> <entity name><punct question>",
         "<entity name> doesn't have time for this<punct>",
         "Run<punct comma> <entity name><punct excited>",
         "Get that exercise<punct comma> <entity name><punct excited>",
         "<entity name><punct comma> <excl><punct comma> get that cardio<punct excited>",
-    };
-    private static final String[] PHRASES_SNEAKING = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_SNEAKING = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> what are we sneaking for<punct question>",
         "<entity name><punct comma> what's the holdup<punct question>",
         "Careful <entity name><punct excited>",
         "Get a move on<punct comma> <entity name><punct>",
-    };
-    private static final String[] PHRASES_HUNGRY = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_HUNGRY = new ShuffledArray<>(new String[] {
         "Eat something<punct comma> <entity name><punct>",
         "<entity name><punct comma> are you out of food<punct question>",
         "<entity name><punct comma> could you spare a morsel<punct question>",
-    };
-    private static final String[] PHRASES_SLEEPING = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_SLEEPING = new ShuffledArray<>(new String[] {
         "Nighty night <entity name><punct>",
         "Sweet dreams <entity name><punct excited>",
         "<entity name><punct excited> Wake up<punct excited>",
         "<entity name><punct comma> this is no time for dozing off<punct pensive>",
-    };
-    private static final String[] PHRASES_EXP_LEVEL = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_EXP_LEVEL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> enchant<punct excited> You've got <context> levels<punct excited>",
-    };
-    private static final String[] PHRASES_OPERATOR = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_OPERATOR = new ShuffledArray<>(new String[] {
         "<entity name> is an op<punct>",
         "<entity name><punct comma> could you /give me some food<punct question>",
         "<entity name><punct comma> /kill @r PLEASE<punct excited>",
         "Someone needs to /deop <entity name><punct pensive>",
-    };
-    private static final String[] PHRASES_TEMPERMENT_NORMAL = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_TEMPERMENT_NORMAL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you're so completely normal<punct>",
         "<entity name> isn't a <pronoun good> or a <pronoun bad><punct>",
         "I'd share a <noun good> with <entity name><punct>",
         "Please play for content<pucnt comma> <entity name><punct excited>",
         "<excl><punct excited> <entity name> is so uninteresting<punct excited>",
-    };
-    private static final String[] PHRASES_TEMPERMENT_MELLOW = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_TEMPERMENT_MELLOW = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you're the chillest bot I know<punct>",
         "<excl><punct comma> <entity name><punct comma> let's hang out sometime<punct excited>",
         "<entity name> wouldn't hurt a <adj bad> fly<punct>",
         "<entity name> deserves a <noun good><punct excited>",
         "<entity name> might seem chill<punct pensive> But I know the real you <entity name><punct>",
-    };
-    private static final String[] PHRASES_TEMPERMENT_AGGRESSIVE = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_TEMPERMENT_AGGRESSIVE = new ShuffledArray<>(new String[] {
         "<entity name> is a <adj bad> psycho<punct excited>",
         "<entity name> would even hurt a <adj good> fly<punct excited>",
         "Everybody stay away from <entity name><punct excited>",
         "Please mellow out, <entity name><punct pensive>",
         "<entity name> is a real softie on the inside<punct>",
         "I hate <noun bad> like <entity name> hates <noun good><noun good><punct>",
-    };
-    private static final String[] PHRASES_TEMPERMENT_FEARFUL = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_TEMPERMENT_FEARFUL = new ShuffledArray<>(new String[] {
         "Grow a spine<punct comma> <entity name><punct>",
         "Hey <entity name><punct comma> BOO<punct excited>",
         "I heard <entity name> has <phobia><punct>",
         "Hey <entity name><punct comma> is it true you have <phobia><punct question>",
         "<entity name><punct comma> you're giving me <phobia> <adv bad><punct>",
-    };
-    private static final String[] PHRASES_PANACHE_NORMAL = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_NORMAL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> your combat skills are <adj good> adequate<punct>",
         "<entity name><punct comma> I find you <adv noun> plain<punct pensive>",
         "<entity name>'s idea of a good day is <noun good><punct>",
         "I don't think you're half <adj bad><punct comma> <entity name><punct>",
         "Anybody else think <entity name> is boring<punct excited question>",
-    };
-    private static final String[] PHRASES_PANACHE_ANGLER = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_ANGLER = new ShuffledArray<>(new String[] {
         "<excl big><punct comma> I think <entity name> has scurvy<punct pensive>",
         "<entity name> sure does catch a good fish<punct>",
         "<entity name> called me a landlubber<punct pensive> <excl pain><punct excited>",
         "<punct big><punct excited> Pretty sure <entity name> is illiterate<punct pensive>",
         "<entity name> reeks <adv bad><punct pensive>",
-    };
-    private static final String[] PHRASES_PANACHE_ALCHEMIST = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_ALCHEMIST = new ShuffledArray<>(new String[] {
         "<excl scared><punct excited> Pretty sure <entity name> is doping<punct pensive>",
         "<clause><punct comma> <entity name> is not sober<punct>",
         "<entity name> is <adv good> intelligent<punct excited>",
         "<entity name><punct comma> when did you get blaze powder<punct excited question>",
         "<entity name><punct comma> hand me some of those potions<punct>",
-    };
-    private static final String[] PHRASES_PANACHE_PYROMANIAC = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_PYROMANIAC = new ShuffledArray<>(new String[] {
         "<entity name> is an arsonist<punct pensive> <excl scared><punct excited>",
         "<entity name><punct comma> be careful with that TNT<punct pensive>",
         "<entity name> sure likes to blow <adj bad> stuff up<punct>",
         "<entity name><punct comma> cool it with the pyromania<pucnt> I've got <phobia><punct excited>",
         "I didn't burn your house down<pucnt comma> <entity name> did",
-    };
-    private static final String[] PHRASES_PANACHE_RANGER = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_RANGER = new ShuffledArray<>(new String[] {
         "<entity name> saw what you did<punct>",
         "<entity name><punct excited> Don't shoot<punct comma> I'm friendly<punct excited>",
         "<entity name>'s got 20/20 vision<punct>",
         "<entity name><punct comma> I foun your sniper's nest<punct>",
         "<excl scared><punct excited> Put that bow away <entity name><punct excited>",
-    };
-    private static final String[] PHRASES_PANACHE_SUMMONER = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_PANACHE_SUMMONER = new ShuffledArray<>(new String[] {
         "I think <entity name> is hacking<punct pensive>",
         "<entity name><punct comma> spawn eggs are cheating<punct pensive>",
         "<excl scared><punct excited> I saw <entity name> TP<punct excited>",
         "<entity name><punct comma> hand me some of those notch apples<punct pensive>",
         "<entity name><punct comma> do you ever play fair<punct question>",
-    };
-    private static final String[] PHRASES_CHAT_PERSONALITY_NORMAL = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_CHAT_PERSONALITY_NORMAL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you talk so normal<punct pensive>",
         "I can't stand <entity name>'s <adj bad> banality<punct excited>",
         "<excl><punct comma> <entity name> doesn't get out enough<punct>",
         "<entity name> is both <adj good> and <adj bad><punct>",
         "<clause><punct comma> <entity name> is <adv good> typical<punct pensive>",
-    };
-    private static final String[] PHRASES_CHAT_PERSONALITY_MANIC = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_CHAT_PERSONALITY_MANIC = new ShuffledArray<>(new String[] {
         "Please slow down<punct comma> <entity name><punct pensive>",
         "Did anyone hear what <entity name> just said<punct excited question> <excl pain><punct pensive>",
         "Take a chill pull<punct comma> <entity name><punct>",
         "Calm down for just one second of your <adj bad> life<punct comma> <entity name><punct excited>",
         "<excl excited><punct excited> <excl big><punct excited> <entity name><punct excited>",
-    };
-    private static final String[] PHRASES_CHAT_PERSONALITY_WIMP = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_CHAT_PERSONALITY_WIMP = new ShuffledArray<>(new String[] {
         "I could beat up <entity name><punct>",
         "<excl><punct> We need to protect <entity name> at all costs<punct excited>",
         "<entity name><punct pensive> are you doing okay<punct pensive><punct question>",
         "<entity name> couldn't hurt a fly<punct> <excl excited><punct excited>",
         "<entity name><punct comma> I'm going to have to ask you to speak up<punct>",
-    };
-    private static final String[] PHRASES_CHAT_PERSONALITY_FREAK = new String[] {
+    });
+    private static final ShuffledArray<String> PHRASES_CHAT_PERSONALITY_FREAK = new ShuffledArray<>(new String[] {
         "<excl scared><punct pensive> Did you catch what <entity name> just said<punct excited question>",
         "<excl excited><punct excited> I did not know <entity name> was that freaky<punct excited>",
         "<entity name> should legit be in a ward<punct>",
         "<entity name><punct comma> we really need to put you down<punct pensive>",
         "<entity name><punct comma> can you PLEASE just be <adv good> normal<punct> ONCE<punct excited question>",
-    };
+    });
     private class PhraseGenerator {
-        private final String[] possiblePhrases;
+        private final ShuffledArray<String> possiblePhrases;
         private final String plugWord;
 
-        public PhraseGenerator(String[] possiblePhrases) {
+        public PhraseGenerator(ShuffledArray<String> possiblePhrases) {
             this(possiblePhrases, null);
         }
-        public PhraseGenerator(String[] possiblePhrases, String plugWord) {
+        public PhraseGenerator(ShuffledArray<String> possiblePhrases, String plugWord) {
             this.possiblePhrases = possiblePhrases;
             this.plugWord = plugWord;
         }
 
-        public String generate(Random rand) {
-            String base = possiblePhrases[rand.nextInt(0, possiblePhrases.length)];
+        public String generate() {
+            String base = possiblePhrases.getNext();
+            if (plugWord == null)
+                return base;
             return base.replace(PLUG, plugWord);
         }
     }
@@ -244,7 +248,7 @@ public class BotChatConversationInfo {
         ItemStack is2 = inv.getItemInOffHand();
         if (is1.getType() == Material.DIAMOND ||
             is2.getType() == Material.DIAMOND)
-            return new PhraseGenerator(PHRASES_HOLD_DIAMOND).generate(rand);
+            return new PhraseGenerator(PHRASES_HOLD_DIAMOND).generate();
         // Main hand (most important)
         addItemIfNotNothing(phraseBook, PHRASES_HOLD, is1);
         // Offhand (usually shield so not very important)
@@ -312,12 +316,12 @@ public class BotChatConversationInfo {
 
         if (phraseBook.isEmpty())
             return null;
-        return phraseBook.get(rand.nextInt(0, phraseBook.size())).generate(rand);
+        return phraseBook.get(rand.nextInt(0, phraseBook.size())).generate();
     }
 
-    private void addItemIfNotNothing(List<PhraseGenerator> list, String[] phrases, ItemStack item) {
+    private void addItemIfNotNothing(List<PhraseGenerator> list, ShuffledArray<String> phrases, ItemStack item) {
         if (item == null || item.getType() == Material.AIR)
             return;
-        list.add(new PhraseGenerator(phrases, item.displayName().toString()));
+        list.add(new PhraseGenerator(phrases, ChatUtils.uppercaseUnderscoredToSpaced(item.getType().name())));
     }
 }

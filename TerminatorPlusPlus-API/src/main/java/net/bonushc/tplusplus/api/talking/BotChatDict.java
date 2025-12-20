@@ -1,20 +1,19 @@
 package net.bonushc.tplusplus.api.talking;
 
+import java.util.Map;
+import static java.util.Map.entry;
+
 import net.bonushc.tplusplus.api.Terminator.Panache;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatPersonality;
 import net.bonushc.tplusplus.api.utils.ChatUtils;
 import net.bonushc.tplusplus.api.utils.ShuffledArray;
 
-import java.util.Map;
-
-import static java.util.Map.entry;
-
 public class BotChatDict {
     /** How often conversation starters (try) to be on topic and not generic */
     private static final double CONVERSATION_CONTEXTUAL_CHANCE = 0.65;
 
-    private static final ShuffledArray<String> CLUTCH = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> CLUTCH = new ShuffledArray<>(new String[] {
         "<excl big><punct excited> Did anyone see that clutch<punct excited question>",
         "<excl big><punct excited> I'm an MLG pro<punct excited>",
         "I almost saw the light<punct pensive>",
@@ -28,7 +27,7 @@ public class BotChatDict {
         "And put \"<pronoun good>\" on my resume<punct pensive>",
         "Call me the <adj good> <pronoun good><punct pensive>",
     });
-    private static final ShuffledArray<String> NEARBY_PLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> NEARBY_PLAYER = new ShuffledArray<>(new String[] {
         "You can't run forever<punct pensive>",
         "Hey buddy<punct pensive> I'm coming for ya'<punct>",
         "I can smell your fear<punct>",
@@ -45,7 +44,7 @@ public class BotChatDict {
         "I'll have you saying \"<excl pain>\"<punct excited>",
         "<entity name> is on the menu tonight<punct excited>",
     });
-    private static final ShuffledArray<String> NEARBY_NONPLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> NEARBY_NONPLAYER = new ShuffledArray<>(new String[] {
         "I'm on the hunt<punct excited>",
         "<excl big><punct excited> I love to hunt a <entity name><punct>",
         "Every <entity name> will be dead once I'm through<punct pensive>",
@@ -57,7 +56,7 @@ public class BotChatDict {
         "Usually<punct comma> the chase is more exciting<punct>",
         "<entity name> for dinner sounds <adj good><punct excited>",
     });
-    private static final ShuffledArray<String> BORED = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> BORED = new ShuffledArray<>(new String[] {
         "<phrase bored><punct>",
         "<phrase bored><punct pensive>",
         "<phrase bored><punct question>",
@@ -66,7 +65,7 @@ public class BotChatDict {
         "<phrase bored><punct comma> <excl><punct>",
     });
     private static final String CONVERSATION_START = "<conv start>";
-    private static final ShuffledArray<String> CONVERSATION_START_GENERIC = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> CONVERSATION_START_GENERIC = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> how's your day going<punct question>",
         "<entity name><punct comma> how've you been holding up<punct question>",
         "<entity name><punct comma> had any <adj good> food lately<punct question>",
@@ -85,7 +84,7 @@ public class BotChatDict {
         "You feelin' good about this<punct comma> <entity name><punct question>",
         "Can I ask you a question<punct comma> <entity name><punct question>",
     });
-    private static final ShuffledArray<String> CONVERSATION_RESPOND_PLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> CONVERSATION_RESPOND_PLAYER = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you're literally a bot<punct>",
         "<entity name><punct comma> I don't care<punct excited>",
         "<entity name><punct comma> can you quiet down<punct excited>",
@@ -100,7 +99,7 @@ public class BotChatDict {
         "<entity name> speaks the <adj good> truth<punct excited>",
         "All <entity name> speaks is <adj bad> lies<punct>",
         "<entity name><punct question> You sure you want to say that<punct excited question>",
-        "Can we ban <entity name><punct qusetion>",
+        "Can we ban <entity name><punct question>",
         "You're muted <entity name><punct pensive>",
         "Please speak up<punct comma> <entity name><punct excited>",
         "You orate <adv good><punct comma>, <entity name><punct excited>",
@@ -110,7 +109,7 @@ public class BotChatDict {
         "I <adv bad> disagree with your previous statement<punct comma> <entity name><punct excited>",
         "I really can't stand your <adj bad> speech<punct comma> <entity name><punct>",
     });
-    private static final ShuffledArray<String> CONVERSATION_RESPOND_BOT = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> CONVERSATION_RESPOND_BOT = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you peeve me to no end<punct pensive>",
         "<entity name><punct comma> awesome<punct comma> please keep speaking<punct>",
         "<entity name><punct comma> you talk like a <pronoun bad><punct excited>",
@@ -127,7 +126,7 @@ public class BotChatDict {
         "<excl big><punct comma> <entity name> is <adv bad> incorrect",
         "@<entity name> you're just wrong<punct pensive>",
     });
-    private static final ShuffledArray<String> SCARED = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> SCARED = new ShuffledArray<>(new String[] {
         "<excl scared><punct excited>",
         "<excl scared><punct excited> <excl scared><punct pensive>",
         "I gotta get out of here<punct excited>",
@@ -141,7 +140,7 @@ public class BotChatDict {
         "<excl><punct pensive> You've got to be kidding me<punct pensive>",
         "<clause><punct comma> it's not looking good<punct excited>",
     });
-    private static final ShuffledArray<String> DANGER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> DANGER = new ShuffledArray<>(new String[] {
         "<excl scared><punct pensive>",
         "<excl scared><punct pensive> <excl scared><punct excited>",
         "Could someone help me out here<punct excited question>",
@@ -155,7 +154,7 @@ public class BotChatDict {
         "Avenge me<punct excited>",
         "<excl scared><punct excited> I think I see the light<punct pensive>",
     });
-    private static final ShuffledArray<String> KILL_NONPLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> KILL_NONPLAYER = new ShuffledArray<>(new String[] {
         "<excl gloat> <excl gloat>",
         "<excl gloat><punct> It didn't stand a chance<punct pensive>",
         "I love the smell of spilt blood<punct pensive>",
@@ -168,7 +167,7 @@ public class BotChatDict {
         "I didn't even need the loot<punct> <excl gloat><punct excited>",
         "<excl big><punct> This game is too easy<punct pensive>",
     });
-    private static final ShuffledArray<String> KILL_PLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> KILL_PLAYER = new ShuffledArray<>(new String[] {
         "<excl excited><punct excited> Another one down<punct excited>",
         "Just add it to my K/D<punct> <excl gloat><punct excited>",
         "Put it on my wiki page<punct pensive>",
@@ -182,10 +181,10 @@ public class BotChatDict {
         "Your skills were <adv bad> <adj bad><punct pensive>",
         "Troll successful<punct> Returning to HQ<punct pensive>",
     });
-    private static final ShuffledArray<String> KILL_PLAYER_FINAL = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> KILL_PLAYER_FINAL = new ShuffledArray<>(new String[] {
         "Another Bonus HC loss<punct pensive>", // I just hope it happens during the raid
     });
-    private static final ShuffledArray<String> MOURN = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> MOURN = new ShuffledArray<>(new String[] {
         "We lost a <adj good> soldier today<punct pensive>",
         "You no-good <adj bad> MURDERERS<punct excited>",
         "<excl excited><punct excited> <entity name>'s dead<punct excited question>",
@@ -201,7 +200,7 @@ public class BotChatDict {
         "<excl scared><punct excited> The winter of <entity name> is here<punct pensive>",
         "<excl scared><punct excited> How could you kill <entity name><punct excited question>",
     });
-    private static final ShuffledArray<String> GAVE_HIT_PLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> GAVE_HIT_PLAYER = new ShuffledArray<>(new String[] {
         "You're going down<punct pensive>",
         "<excl><punct excited> Another hit<punct excited>",
         "Another hit<punct excited> <excl gloat><punct excited>",
@@ -218,7 +217,7 @@ public class BotChatDict {
         "Just drop dead already<punct pensive>",
         "<excl big><punct excited> And <clause>, you're <adj bad><punct>",
     });
-    private static final ShuffledArray<String> GAVE_HIT_NONPLAYER = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> GAVE_HIT_NONPLAYER = new ShuffledArray<>(new String[] {
         "This <entity name> ain't nothing to me<punct>",
         "<excl excited><punct excited> Take that<punct excited>",
         "<clause><punct comma> I'm a <pronoun good> for removing a <entity name> from this world<punct>",
@@ -233,7 +232,7 @@ public class BotChatDict {
         "This thing isn't worth the durability<punct pensive>",
         "I've settled for fighting a <adj bad> <entity name><punct excited question>",
     });
-    private static final ShuffledArray<String> RECEIVED_PLAYER_HIT = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> RECEIVED_PLAYER_HIT = new ShuffledArray<>(new String[] {
         "<excl pain><punct comma> <entity name>, stop<punct excited>",
         "<excl pain><punct pensive>",
         "<entity name><punct excited> Why<punct excited question>",
@@ -247,7 +246,7 @@ public class BotChatDict {
         "Not fair<punct excited> I'm lagging<punct pensive>",
         "You're no <pronoun good><punct comma> you know<punct excited>",
     });
-    private static final ShuffledArray<String> RECEIVED_GENERIC_HIT = new ShuffledArray<String>(new String[] {
+    private static final ShuffledArray<String> RECEIVED_GENERIC_HIT = new ShuffledArray<>(new String[] {
         "<excl pain><punct pensive>",
         "<excl pain><punct pensive> <excl scared><punct>",
         "<excl><punct excited> <excl pain><punct>",
@@ -321,203 +320,203 @@ public class BotChatDict {
     private static final double TRY_PANACHE_PHRASE_CHANCE = 0.333;
     private static final Map<String, MapPair> phraseDict = Map.ofEntries(
         entry("punct", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{".",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"!","!!",","," .",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{".","..",",. "," .,."," "}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"(?)","(!)","(?)(!)"," .",";",":l","-"})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{".",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"!","!!",","," .",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{".","..",",. "," .,."," "}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"(?)","(!)","(?)(!)"," .",";",":l","-"})
         ))),
         entry("punct comma", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{",",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{", ",",,",",,,"," ,,",",, ",", ,",",.",",,.",",.,",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{";",",",", ","',"," , ","; "," ;",",'",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"--","-o-",",w,",",m,",",-",";)",";-;","+",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{",",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{", ",",,",",,,"," ,,",",, ",", ,",",.",",,.",",.,",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{";",",",", ","',"," , ","; "," ;",",'",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"--","-o-",",w,",",m,",",-",";)",";-;","+",})
         ))),
         entry("punct pensive", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"...","..",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"....","....,"," ..."," .,..","...,,"}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"..."," ..."," .."," ....",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{" :(","(...)"," D:.."," :L \\:",";:."," ;m;",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"...","..",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"....","....,"," ..."," .,..","...,,"}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"..."," ..."," .."," ....",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{" :(","(...)"," D:.."," :L \\:",";:."," ;m;",})
         ))),
         entry("punct question", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"?","??",".?"," ?","? ",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"??!","?!","!?","! ?","? !","?!?","!??",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{" .","?.","  ?","(?)","(??)","..?",".?.",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{":?","?-:","?\\",">?","(:?:)","]?","{?} ","/?"})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"?","??",".?"," ?","? ",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"??!","?!","!?","! ?","? !","?!?","!??",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{" .","?.","  ?","(?)","(??)","..?",".?.",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{":?","?-:","?\\",">?","(:?:)","]?","{?} ","/?"})
         ))),
         entry("punct excited", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"!","!!",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"!!!","!!!!","!.!!"," !!"," !!!1",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"(!)"," !",".!",",!"," ,!",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"(!!)","!:D!!!!","!!;P"," xD!",";!","!:",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"!","!!",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"!!!","!!!!","!.!!"," !!"," !!!1",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"(!)"," !",".!",",!"," ,!",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"(!!)","!:D!!!!","!!;P"," xD!",";!","!:",})
         ))),
         entry("punct excited question", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"?","?!","!?",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"??!?!","??!?","!?!"," !?!!!","?!?","! ?!?",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{".?",".?!","?(!) "," ? !","? ","?."}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"(?!)","(?)(!)","!:O?"," ?!*O*","?.!,?!",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"?","?!","!?",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"??!?!","??!?","!?!"," !?!!!","?!?","! ?!?",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{".?",".?!","?(!) "," ? !","? ","?."}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"(?!)","(?)(!)","!:O?"," ?!*O*","?.!,?!",})
         ))),
         entry("excl scared", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"Uh oh","Whoops","Aaahh","Help","Uh oh","Yikes","Nooo","Erm","It's time to go"}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"HELP","AAAAAHHHH","AAAAGGHHHHH","PLEASE HELP","NO NO NO","NO PLEASE","OH NO",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"oh no","it's all over","eek","no no","oh god","help me out here","somebody please","it's not looking good",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"*tugs collar*",":/< uh oh","This is BAD","Holy mackerel","The deepest darkest","What in tarnation","Dingly-dong darnit",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"Uh oh","Whoops","Aaahh","Help","Uh oh","Yikes","Nooo","Erm","It's time to go"}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"HELP","AAAAAHHHH","AAAAGGHHHHH","PLEASE HELP","NO NO NO","NO PLEASE","OH NO",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"oh no","it's all over","eek","no no","oh god","help me out here","somebody please","it's not looking good",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"*tugs collar*",":/< uh oh","This is BAD","Holy mackerel","The deepest darkest","What in tarnation","Dingly-dong darnit",})
         ))),
         entry("excl pain", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"Ow","Ouch","That hurts","Oof","That'll ache later","I need healing","Uhk",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"OWW","URGCH","GRAAH","IT HUURTS","THE PAIN","IT STINGS","AAHHG",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"ouch","oof","oww","it stings","the pain","the grief","i need a bandage",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"Yeowch","Ouchie","Owww","Owie","Yeeek","Mmmmk","That's gonna leave a mark",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"Ow","Ouch","That hurts","Oof","That'll ache later","I need healing","Uhk",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"OWW","URGCH","GRAAH","IT HUURTS","THE PAIN","IT STINGS","AAHHG",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"ouch","oof","oww","it stings","the pain","the grief","i need a bandage",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"Yeowch","Ouchie","Owww","Owie","Yeeek","Mmmmk","That's gonna leave a mark",})
         ))),
         entry("excl big", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"Doh","Wow","Yo","lol","Booyah","Awesome","No freaking way","Skadoosh",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"YEAAHH","BOOYAH","WOAAAH","YOOOOO","I'M ON TOP OF THE WORLD","I'M A GOD","BOW BEFORE ME",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"yippee","yay","wow","huzzah","no flipping way","i can't believe it","unforgettable",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"Cool Beans","A-a-Awesome","AWESOMESAUCE","picking my nose rn",":-O",">:-D","That just happened","[CENSORED]",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"Doh","Wow","Yo","lol","Booyah","Awesome","No freaking way","Skadoosh",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"YEAAHH","BOOYAH","WOAAAH","YOOOOO","I'M ON TOP OF THE WORLD","I'M A GOD","BOW BEFORE ME",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"yippee","yay","wow","huzzah","no flipping way","i can't believe it","unforgettable",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"Cool Beans","A-a-Awesome","AWESOMESAUCE","picking my nose rn",":-O",">:-D","That just happened","[CENSORED]",})
         ))),
         entry("excl excited", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"WOW","Crazy","Hooly","!!!","Oh my god","No way","I'm speechless",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"WOOOOW","JESUS H CHRIST","HA HA","HA HA HA","WHAT THE","WAOLSFHLOAFSJH","ASLOFKNHFL",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"oh","huh","wow","oh my","holy","wowza","unbelievable",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"I'm a wiener","It's all over my screen","What the brap","I love bonus hc","Oh my glebs","Yahoo","Bazinga",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"WOW","Crazy","Hooly","!!!","Oh my god","No way","I'm speechless",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"WOOOOW","JESUS H CHRIST","HA HA","HA HA HA","WHAT THE","WAOLSFHLOAFSJH","ASLOFKNHFL",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"oh","huh","wow","oh my","holy","wowza","unbelievable",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"I'm a wiener","It's all over my screen","What the brap","I love bonus hc","Oh my glebs","Yahoo","Bazinga",})
         ))),
         entry("excl gloat", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"I stay winning","#awesome","#victory","I'm just that cool",String.valueOf(Character.toChars(0x1F606)),
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"I stay winning","#awesome","#victory","I'm just that cool",String.valueOf(Character.toChars(0x1F606)),
                 String.valueOf(Character.toChars(0x1F642)),String.valueOf(Character.toChars(0x1F636)),String.valueOf(Character.toChars(0x1F62D)),}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"KISS MY REAR","#KILLER","#HAHAHA",String.valueOf(Character.toChars(0x1F602)),String.valueOf(Character.toChars(0x1F60E)),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"KISS MY REAR","#KILLER","#HAHAHA",String.valueOf(Character.toChars(0x1F602)),String.valueOf(Character.toChars(0x1F60E)),
                 String.valueOf(Character.toChars(0x1F620)),String.valueOf(Character.toChars(0x2620)),String.valueOf(Character.toChars(0x1F61F)),}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"i'm the best","#lol","#imtoogood",String.valueOf(Character.toChars(0x1F62D)),String.valueOf(Character.toChars(0x1F600)),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"i'm the best","#lol","#imtoogood",String.valueOf(Character.toChars(0x1F62D)),String.valueOf(Character.toChars(0x1F600)),
                 String.valueOf(Character.toChars(0x1F610)),String.valueOf(Character.toChars(0x1F606)),String.valueOf(Character.toChars(0x1F603)),}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"#owned","#rekt","#epicwin","*does a little dance*","Only on a tuesday",String.valueOf(Character.toChars(0x1F619)),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"#owned","#rekt","#epicwin","*does a little dance*","Only on a tuesday",String.valueOf(Character.toChars(0x1F619)),
                 String.valueOf(Character.toChars(0x1F31A)),String.valueOf(Character.toChars(0x1F175)),String.valueOf(Character.toChars(0x1F4A9)),})
         ))),
         entry("excl", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"Cool","Okay","Huh","Interesting","Jeez","Wow","Oh god",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"WOAH","INSANE","CRAZY","OK","OH NO","WHAT",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"yup","uh huh","wow","ok","um","incredible","i can't believe it",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"What","Why","Guh","Um","Okey dokey","Cowabunga","I'm a little freakazoid",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"Cool","Okay","Huh","Interesting","Jeez","Wow","Oh god",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"WOAH","INSANE","CRAZY","OK","OH NO","WHAT",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"yup","uh huh","wow","ok","um","incredible","i can't believe it",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"What","Why","Guh","Um","Okey dokey","Cowabunga","I'm a little freakazoid",})
         ))),
         entry("adv good", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"really","amazingly","certainly","fabulously","perfectly","utterly","superbly",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"TERRIFYINGLY","CRAZILY","MURDEROUSLY","FEVERISHLY","VIOLENTLY","ANGRILY","DREADFULLY",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"amusingly","honestly","impressively","intelligently","joyfully","lovingly","fervently",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"ethically","luckily","zestfully","spontaneously","glebsily","fruitily","freakily",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"really","amazingly","certainly","fabulously","perfectly","utterly","superbly",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"TERRIFYINGLY","CRAZILY","MURDEROUSLY","FEVERISHLY","VIOLENTLY","ANGRILY","DREADFULLY",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"amusingly","honestly","impressively","intelligently","joyfully","lovingly","fervently",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"ethically","luckily","zestfully","spontaneously","glebsily","fruitily","freakily",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"fishily","marinely","grandly","navally","seafaringly",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"radically","actively","cleverly","ingeniously","brilliantly",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"fierily","explosively","burningly","sizzlingly","flammably",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"cunningly","cleanly","artfully","stealthily","sneakily",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"fishily","marinely","grandly","navally","seafaringly",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"radically","actively","cleverly","ingeniously","brilliantly",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"fierily","explosively","burningly","sizzlingly","flammably",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"cunningly","cleanly","artfully","stealthily","sneakily",})
         ))),
         entry("adv bad", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"murderously","horribly","awfully","terribly","slowly","rottenly","stupidly",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"PSYCHOTICALLY","CRINGILY","POORLY","RABIDLY","AVIDLY","BADLY","ROTTENLY",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"shoddily","hatefully","unimpressively","abysmally","clumsily","joylessly","dreadfully","greedily",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"ugly-like","uncharismatically","unethically","slowly","poobily","wretchedly","pissily",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"murderously","horribly","awfully","terribly","slowly","rottenly","stupidly",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"PSYCHOTICALLY","CRINGILY","POORLY","RABIDLY","AVIDLY","BADLY","ROTTENLY",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"shoddily","hatefully","unimpressively","abysmally","clumsily","joylessly","dreadfully","greedily",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"ugly-like","uncharismatically","unethically","slowly","poobily","wretchedly","pissily",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"fishily","brakishly","abyssally","frothily","sinkingly",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"inertly","latently","passively","substantive","densely",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"fireless","moistly","flamelessly","scaldingly","ashily",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"myopicly","brutally","disorderly","savagely","barbarously",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"fishily","brakishly","abyssally","frothily","sinkingly",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"inertly","latently","passively","substantive","densely",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"fireless","moistly","flamelessly","scaldingly","ashily",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"myopicly","brutally","disorderly","savagely","barbarously",})
         ))),
         entry("adj good", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"amazing","sweet","awesome","cool","good","nice","trendy",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"SICK","AWESOME","CRAZY","COOOL","BODACIOUS","DOPE","CRACKIN'",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"modest","kinda cool","humble","genius","intelligent","lovely","marvellous","superb",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"MLG","attractive","brap-tastic","glebs-with-it","freaky","freakazoid","SOTY-worthy",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"amazing","sweet","awesome","cool","good","nice","trendy",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"SICK","AWESOME","CRAZY","COOOL","BODACIOUS","DOPE","CRACKIN'",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"modest","kinda cool","humble","genius","intelligent","lovely","marvellous","superb",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"MLG","attractive","brap-tastic","glebs-with-it","freaky","freakazoid","SOTY-worthy",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"cambrian","marine","saltwater","edible","sublime","piscine","fishy",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"reactive","organic","radical","ingenious","creative","inventive",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"smoking","incendiary","burning","explosive","volatile","sizzling",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"sly","deft","predatory","astute","attentive","professional",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"cambrian","marine","saltwater","edible","sublime","piscine","fishy",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"reactive","organic","radical","ingenious","creative","inventive",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"smoking","incendiary","burning","explosive","volatile","sizzling",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"sly","deft","predatory","astute","attentive","professional",})
         ))),
         entry("adj bad", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"bad","horrible","ugly","disgusting","cringy","lame","awful","despicable",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"EVIL","POOR","WEIRD","PSYCHO","LOSING","STUPID","PITIFUL","CHEAP","MISERABLE"}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"vile","paltry","odious","strange","oafish","dense","destitute","wretched",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"cringe","homophobic","gleb-sucking","weirdo","wacko","plooby","phallic",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"bad","horrible","ugly","disgusting","cringy","lame","awful","despicable",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"EVIL","POOR","WEIRD","PSYCHO","LOSING","STUPID","PITIFUL","CHEAP","MISERABLE"}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"vile","paltry","odious","strange","oafish","dense","destitute","wretched",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"cringe","homophobic","gleb-sucking","weirdo","wacko","plooby","phallic",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"slimy","briny","drowned","freshwater","brakish","landlubbing","floundering","thalassic",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"alkalide","synthetic","experimental","dormant","emulsive","unstable",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"burnt","searing","ashy","scorched","moist","parched",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"myopic","beastly","mercilous","inhuman","tricksy","impish",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"slimy","briny","drowned","freshwater","brakish","landlubbing","floundering","thalassic",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"alkalide","synthetic","experimental","dormant","emulsive","unstable",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"burnt","searing","ashy","scorched","moist","parched",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"myopic","beastly","mercilous","inhuman","tricksy","impish",})
         ))),
         entry("clause", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"Frankly","Really","Honestly","So","Overall","Plainly","In truth",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"THEN","UH","SO","IN FACT","OH","HUH","YEAH",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"uh","really","supposedly","sincerely","from now on","irregardless","bluntly",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"In the grand scheme of things","And for my next trick","Therefore","Hereby allwithout","So be it",":):):):):):)","Notwithstanding",":p",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"Frankly","Really","Honestly","So","Overall","Plainly","In truth",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"THEN","UH","SO","IN FACT","OH","HUH","YEAH",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"uh","really","supposedly","sincerely","from now on","irregardless","bluntly",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"In the grand scheme of things","And for my next trick","Therefore","Hereby allwithout","So be it",":):):):):):)","Notwithstanding",":p",})
         ))),
         entry("noun good", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"pancakes","Bonus HC","world peace","apple pie","twenty bucks","love",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"A MILLION DOLLARS","BLOODSHED","VICTORY","COCAINE","CAFFEINE","MURDER",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"a nice book","a cup of joe","five dollars","diamonds","peace and quiet","getting along",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"your mom","clyde","an 8-vein of lapis","a pizza pie","bonk.io","[CENSORED]",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"pancakes","Bonus HC","world peace","apple pie","twenty bucks","love",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"A MILLION DOLLARS","BLOODSHED","VICTORY","COCAINE","CAFFEINE","MURDER",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"a nice book","a cup of joe","five dollars","diamonds","peace and quiet","getting along",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"your mom","clyde","an 8-vein of lapis","a pizza pie","bonk.io","[CENSORED]",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"fish","booty","a fishing rod","sea legs","20,000 leagues","bioluminescence",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"a laboratory","<chemical>","reagents","death ray","catalyst","cold fusion",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"arson","combustions","explosions","TNT","fire","inferno",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"a full quiver","a trophy","a hefty bounty","a clean kill","an artisan crossbow","ballistics",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"fish","booty","a fishing rod","sea legs","20,000 leagues","bioluminescence",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"a laboratory","<chemical>","reagents","death ray","catalyst","cold fusion",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"arson","combustions","explosions","TNT","fire","inferno",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"a full quiver","a trophy","a hefty bounty","a clean kill","an artisan crossbow","ballistics",})
         ))),
         entry("noun bad", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"bedrock edition","anime","Mussolini","murder","depression","drop creepers",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"HUMAN CONNECTION","LOVE","EPISODE 3","THE VOID","TAKING MY MEDS","INTERNAL SELF-REFLECTION",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"hatred","spaghetti code","javascript","this economy","e. coli",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"your mom","Bonus HC","our criminal justice system","tragicore","spelling it \"wierd\"","the grinch","1.12.2","Noob nation",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"bedrock edition","anime","Mussolini","murder","depression","drop creepers",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"HUMAN CONNECTION","LOVE","EPISODE 3","THE VOID","TAKING MY MEDS","INTERNAL SELF-REFLECTION",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"hatred","spaghetti code","javascript","this economy","e. coli",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"your mom","Bonus HC","our criminal justice system","tragicore","spelling it \"wierd\"","the grinch","1.12.2","Noob nation",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"poop deck","bait","the white whale","sharks","giant squid","gigantism",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"the monster","<chemical>","nuclear meltdowns","lax safety standards","toxic gas","spillage",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"water","fire-extinguishers","safety goggles","disarmament","fire alarms","emergency exits",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"poaching","a messy death","chaos","carcasses","roadkill","obscenities",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"poop deck","bait","the white whale","sharks","giant squid","gigantism",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"the monster","<chemical>","nuclear meltdowns","lax safety standards","toxic gas","spillage",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"water","fire-extinguishers","safety goggles","disarmament","fire alarms","emergency exits",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"poaching","a messy death","chaos","carcasses","roadkill","obscenities",})
         ))),
         entry("pronoun bad", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"jerk","moron","noob","idiot","doofus","oaf","chump",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"WASTE","BUFFOON","PRICK","DWEEB","LUNKHEAD","CRETIN","DORK",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"pissant","dullard","halfwit","dolt","dreg","numskull","dunce",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"ploob-stain","glebber","jaggoff","schmuck","nincompoop","big-wig","jerkweed",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"jerk","moron","noob","idiot","doofus","oaf","chump",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"WASTE","BUFFOON","PRICK","DWEEB","LUNKHEAD","CRETIN","DORK",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"pissant","dullard","halfwit","dolt","dreg","numskull","dunce",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"ploob-stain","glebber","jaggoff","schmuck","nincompoop","big-wig","jerkweed",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"landlubber","shark bait","fish food","fourth mate","oarsman",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"creature","deformation","oxidant","lab coat","lackey","behemoth",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"wet willy","safety inspector","firefighter","gelid","icicle","snow miser",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"beast","animal","swine","savage","amateur","brute",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"landlubber","shark bait","fish food","fourth mate","oarsman",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"creature","deformation","oxidant","lab coat","lackey","behemoth",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"wet willy","safety inspector","firefighter","gelid","icicle","snow miser",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"beast","animal","swine","savage","amateur","brute",})
         ))),
         entry("pronoun good", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"pro","expert","angel","hero","genius","prodigy","guru",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"GOD","KILLER","HOTSHOT","SUPERSTAR","OVERLORD","BIG SHOT","TRENDSETTER",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"dignitary","mvp","saint","virtuoso","whizz","celebrity","noble",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"wizard","commander-in-chief","puppetmaster","plicker","VIP","high-demon","necromancer",})
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"pro","expert","angel","hero","genius","prodigy","guru",}),
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"GOD","KILLER","HOTSHOT","SUPERSTAR","OVERLORD","BIG SHOT","TRENDSETTER",}),
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"dignitary","mvp","saint","virtuoso","whizz","celebrity","noble",}),
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"wizard","commander-in-chief","puppetmaster","plicker","VIP","high-demon","necromancer",})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"angler","first mate","captain","sailor","mariner",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"chemist","apothecary","alchemist","doctor","killer robot","mastermind",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"detonator","prometheus","pyromaniac","pheonix","bomber","heat miser",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"sniper","archer","sharpshooter","marksman","hunter","assassin",})
+            Panache.Angler, new ShuffledArray<>(new String[]{"angler","first mate","captain","sailor","mariner",}),
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"chemist","apothecary","alchemist","doctor","killer robot","mastermind",}),
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"detonator","prometheus","pyromaniac","pheonix","bomber","heat miser",}),
+            Panache.Ranger, new ShuffledArray<>(new String[]{"sniper","archer","sharpshooter","marksman","hunter","assassin",})
         ))),
         entry("phrase bored", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"I'm kinda hungry","Anybody watched anything good recently","The boredom is killing me",
+            BotChatPersonality.Normal, new ShuffledArray<>(new String[]{"I'm kinda hungry","Anybody watched anything good recently","The boredom is killing me",
             "I could do for some cake","What was I doing","This is kinda boring","Did I leave the stove on",
             "Minecraft is such a beautiful game",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"MY BLOODLUST REMAINS UNQUENCHED","AAHJGDAAHAGGGH","IM GONNA KILL SOMEONE","JUST LEAVE ME ALONE",
+            BotChatPersonality.Manic, new ShuffledArray<>(new String[]{"MY BLOODLUST REMAINS UNQUENCHED","AAHJGDAAHAGGGH","IM GONNA KILL SOMEONE","JUST LEAVE ME ALONE",
             "I HATE EVERYTHING","I WOULD KILL FOR SOME ICE CREAM","RRRAAAAAAHHHHGGHGHHH","IM GONNA FREAK OUT"}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"i'm at my wit's end","i read a cool book recently","i forgot what i was going to say",
+            BotChatPersonality.Wimp, new ShuffledArray<>(new String[]{"i'm at my wit's end","i read a cool book recently","i forgot what i was going to say",
             "i think i need to sit down","who even cares at this point","uuuuuuuugggghhhh","i'm so bored","i'm about to crash out"}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"Pickles so green and meat so brown","Who farted","Anybody up for some burgers after this",
+            BotChatPersonality.Freak, new ShuffledArray<>(new String[]{"Pickles so green and meat so brown","Who farted","Anybody up for some burgers after this",
             "I hope this part gets cut out","I hope nobody heard what I just said","I feel like someone's been cheating","I'm just trying to play for content",
             "Bonus HC Frostbite was mid", "The scrapped attempt was better"})
         ), Map.of(
-            Panache.Angler, new ShuffledArray<String>(new String[]{"Rest in peace Pip","At least it's better than scrubbing the poop deck","Wish I was still up in the crow's nest",
+            Panache.Angler, new ShuffledArray<>(new String[]{"Rest in peace Pip","At least it's better than scrubbing the poop deck","Wish I was still up in the crow's nest",
             "I miss the smell of the ocean","I just hope there's booty in it for me","My favorite letter<punct excited question> It be the C",}),
-            Panache.Alchemist, new ShuffledArray<String>(new String[]{"Still waiting for my potions to brew","No one wants so sip my delicious brew","I might be running low on <chemical>",
+            Panache.Alchemist, new ShuffledArray<>(new String[]{"Still waiting for my potions to brew","No one wants so sip my delicious brew","I might be running low on <chemical>",
             "One day I will poison the whole ethics committee","<chemical> + <chemical> = <noun good>","Have yet to take my daily dose of <chemical>",}),
-            Panache.Pyromaniac, new ShuffledArray<String>(new String[]{"I'm running low on gunpowder","We need to bring back Los Alamos","We're at a Red-Flag fire warning today",
+            Panache.Pyromaniac, new ShuffledArray<>(new String[]{"I'm running low on gunpowder","We need to bring back Los Alamos","We're at a Red-Flag fire warning today",
             "When do I get to blow up stuff","Whatever I touch<punct pensive> Starts to melt in my clutch","Fire<punct excited> Fire<punct excited question> Fire",}),
-            Panache.Ranger, new ShuffledArray<String>(new String[]{"I think I misplaced my hunting permit","Not too many game animals 'round here","All this is giving me eye strain",
+            Panache.Ranger, new ShuffledArray<>(new String[]{"I think I misplaced my hunting permit","Not too many game animals 'round here","All this is giving me eye strain",
             "I better not see anyone messing with my quiver","May my draw be quick and my aim be steady","You better hope to not get caught in my crosshairs",}),
-            Panache.Summoner, new ShuffledArray<String>(new String[]{"Got too many spawn eggs in my pockets","I keep tellin' people, I'm not hacking","./kill @r",
+            Panache.Summoner, new ShuffledArray<>(new String[]{"Got too many spawn eggs in my pockets","I keep tellin' people, I'm not hacking","./kill @r",
             "'/give @p diamond 64","I can see the lines between the code","Anyone see that error message in the console",})
         ))),
         entry("chemical", new MapPair(
-            new ShuffledArray<String>(new String[]{"phosphorus","iodine","lithium","sulfer","methadone","methylamine","carbon","uranium","potassium",})
+            new ShuffledArray<>(new String[]{"phosphorus","iodine","lithium","sulfer","methadone","methylamine","carbon","uranium","potassium",})
         )),
         entry("phobia", new MapPair(
-            new ShuffledArray<String>(new String[]{"arachnophobia","germophobia","aquaphobia","agoraphobia","bibliophobia","odontophobia","phobophobia","homophobia","hypochondria",})
+            new ShuffledArray<>(new String[]{"arachnophobia","germophobia","aquaphobia","agoraphobia","bibliophobia","odontophobia","phobophobia","homophobia","hypochondria",})
         ))
     );
     public static String getPhrase(String expr, BotChatPersonality pers, Panache panache, Object extraData) {

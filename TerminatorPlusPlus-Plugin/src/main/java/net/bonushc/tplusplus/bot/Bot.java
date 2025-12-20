@@ -210,16 +210,18 @@ public class Bot extends ServerPlayer implements Terminator {
     // Chat
     /** Min interval it can attempt to make conversation */
     private static final int CHAT_CONVERSATIONAL_START_DELAY = 250;
-    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 1.0;//0.05; // this will probably happen a lot
+    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.05; // this will probably happen a lot
     private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.25;
     /** on top of normal talkativeness check */
-    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.33;
+    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.35;
     private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 4;
-    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.15;
+    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.08;
     /** BYPASSES NORMAL TALKATIVENESS CHECK */
     private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED = 0.7;
-    private static final int CHAT_CONVERSATIONAL_INTERVAL_MIN = 60;
-    private static final int CHAT_CONVERSATIONAL_INTERVAL_MAX = 140;
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_BOT_MIN = 45;
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_BOT_MAX = 120;
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MIN = 20; // these are shorter because you don't need time to read your own message
+    private static final int CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MAX = 85;
     private BotChatPersonality chatPersonality;
     private double talkativeness;
     private TextColor chatMessageColor;
@@ -895,11 +897,11 @@ public class Bot extends ServerPlayer implements Terminator {
             lastConversedPlayer = null;
             
             if (!this.isAngry()
-                && Math.random() > this.getEffectiveTalkativeness())
+                && Math.random() < this.getEffectiveTalkativeness())
             {
                 Player p = null;
                 // Extra chance to talk to the player it's following (if it is)
-                if (Math.random() > CHAT_CONVERSATION_START_CHANCE_FOLLOWING &&
+                if (Math.random() < CHAT_CONVERSATION_START_CHANCE_FOLLOWING &&
                     goal instanceof FollowGoal followGoal)
                 {
                     org.bukkit.entity.Entity potentialP = Bukkit.getEntity(followGoal.getFollowingTarget());
@@ -909,10 +911,11 @@ public class Bot extends ServerPlayer implements Terminator {
                 }
                 // Otherwise there's a chance to randomly talk to someone nearby
                 if (p == null &&
-                    Math.random() > CHAT_CONVERSATION_START_CHANCE_BASE)
+                    Math.random() < CHAT_CONVERSATION_START_CHANCE_BASE)
                 {
                     Location l = this.getLocation();
                     World w = l.getWorld();
+                    UUID thisBotUUID = this.getBukkitEntity().getUniqueId();
                     Collection<LivingEntity> nearby = w.getNearbyLivingEntities(l,
                         TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.6,
                         (LivingEntity le) -> {
@@ -921,6 +924,7 @@ public class Bot extends ServerPlayer implements Terminator {
                             // (I think it's the same as the list on tab?)
                             // Also bots can talk to creative players, just not invisible ones
                             return le instanceof Player p1 && !p1.getGameMode().equals(GameMode.SPECTATOR)
+                                && !p1.getUniqueId().equals(thisBotUUID)
                                 && !p1.hasPotionEffect(PotionEffectType.INVISIBILITY);
                         });
                     if (!nearby.isEmpty())
@@ -3012,7 +3016,7 @@ public class Bot extends ServerPlayer implements Terminator {
             // maybe try to respond... again!
             if (maxDepth > 1)
                 other.tryRespondToBotConversation(this, maxDepth - 1);
-        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_MIN, CHAT_CONVERSATIONAL_INTERVAL_MAX));
+        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_BOT_MIN, CHAT_CONVERSATIONAL_INTERVAL_BOT_MAX));
         return true;
     }
     @Override
@@ -3042,7 +3046,7 @@ public class Bot extends ServerPlayer implements Terminator {
             BotChatPrompt prompt = new BotChatPrompt(
                 BotChatPrompt.BotChatMessageTopic.ConversationRespondPlayer, (Player)other);
             this.trySendChatMessage(prompt, true);
-        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_MIN, CHAT_CONVERSATIONAL_INTERVAL_MAX));
+        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MIN, CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MAX));
         return true;
     }
     @Override
