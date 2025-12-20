@@ -65,16 +65,7 @@ public class BotChatDict {
         "<phrase bored><punct excited question>",
         "<phrase bored><punct comma> <excl><punct>",
     });
-    private static final ShuffledArray<String> CONVERSATION_START = new ShuffledArray<String>(new String[] {
-        "<conv start><punct>",
-        "<conv start><punct pensive>",
-        "<conv start><punct question>",
-        "<conv start><punct excited>",
-        "<conv start><punct excited question>",
-        "<conv start><punct comma> <excl><punct>",
-        "<excl><punct comma> <conv start><punct>",
-        "<excl><punct comma> <conv start><punct excited>",
-    });
+    private static final String CONVERSATION_START = "<conv start>";
     private static final ShuffledArray<String> CONVERSATION_START_GENERIC = new ShuffledArray<String>(new String[] {
         "<entity name><punct comma> how's your day going<punct question>",
         "<entity name><punct comma> how've you been holding up<punct question>",
@@ -278,7 +269,7 @@ public class BotChatDict {
             case NearbyNonPlayer:
                 return NEARBY_NONPLAYER.getNext();
             case ConversationStart:
-                return CONVERSATION_START.getNext();
+                return CONVERSATION_START;
             case ConversationRespondBot:
                 return CONVERSATION_RESPOND_BOT.getNext();
             case ConversationRespondPlayer:
@@ -524,6 +515,9 @@ public class BotChatDict {
         ))),
         entry("chemical", new MapPair(
             new ShuffledArray<String>(new String[]{"phosphorus","iodine","lithium","sulfer","methadone","methylamine","carbon","uranium","potassium",})
+        )),
+        entry("phobia", new MapPair(
+            new ShuffledArray<String>(new String[]{"arachnophobia","germophobia","aquaphobia","agoraphobia","bibliophobia","odontophobia","phobophobia","homophobia","hypochondria",})
         ))
     );
     public static String getPhrase(String expr, BotChatPersonality pers, Panache panache, Object extraData) {

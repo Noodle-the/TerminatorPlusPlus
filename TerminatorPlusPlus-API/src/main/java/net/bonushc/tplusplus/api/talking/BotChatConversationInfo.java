@@ -116,46 +116,103 @@ public class BotChatConversationInfo {
         "Someone needs to /deop <entity name><punct pensive>",
     };
     private static final String[] PHRASES_TEMPERMENT_NORMAL = new String[] {
-        "",
+        "<entity name><punct comma> you're so completely normal<punct>",
+        "<entity name> isn't a <pronoun good> or a <pronoun bad><punct>",
+        "I'd share a <noun good> with <entity name><punct>",
+        "Please play for content<pucnt comma> <entity name><punct excited>",
+        "<excl><punct excited> <entity name> is so uninteresting<punct excited>",
     };
     private static final String[] PHRASES_TEMPERMENT_MELLOW = new String[] {
-        "",
+        "<entity name><punct comma> you're the chillest bot I know<punct>",
+        "<excl><punct comma> <entity name><punct comma> let's hang out sometime<punct excited>",
+        "<entity name> wouldn't hurt a <adj bad> fly<punct>",
+        "<entity name> deserves a <noun good><punct excited>",
+        "<entity name> might seem chill<punct pensive> But I know the real you <entity name><punct>",
     };
     private static final String[] PHRASES_TEMPERMENT_AGGRESSIVE = new String[] {
-        "",
+        "<entity name> is a <adj bad> psycho<punct excited>",
+        "<entity name> would even hurt a <adj good> fly<punct excited>",
+        "Everybody stay away from <entity name><punct excited>",
+        "Please mellow out, <entity name><punct pensive>",
+        "<entity name> is a real softie on the inside<punct>",
+        "I hate <noun bad> like <entity name> hates <noun good><noun good><punct>",
     };
     private static final String[] PHRASES_TEMPERMENT_FEARFUL = new String[] {
-        "",
+        "Grow a spine<punct comma> <entity name><punct>",
+        "Hey <entity name><punct comma> BOO<punct excited>",
+        "I heard <entity name> has <phobia><punct>",
+        "Hey <entity name><punct comma> is it true you have <phobia><punct question>",
+        "<entity name><punct comma> you're giving me <phobia> <adv bad><punct>",
     };
     private static final String[] PHRASES_PANACHE_NORMAL = new String[] {
-        "",
+        "<entity name><punct comma> your combat skills are <adj good> adequate<punct>",
+        "<entity name><punct comma> I find you <adv noun> plain<punct pensive>",
+        "<entity name>'s idea of a good day is <noun good><punct>",
+        "I don't think you're half <adj bad><punct comma> <entity name><punct>",
+        "Anybody else think <entity name> is boring<punct excited question>",
     };
     private static final String[] PHRASES_PANACHE_ANGLER = new String[] {
-        "",
+        "<excl big><punct comma> I think <entity name> has scurvy<punct pensive>",
+        "<entity name> sure does catch a good fish<punct>",
+        "<entity name> called me a landlubber<punct pensive> <excl pain><punct excited>",
+        "<punct big><punct excited> Pretty sure <entity name> is illiterate<punct pensive>",
+        "<entity name> reeks <adv bad><punct pensive>",
     };
     private static final String[] PHRASES_PANACHE_ALCHEMIST = new String[] {
-        "",
+        "<excl scared><punct excited> Pretty sure <entity name> is doping<punct pensive>",
+        "<clause><punct comma> <entity name> is not sober<punct>",
+        "<entity name> is <adv good> intelligent<punct excited>",
+        "<entity name><punct comma> when did you get blaze powder<punct excited question>",
+        "<entity name><punct comma> hand me some of those potions<punct>",
     };
     private static final String[] PHRASES_PANACHE_PYROMANIAC = new String[] {
-        "",
+        "<entity name> is an arsonist<punct pensive> <excl scared><punct excited>",
+        "<entity name><punct comma> be careful with that TNT<punct pensive>",
+        "<entity name> sure likes to blow <adj bad> stuff up<punct>",
+        "<entity name><punct comma> cool it with the pyromania<pucnt> I've got <phobia><punct excited>",
+        "I didn't burn your house down<pucnt comma> <entity name> did",
     };
     private static final String[] PHRASES_PANACHE_RANGER = new String[] {
-        "",
+        "<entity name> saw what you did<punct>",
+        "<entity name><punct excited> Don't shoot<punct comma> I'm friendly<punct excited>",
+        "<entity name>'s got 20/20 vision<punct>",
+        "<entity name><punct comma> I foun your sniper's nest<punct>",
+        "<excl scared><punct excited> Put that bow away <entity name><punct excited>",
     };
     private static final String[] PHRASES_PANACHE_SUMMONER = new String[] {
-        "",
+        "I think <entity name> is hacking<punct pensive>",
+        "<entity name><punct comma> spawn eggs are cheating<punct pensive>",
+        "<excl scared><punct excited> I saw <entity name> TP<punct excited>",
+        "<entity name><punct comma> hand me some of those notch apples<punct pensive>",
+        "<entity name><punct comma> do you ever play fair<punct question>",
     };
     private static final String[] PHRASES_CHAT_PERSONALITY_NORMAL = new String[] {
-        "",
+        "<entity name><punct comma> you talk so normal<punct pensive>",
+        "I can't stand <entity name>'s <adj bad> banality<punct excited>",
+        "<excl><punct comma> <entity name> doesn't get out enough<punct>",
+        "<entity name> is both <adj good> and <adj bad><punct>",
+        "<clause><punct comma> <entity name> is <adv good> typical<punct pensive>",
     };
     private static final String[] PHRASES_CHAT_PERSONALITY_MANIC = new String[] {
-        "",
+        "Please slow down<punct comma> <entity name><punct pensive>",
+        "Did anyone hear what <entity name> just said<punct excited question> <excl pain><punct pensive>",
+        "Take a chill pull<punct comma> <entity name><punct>",
+        "Calm down for just one second of your <adj bad> life<punct comma> <entity name><punct excited>",
+        "<excl excited><punct excited> <excl big><punct excited> <entity name><punct excited>",
     };
     private static final String[] PHRASES_CHAT_PERSONALITY_WIMP = new String[] {
-        "",
+        "I could beat up <entity name><punct>",
+        "<excl><punct> We need to protect <entity name> at all costs<punct excited>",
+        "<entity name><punct pensive> are you doing okay<punct pensive><punct question>",
+        "<entity name> couldn't hurt a fly<punct> <excl excited><punct excited>",
+        "<entity name><punct comma> I'm going to have to ask you to speak up<punct>",
     };
     private static final String[] PHRASES_CHAT_PERSONALITY_FREAK = new String[] {
-        "",
+        "<excl scared><punct pensive> Did you catch what <entity name> just said<punct excited question>",
+        "<excl excited><punct excited> I did not know <entity name> was that freaky<punct excited>",
+        "<entity name> should legit be in a ward<punct>",
+        "<entity name><punct comma> we really need to put you down<punct pensive>",
+        "<entity name><punct comma> can you PLEASE just be <adv good> normal<punct> ONCE<punct excited question>",
     };
     private class PhraseGenerator {
         private final String[] possiblePhrases;
@@ -247,7 +304,7 @@ public class BotChatConversationInfo {
                 phraseBook.add(new PhraseGenerator(PHRASES_HUNGRY));
             if (p.isSleeping())
                 phraseBook.add(new PhraseGenerator(PHRASES_SLEEPING));
-            if (rand.nextDouble() < 0.3)
+            if (p.getLevel() >= 14 && rand.nextDouble() < 0.3)
                 phraseBook.add(new PhraseGenerator(PHRASES_EXP_LEVEL, Integer.toString(p.getLevel())));
             if (p.isOp() && rand.nextDouble() < 0.2)
                 phraseBook.add(new PhraseGenerator(PHRASES_OPERATOR));
