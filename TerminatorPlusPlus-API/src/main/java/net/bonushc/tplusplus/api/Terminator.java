@@ -17,6 +17,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -269,7 +270,13 @@ public interface Terminator {
     // ~ End of that section ~
 
     // Chat message stuff
-    void tryRespondToBotConversation(Terminator other, int maxDepth);
+    /** @return whether it passes initial checks */
+    boolean tryRespondToBotConversation(Terminator other, int maxDepth);
+    /**
+     * @param message please make this all lowercase, k thanks
+     * @return whether it passes initial checks
+     * */
+    boolean tryRespondToPlayerConversation(Player other, String message);
     boolean trySendKillTargetChatMessage(Entity entity);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);

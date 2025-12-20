@@ -38,14 +38,19 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map.Entry;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
+
+import static java.util.Map.entry;
 
 public class BotManagerImpl implements BotManager, Listener {
 
@@ -415,10 +420,8 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @EventHandler
     public void onPlayerChat(AsyncChatEvent event) {
-        var player = event.getPlayer();
-        if (player == null)
-            return;
-
+        final Player player = event.getPlayer();
+        final Location loc = player.getLocation();
         final Component message = event.message();
         final boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
         final boolean proximity = TerminatorPlusPlus.isBotChatProximity();
@@ -481,6 +484,33 @@ public class BotManagerImpl implements BotManager, Listener {
                 TerminatorPlusPlus.getInstance().getChatWorldManager()
                     .createOverheadChatMessage(player, message.color(playerColor));
             });
+        }
+
+        // Do a check for nearby bots (but only really nearby), because they may want to reply
+        var nearbyBots = new PriorityQueue<Entry<Terminator, Double>>(new BotDistComparator());
+        for (Terminator t : this.bots) {
+            double dist = WorldUtils.realDistance(loc, t.getLocation());
+            if (dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS * 0.4)
+                continue; // proximity dist used even when not proximity. that's okay.
+            nearbyBots.add(entry(t, dist));
+        }
+        // Poll the nearest (max of 2) that are willing to speak on this matter
+        if (!nearbyBots.isEmpty()) {
+            int probablySpoken = 0;
+            String messageStr = message.toString().toLowerCase();
+            do
+            {
+                if (nearbyBots.remove().getKey().tryRespondToPlayerConversation(player, messageStr))
+                    ++probablySpoken;
+            } while (!nearbyBots.isEmpty()
+                && probablySpoken <= 2);
+        }
+    }
+    // Helper used in a couple other places
+    private static class BotDistComparator implements Comparator<Entry<Terminator, Double>> {
+        @Override
+        public int compare(Entry<Terminator, Double> e1, Entry<Terminator, Double> e2) {
+            return e1.getValue().compareTo(e2.getValue());
         }
     }
 

@@ -318,6 +318,6 @@ public class BotChatConversationInfo {
     private void addItemIfNotNothing(List<PhraseGenerator> list, String[] phrases, ItemStack item) {
         if (item == null || item.getType() == Material.AIR)
             return;
-        list.add(new PhraseGenerator(phrases, item.displayName().examinableName()));
+        list.add(new PhraseGenerator(phrases, item.displayName().toString()));
     }
 }

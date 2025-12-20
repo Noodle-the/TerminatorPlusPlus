@@ -215,6 +215,9 @@ public class Bot extends ServerPlayer implements Terminator {
     /** on top of normal talkativeness check */
     private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.33;
     private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 4;
+    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.15;
+    /** BYPASSES NORMAL TALKATIVENESS CHECK */
+    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED = 0.7;
     private static final int CHAT_CONVERSATIONAL_INTERVAL_MIN = 60;
     private static final int CHAT_CONVERSATIONAL_INTERVAL_MAX = 140;
     private BotChatPersonality chatPersonality;
@@ -222,6 +225,8 @@ public class Bot extends ServerPlayer implements Terminator {
     private TextColor chatMessageColor;
     private float panicChatProportionOfHeath;
     private long timeLastSentPanicText;
+    /** only updated for real players, not bots */
+    private UUID lastConversedPlayer;
 
     // Potion/food stuff
     private PotionEffect currentDrinkingPotion;
@@ -885,55 +890,64 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // If it's in a good mood, and there's some players (or other bots) nearby,
         // sometimes try to make some friendly conversation
-        if (this.tickDelay(CHAT_CONVERSATIONAL_START_DELAY)
-            && !this.isAngry()
-            && Math.random() > this.getEffectiveTalkativeness())
-        {
-            Player p = null;
-            // Extra chance to talk to the player it's following (if it is)
-            if (Math.random() > CHAT_CONVERSATION_START_CHANCE_FOLLOWING &&
-                goal instanceof FollowGoal followGoal)
+        if (this.tickDelay(CHAT_CONVERSATIONAL_START_DELAY)) {
+            // reset it each time so it doesn't stay in the same conversation for like 10 minutes
+            lastConversedPlayer = null;
+            
+            if (!this.isAngry()
+                && Math.random() > this.getEffectiveTalkativeness())
             {
-                org.bukkit.entity.Entity potentialP = Bukkit.getEntity(followGoal.getFollowingTarget());
-                if (potentialP instanceof Player p1 &&
-                    WorldUtils.realDistance(this.getLocation(), p1.getLocation()) <= TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.75)
-                    p = p1;
-            }
-            // Otherwise there's a chance to randomly talk to someone nearby
-            if (p == null &&
-                Math.random() > CHAT_CONVERSATION_START_CHANCE_BASE)
-            {
-                Location l = this.getLocation();
-                World w = l.getWorld();
-                Collection<LivingEntity> nearby = w.getNearbyLivingEntities(l,
-                    TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.6,
-                    (LivingEntity le) -> {
-                        // have to do this instead of using .getNearbyPlayers
-                        // because bots aren't always registered on the same global player list
-                        // (I think it's the same as the list on tab?)
-                        // Also bots can talk to creative players, just not invisible ones
-                        return le instanceof Player p1 && !p1.getGameMode().equals(GameMode.SPECTATOR)
-                            && !p1.hasPotionEffect(PotionEffectType.INVISIBILITY);
-                    });
-                if (!nearby.isEmpty())
+                Player p = null;
+                // Extra chance to talk to the player it's following (if it is)
+                if (Math.random() > CHAT_CONVERSATION_START_CHANCE_FOLLOWING &&
+                    goal instanceof FollowGoal followGoal)
                 {
-                    var randomSelection = nearby.stream().skip((long)(Math.random() * nearby.size())).findFirst();
-                    if (randomSelection.get() instanceof Player p1)
+                    org.bukkit.entity.Entity potentialP = Bukkit.getEntity(followGoal.getFollowingTarget());
+                    if (potentialP instanceof Player p1 &&
+                        WorldUtils.realDistance(this.getLocation(), p1.getLocation()) <= TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.75)
                         p = p1;
                 }
-            }
-            
-            // If we found someone and passed our checks, then start that conversation!
-            if (p != null)
-            {
-                boolean sent = this.trySendChatMessage(
-                    new BotChatPrompt(
-                        BotChatMessageTopic.ConversationStart,
-                        new BotChatConversationInfo(p)),
-                    true);
-                // Possibly queue up bot response if it's talking to one
-                if (sent && p instanceof Terminator otherBot)
-                    otherBot.tryRespondToBotConversation(this, CHAT_CONVERSATION_BOT_MAX_DEPTH);
+                // Otherwise there's a chance to randomly talk to someone nearby
+                if (p == null &&
+                    Math.random() > CHAT_CONVERSATION_START_CHANCE_BASE)
+                {
+                    Location l = this.getLocation();
+                    World w = l.getWorld();
+                    Collection<LivingEntity> nearby = w.getNearbyLivingEntities(l,
+                        TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.6,
+                        (LivingEntity le) -> {
+                            // have to do this instead of using .getNearbyPlayers
+                            // because bots aren't always registered on the same global player list
+                            // (I think it's the same as the list on tab?)
+                            // Also bots can talk to creative players, just not invisible ones
+                            return le instanceof Player p1 && !p1.getGameMode().equals(GameMode.SPECTATOR)
+                                && !p1.hasPotionEffect(PotionEffectType.INVISIBILITY);
+                        });
+                    if (!nearby.isEmpty())
+                    {
+                        var randomSelection = nearby.stream().skip((long)(Math.random() * nearby.size())).findFirst();
+                        if (randomSelection.get() instanceof Player p1)
+                            p = p1;
+                    }
+                }
+                
+                // If we found someone and passed our checks, then start that conversation!
+                if (p != null)
+                {
+                    boolean sent = this.trySendChatMessage(
+                        new BotChatPrompt(
+                            BotChatMessageTopic.ConversationStart,
+                            new BotChatConversationInfo(p)),
+                        true);
+                    if (sent) {
+                        // Possibly queue up bot response if it's talking to one
+                        if (p instanceof Terminator otherBot)
+                            otherBot.tryRespondToBotConversation(this, CHAT_CONVERSATION_BOT_MAX_DEPTH);
+                        // Otherwise, note down the player it talked to so it can more easily respond
+                        else
+                            lastConversedPlayer = p.getUniqueId();
+                    }
+                }
             }
         }
 
@@ -2971,17 +2985,17 @@ public class Bot extends ServerPlayer implements Terminator {
         return this.chatPersonality;
     }
     @Override
-    public void tryRespondToBotConversation(Terminator other, int maxDepth) {
+    public boolean tryRespondToBotConversation(Terminator other, int maxDepth) {
         if (other == null || maxDepth < 1)
-            return;
+            return false;
         // Copy all normal checks out here so we don't waste the scheduler's time
         if (this.isAngry())
-            return;
+            return false;
         Random rand = new Random();
         if (rand.nextDouble() >= CHAT_CONVERSATION_BOT_CONTINUE_CHANCE)
-            return;
+            return false;
         if (rand.nextDouble() >= this.getEffectiveTalkativeness())
-            return;
+            return false;
         
         scheduler.runTaskLater(plugin, () -> {
             if (this.isAngry())
@@ -2999,6 +3013,37 @@ public class Bot extends ServerPlayer implements Terminator {
             if (maxDepth > 1)
                 other.tryRespondToBotConversation(this, maxDepth - 1);
         }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_MIN, CHAT_CONVERSATIONAL_INTERVAL_MAX));
+        return true;
+    }
+    @Override
+    public boolean tryRespondToPlayerConversation(Player other, String message) {
+        if (other == null)
+            return false;
+        // Copy all normal checks out here so we don't waste the scheduler's time
+        if (this.isAngry())
+            return false;
+        // we're more likely to reply if it's prompted (we started it or the player mentioned us)
+        // (this probably doesn't happen often, so it makes us REAL likely to reply)
+        boolean prompted = (lastConversedPlayer != null && lastConversedPlayer.equals(other.getUniqueId()))
+            || message.contains(this.getBotName().toLowerCase())
+            || message.contains(this.getBotIdentifyingName().toLowerCase())
+            || message.contains(ChatUtils.getNameFromPlayer(this.getBukkitEntity()).toLowerCase());
+        Random rand = new Random();
+        if ((prompted && rand.nextDouble() >= CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED) ||
+            (!prompted && rand.nextDouble() >= CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE
+                    && rand.nextDouble() >= this.getEffectiveTalkativeness()))
+            return false;
+
+        scheduler.runTaskLater(plugin, () -> {
+            if (this.isAngry())
+                return;
+
+            // Actually send the message
+            BotChatPrompt prompt = new BotChatPrompt(
+                BotChatPrompt.BotChatMessageTopic.ConversationRespondPlayer, (Player)other);
+            this.trySendChatMessage(prompt, true);
+        }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_MIN, CHAT_CONVERSATIONAL_INTERVAL_MAX));
+        return true;
     }
     @Override
     public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {
