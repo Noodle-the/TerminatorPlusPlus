@@ -11,7 +11,7 @@ import net.bonushc.tplusplus.api.utils.ShuffledArray;
 
 public class BotChatDict {
     /** How often conversation starters (try) to be on topic and not generic */
-    private static final double CONVERSATION_CONTEXTUAL_CHANCE = 0.65;
+    private static final double CONVERSATION_CONTEXTUAL_CHANCE = 0.7;
 
     private static final ShuffledArray<String> CLUTCH = new ShuffledArray<>(new String[] {
         "<excl big><punct excited> Did anyone see that clutch<punct excited question>",
@@ -94,7 +94,7 @@ public class BotChatDict {
         "<clause><punct comma> <entity name><punct comma> you're <adj bad><punct pensive>",
         "<entity name><punct comma> <clause><punct comma> you're <adj good><punct excited>",
         "<entity name><punct comma> <clause><punct comma> you're getting on my nerves<punct>",
-        "Shut up <entity name><punct> <excl big><excl excited>",
+        "Shut up <entity name><punct> <excl big><punct excited>",
         "@<entity name> shut it<punct excited>",
         "<entity name> speaks the <adj good> truth<punct excited>",
         "All <entity name> speaks is <adj bad> lies<punct>",

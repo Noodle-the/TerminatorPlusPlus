@@ -210,23 +210,25 @@ public class Bot extends ServerPlayer implements Terminator {
     // Chat
     /** Min interval it can attempt to make conversation */
     private static final int CHAT_CONVERSATIONAL_START_DELAY = 250;
-    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.05; // this will probably happen a lot
-    private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.25;
+    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.1; // this will probably happen a lot
+    private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.225;
     /** on top of normal talkativeness check */
-    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.35;
+    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 1.0;//0.35;
     private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 4;
-    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.08;
+    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.06;
     /** BYPASSES NORMAL TALKATIVENESS CHECK */
-    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED = 0.7;
+    private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED = 0.5;
     private static final int CHAT_CONVERSATIONAL_INTERVAL_BOT_MIN = 45;
     private static final int CHAT_CONVERSATIONAL_INTERVAL_BOT_MAX = 120;
     private static final int CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MIN = 20; // these are shorter because you don't need time to read your own message
     private static final int CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MAX = 85;
+    private static final long CHAT_CONVERSATION_MIN_RESPONSE_SEPARATION_MS = 5 * 1_000;
     private BotChatPersonality chatPersonality;
     private double talkativeness;
     private TextColor chatMessageColor;
     private float panicChatProportionOfHeath;
     private long timeLastSentPanicText;
+    private long timeLastSentPlayerResponse;
     /** only updated for real players, not bots */
     private UUID lastConversedPlayer;
 
@@ -295,7 +297,8 @@ public class Bot extends ServerPlayer implements Terminator {
         this.talkativeness = rand.nextDouble() * (TALKATIVENESS_MAX - TALKATIVENESS_MIN) + TALKATIVENESS_MIN;
         this.chatMessageColor = color;
         this.panicChatProportionOfHeath = rand.nextFloat(0.15f, 0.45f);
-        this.timeLastSentPanicText = Long.MIN_VALUE;
+        this.timeLastSentPanicText = -200_000;
+        this.timeLastSentPlayerResponse = -200_000;
         this.usedSkillPoints = 0;
         this.origAvailableSkillPoints = 0;
         this.statArmor = new StatArmor();
@@ -896,7 +899,7 @@ public class Bot extends ServerPlayer implements Terminator {
             // reset it each time so it doesn't stay in the same conversation for like 10 minutes
             lastConversedPlayer = null;
             
-            if (!this.isAngry()
+            if (!this.isAngryAtPlayer()
                 && Math.random() < this.getEffectiveTalkativeness())
             {
                 Player p = null;
@@ -917,7 +920,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     World w = l.getWorld();
                     UUID thisBotUUID = this.getBukkitEntity().getUniqueId();
                     Collection<LivingEntity> nearby = w.getNearbyLivingEntities(l,
-                        TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.6,
+                        TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.75,
                         (LivingEntity le) -> {
                             // have to do this instead of using .getNearbyPlayers
                             // because bots aren't always registered on the same global player list
@@ -945,7 +948,7 @@ public class Bot extends ServerPlayer implements Terminator {
                         true);
                     if (sent) {
                         // Possibly queue up bot response if it's talking to one
-                        if (p instanceof Terminator otherBot)
+                        if (p instanceof Terminator otherBot) // this doesn't work!!!!!!!!!!!!!!!!!!!!! fix all of these casts!!!!! and get a better getBotFromUUID() function!!!!
                             otherBot.tryRespondToBotConversation(this, CHAT_CONVERSATION_BOT_MAX_DEPTH);
                         // Otherwise, note down the player it talked to so it can more easily respond
                         else
@@ -2951,8 +2954,8 @@ public class Bot extends ServerPlayer implements Terminator {
         return this.chatMessageColor;
     }
     @Override
-    public boolean isAngry() {
-        return this.goal != null && this.goal.isAngry();
+    public boolean isAngryAtPlayer() {
+        return this.goal != null && this.goal.isAngryAtPlayer();
     }
 
     // ~ SECTION OVER! ~
@@ -2992,21 +2995,20 @@ public class Bot extends ServerPlayer implements Terminator {
     public boolean tryRespondToBotConversation(Terminator other, int maxDepth) {
         if (other == null || maxDepth < 1)
             return false;
+        TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] attempting to respond to [" + other.getBotName() + "]'s message");
         // Copy all normal checks out here so we don't waste the scheduler's time
-        if (this.isAngry())
-            return false;
         Random rand = new Random();
         if (rand.nextDouble() >= CHAT_CONVERSATION_BOT_CONTINUE_CHANCE)
             return false;
-        if (rand.nextDouble() >= this.getEffectiveTalkativeness())
-            return false;
+        // if (rand.nextDouble() >= this.getEffectiveTalkativeness())
+        //     return false;
+        TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] got past continue convo chance");
         
         scheduler.runTaskLater(plugin, () -> {
-            if (this.isAngry())
-                return;
             // (decided it was funnier if bots can respond to dead ones)
             // if (!other.isBotAlive())
             //     return;
+            TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] got through scheduler");
 
             // Actually send the message
             BotChatPrompt prompt = new BotChatPrompt(
@@ -3023,8 +3025,11 @@ public class Bot extends ServerPlayer implements Terminator {
     public boolean tryRespondToPlayerConversation(Player other, String message) {
         if (other == null)
             return false;
+        if (System.currentTimeMillis() - timeLastSentPlayerResponse
+            < CHAT_CONVERSATION_MIN_RESPONSE_SEPARATION_MS)
+            return false;
         // Copy all normal checks out here so we don't waste the scheduler's time
-        if (this.isAngry())
+        if (this.isAngryAtPlayer())
             return false;
         // we're more likely to reply if it's prompted (we started it or the player mentioned us)
         // (this probably doesn't happen often, so it makes us REAL likely to reply)
@@ -3039,7 +3044,7 @@ public class Bot extends ServerPlayer implements Terminator {
             return false;
 
         scheduler.runTaskLater(plugin, () -> {
-            if (this.isAngry())
+            if (this.isAngryAtPlayer())
                 return;
 
             // Actually send the message
@@ -3047,6 +3052,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 BotChatPrompt.BotChatMessageTopic.ConversationRespondPlayer, (Player)other);
             this.trySendChatMessage(prompt, true);
         }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MIN, CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MAX));
+        this.timeLastSentPlayerResponse = System.currentTimeMillis();
         return true;
     }
     @Override
@@ -3392,7 +3398,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     (int)(Math.random() * possibleEntities.size()),
                     0, possibleEntities.size())
                 );
-            setAttackGoal(selected);
+            setAttackGoal(selected, false);
             return true;
         }
         return false;
@@ -3533,10 +3539,10 @@ public class Bot extends ServerPlayer implements Terminator {
 
     @Override
     public void setAttackGoal() {
-        setAttackGoal(null);
+        setAttackGoal(null, true);
     }
     @Override
-    public void setAttackGoal(UUID specifiedTarget) {
+    public void setAttackGoal(UUID specifiedTarget, boolean targetIsPlayer) {
         int boredTime = 350 + (int)(Math.random() * 550);
 
         // Edit the boredom time based on its temperment
@@ -3550,13 +3556,13 @@ public class Bot extends ServerPlayer implements Terminator {
         if (isBotOfPanache(Panache.Pyromaniac)) {
             this.setGoal(
                 specifiedTarget != null ?
-                new IgniteGoal(boredTime, specifiedTarget)
+                new IgniteGoal(boredTime, specifiedTarget, true)
                 : new IgniteGoal(boredTime, EnumTargetGoal.NEAREST_VULNERABLE_PLAYER));
             return;
         }
         this.setGoal(
             specifiedTarget != null ? 
-            new AttackGoal(this, boredTime, specifiedTarget)
+            new AttackGoal(this, boredTime, specifiedTarget, targetIsPlayer)
             : new AttackGoal(this, boredTime));
     }
 
@@ -3896,7 +3902,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     if (!(this.getGoal() instanceof FleeGoal))
                         alreadySentChatMessage =
                             this.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Scared, killer), 0.0);
-                    this.setGoal(new FleeGoal(75 + (int)(Math.random() * 100.0), attacker.getUUID(), 20.0));
+                    this.setGoal(new FleeGoal(75 + (int)(Math.random() * 100.0), attacker.getUUID(), true, 20.0));
                 }
             }
             // unless it's scared, ATTACK THAT FUCKING PLAYER!!!!

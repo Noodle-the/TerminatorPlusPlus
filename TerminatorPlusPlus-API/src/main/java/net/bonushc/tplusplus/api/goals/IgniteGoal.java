@@ -14,6 +14,7 @@ public class IgniteGoal extends Goal {
     private final Location loc;
     private final EnumTargetGoal targetType;
     private final UUID specifiedTarget;
+    private final boolean targetIsPlayer;
     
     public IgniteGoal(int boredomTicks, Location loc) {
         this.entityTarget = false;
@@ -22,6 +23,7 @@ public class IgniteGoal extends Goal {
         this.loc.set(this.loc.getBlockX() + 0.5, this.loc.getBlockY() + 0.5, this.loc.getBlockZ() + 0.5);
         this.targetType = null;
         this.specifiedTarget = null;
+        this.targetIsPlayer = true;
     }
     public IgniteGoal(int boredomTicks, EnumTargetGoal targetType) {
         this.entityTarget = true;
@@ -29,13 +31,15 @@ public class IgniteGoal extends Goal {
         this.loc = null;
         this.targetType = targetType;
         this.specifiedTarget = null;
+        this.targetIsPlayer = true;
     }
-    public IgniteGoal(int boredomTicks, UUID specificTarget) {
+    public IgniteGoal(int boredomTicks, UUID specificTarget, boolean targetIsPlayer) {
         this.entityTarget = true;
         this.boredomTicks = boredomTicks;
         this.loc = null;
         this.targetType = null;
         this.specifiedTarget = specificTarget;
+        this.targetIsPlayer = targetIsPlayer;
     }
 
     @Override
@@ -49,8 +53,9 @@ public class IgniteGoal extends Goal {
     }
 
     @Override
-    public boolean isAngry() {
-        return entityTarget; // non-murderous arson is actually rather calming
+    public boolean isAngryAtPlayer() {
+        // non-murderous arson is actually rather calming
+        return targetIsPlayer;
     }
 
     @Override

@@ -425,14 +425,10 @@ public class BotManagerImpl implements BotManager, Listener {
         if (PlayerUtils.isBot(player))
             return;
         final Component message = event.message();
-        final boolean isGhost = player.getGameMode() == GameMode.SPECTATOR;
+        final boolean isGhost = player.getGameMode().equals(GameMode.SPECTATOR);
         final boolean proximity = TerminatorPlusPlus.isBotChatProximity();
         final boolean colored = TerminatorPlusPlus.isChatColored();
-        String identifyingName = null;
-        if (player instanceof Terminator terminator)
-            identifyingName = terminator.getBotIdentifyingName();
-        if (identifyingName == null)
-            identifyingName = player.getName();
+        String identifyingName = player.getName();
         final TextColor playerColor = colored
             ? ColorUtils.getTextColorFromUsername(identifyingName)
             : null;
@@ -488,24 +484,27 @@ public class BotManagerImpl implements BotManager, Listener {
         }
 
         // Do a check for nearby bots (but only really nearby), because they may want to reply
-        final Location loc = player.getLocation();
-        var nearbyBots = new PriorityQueue<Entry<Terminator, Double>>(new BotDistComparator());
-        for (Terminator t : this.bots) {
-            double dist = WorldUtils.realDistance(loc, t.getLocation());
-            if (dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS * 0.4)
-                continue; // proximity dist used even when not proximity. that's okay.
-            nearbyBots.add(entry(t, dist));
-        }
-        // Poll the nearest (max of 2) that are willing to speak on this matter
-        if (!nearbyBots.isEmpty()) {
-            int probablySpoken = 0;
-            String messageStr = ((TextComponent)message).content().toLowerCase();
-            do {
-                if (nearbyBots.remove().getKey().tryRespondToPlayerConversation(player, messageStr))
-                    ++probablySpoken;
-            } while (!nearbyBots.isEmpty()
-                && probablySpoken <= 2);
-        }
+        if (!isGhost) {
+            final Location loc = player.getLocation();
+            var nearbyBots = new PriorityQueue<Entry<Terminator, Double>>(new BotDistComparator());
+            for (Terminator t : this.bots) {
+                double dist = WorldUtils.realDistance(loc, t.getLocation());
+                if (dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS * 0.75 ||
+                    dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS)
+                    continue; // proximity dist used even when not proximity. that's okay.
+                nearbyBots.add(entry(t, dist));
+            }
+            // Poll the nearest (max of 2) that are willing to speak on this matter
+            if (!nearbyBots.isEmpty()) {
+                int probablySpoken = 0;
+                String messageStr = ((TextComponent)message).content().toLowerCase();
+                do {
+                    if (nearbyBots.remove().getKey().tryRespondToPlayerConversation(player, messageStr))
+                        ++probablySpoken;
+                } while (!nearbyBots.isEmpty()
+                    && probablySpoken < 2);
+            }
+        }   
     }
     // Helper used in a couple other places
     private static class BotDistComparator implements Comparator<Entry<Terminator, Double>> {

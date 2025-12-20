@@ -265,7 +265,7 @@ public interface Terminator {
     ItemStack getChestItem();
     TextColor getChatMessageColor();
     /** Doesn't effect gameplay, just something for chat/flavor */
-    boolean isAngry();
+    boolean isAngryAtPlayer();
 
     // ~ End of that section ~
 
@@ -280,8 +280,8 @@ public interface Terminator {
     boolean trySendKillTargetChatMessage(Entity entity);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
-    public static final double TALKATIVENESS_MIN = 0.30;
-    public static final double TALKATIVENESS_MAX = 0.70;
+    public static final double TALKATIVENESS_MIN = 0.25;
+    public static final double TALKATIVENESS_MAX = 0.60;
     void setBaseTalkativeness(double val);
     double getBaseTalkativeness();
     double getEffectiveTalkativeness();
@@ -304,7 +304,7 @@ public interface Terminator {
 
     /** Set the goal to its default attack mode */
     void setAttackGoal();
-    void setAttackGoal(UUID specifiedTarget);
+    void setAttackGoal(UUID specifiedTarget, boolean targetIsPlayer);
 
     boolean isGoalInvolvedWithEntity();
     boolean isGoalToAttackEntity();

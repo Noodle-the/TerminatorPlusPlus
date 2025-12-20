@@ -32,7 +32,7 @@ public class WanderGoal extends Goal {
     }
     
     @Override
-    public boolean isAngry() {
+    public boolean isAngryAtPlayer() {
         return false;
     }
 

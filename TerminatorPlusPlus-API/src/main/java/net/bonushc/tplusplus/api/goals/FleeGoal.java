@@ -12,32 +12,34 @@ public class FleeGoal extends Goal {
     private final int boredomTicks;
     private final double acceptableDist;
     private UUID attacker;
+    private boolean fleeingFromPlayer;
 
     public FleeGoal() {
-        this(null);
+        this(null, true);
     }
     public FleeGoal(double acceptableDist) {
-        this(null, acceptableDist);
+        this(null, true, acceptableDist);
     }
-    public FleeGoal(UUID attacker) {
-        this(attacker, Double.POSITIVE_INFINITY);
+    public FleeGoal(UUID attacker, boolean fleeingFromPlayer) {
+        this(attacker, fleeingFromPlayer, Double.POSITIVE_INFINITY);
     }
-    public FleeGoal(UUID attacker, double acceptableDist) {
-        this(187, attacker, acceptableDist); // 12.5 seconds by default
+    public FleeGoal(UUID attacker, boolean fleeingFromPlayer, double acceptableDist) {
+        this(187, attacker, fleeingFromPlayer, acceptableDist); // 12.5 seconds by default
     }
     public FleeGoal(int boredomTicks) {
-        this(boredomTicks, null);
+        this(boredomTicks, null, true);
     }
     public FleeGoal(int boredomTicks, double acceptableDist) {
-        this(boredomTicks, null, acceptableDist);
+        this(boredomTicks, null, true, acceptableDist);
     }
-    public FleeGoal(int boredomTicks, UUID attacker) {
-        this(boredomTicks, attacker, Double.POSITIVE_INFINITY);
+    public FleeGoal(int boredomTicks, UUID attacker, boolean fleeingFromPlayer) {
+        this(boredomTicks, attacker, fleeingFromPlayer, Double.POSITIVE_INFINITY);
     }
-    public FleeGoal(int boredomTicks, UUID attacker, double acceptableDist) {
+    public FleeGoal(int boredomTicks, UUID attacker, boolean fleeingFromPlayer, double acceptableDist) {
         this.boredomTicks = boredomTicks;
         this.attacker = attacker;
         this.acceptableDist = acceptableDist;
+        this.fleeingFromPlayer = fleeingFromPlayer;
     }
 
     @Override
@@ -51,8 +53,9 @@ public class FleeGoal extends Goal {
     }
 
     @Override
-    public boolean isAngry() {
-        return true; // it's mad about being in this position in the first place
+    public boolean isAngryAtPlayer() {
+        // it's mad about being in this position in the first place
+        return this.fleeingFromPlayer;
     }
 
     @Override

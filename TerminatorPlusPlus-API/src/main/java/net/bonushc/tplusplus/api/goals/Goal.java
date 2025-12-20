@@ -27,7 +27,7 @@ public abstract class Goal {
     public abstract EndGoal getEndGoal();
 
     /** Whether the goal currently involves being (or acting) violent/mad, for chatting/flavor functions */
-    public abstract boolean isAngry();
+    public abstract boolean isAngryAtPlayer();
 
     /** @return may be null if it isn't using opting for entity auto-targetting */
     public EnumTargetGoal getTargetType() { return null; }

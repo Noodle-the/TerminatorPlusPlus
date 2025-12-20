@@ -11,6 +11,7 @@ public class AttackGoal extends Goal {
     private final int boredomTicks;
     private final Terminator bot;
     private final UUID target;
+    private final boolean targetIsPlayer;
 
     public AttackGoal(Terminator bot) {
         this(bot, -1); // by default, this is the final state unless interrupted.
@@ -19,14 +20,16 @@ public class AttackGoal extends Goal {
         this.bot = bot;
         this.boredomTicks = boredomTicks;
         this.target = null;
+        this.targetIsPlayer = true; // generic always (usually) targets players
     }
-    public AttackGoal(Terminator bot, UUID target) {
-        this(bot, -1, target); // by default, this is the final state unless interrupted.
+    public AttackGoal(Terminator bot, UUID target, boolean targetIsPlayer) {
+        this(bot, -1, target, targetIsPlayer); // by default, this is the final state unless interrupted.
     }
-    public AttackGoal(Terminator bot, int boredomTicks, UUID target) {
+    public AttackGoal(Terminator bot, int boredomTicks, UUID target, boolean targetIsPlayer) {
         this.bot = bot;
         this.boredomTicks = boredomTicks;
         this.target = target;
+        this.targetIsPlayer = targetIsPlayer;
     }
 
     @Override
@@ -40,8 +43,8 @@ public class AttackGoal extends Goal {
     }
 
     @Override
-    public boolean isAngry() {
-        return true; // even if it's attacking a mob and not a player, it's still generally angry
+    public boolean isAngryAtPlayer() {
+        return this.targetIsPlayer;
     }
 
     @Override

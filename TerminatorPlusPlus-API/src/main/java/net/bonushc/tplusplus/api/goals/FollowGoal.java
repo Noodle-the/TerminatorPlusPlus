@@ -131,8 +131,8 @@ public class FollowGoal extends Goal {
     }
 
     @Override
-    public boolean isAngry() {
-        return isMenacing(); // so psyche you out even more
+    public boolean isAngryAtPlayer() {
+        return false;
     }
 
     public UUID getFollowingTarget() {

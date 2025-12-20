@@ -224,7 +224,7 @@ public class LegacyAgent extends Agent {
                     bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Scared, spookiestEntity), 0.0);
                 // clamp the ticks just in case someone puts down a 10-hour fuse TNT or something...
                 minScaredTicks = Math.max(Math.min(minScaredTicks + 7, 120), 15);
-                bot.setGoal(new FleeGoal(minScaredTicks, spookiestEntity, 11.0));
+                bot.setGoal(new FleeGoal(minScaredTicks, spookiestEntity, false, 11.0));
             }
         }
 
