@@ -40,6 +40,11 @@ public class AttackGoal extends Goal {
     }
 
     @Override
+    public boolean isAngry() {
+        return true; // even if it's attacking a mob and not a player, it's still generally angry
+    }
+
+    @Override
     public EnumTargetGoal getTargetType() {
         return target == null ? EnumTargetGoal.NEAREST_VULNERABLE_PLAYER : null;
     }

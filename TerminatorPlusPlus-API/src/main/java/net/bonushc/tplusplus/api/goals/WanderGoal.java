@@ -30,6 +30,11 @@ public class WanderGoal extends Goal {
     public EndGoal getEndGoal() {
         return EndGoal.Move;
     }
+    
+    @Override
+    public boolean isAngry() {
+        return false;
+    }
 
     @Override
     public double getOffsetRadius() {

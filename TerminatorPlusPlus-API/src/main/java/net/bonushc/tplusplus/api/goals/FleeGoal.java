@@ -51,6 +51,11 @@ public class FleeGoal extends Goal {
     }
 
     @Override
+    public boolean isAngry() {
+        return true; // it's mad about being in this position in the first place
+    }
+
+    @Override
     public EnumTargetGoal getTargetType() {
         // only specify target this way if there's no specific attacker it's running from
         return attacker == null ? EnumTargetGoal.NEAREST_VULNERABLE_PLAYER : null;

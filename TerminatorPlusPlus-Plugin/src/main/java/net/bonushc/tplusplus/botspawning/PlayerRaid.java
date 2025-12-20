@@ -560,7 +560,7 @@ public class PlayerRaid {
                     // (it's a pretty lame hack but I gotta do it)
                     bot.setBotPanacheOrRandomize(data.panache, data.skillPoints);
                     // Also make them less talkative
-                    bot.setTalkativeness(bot.getTalkativeness() * BOT_TALKATIVENESS_FACTOR);
+                    bot.setBaseTalkativeness(bot.getBaseTalkativeness() * BOT_TALKATIVENESS_FACTOR);
                 }
 
                 // THUNDERBOLTS AND LIGHTNING

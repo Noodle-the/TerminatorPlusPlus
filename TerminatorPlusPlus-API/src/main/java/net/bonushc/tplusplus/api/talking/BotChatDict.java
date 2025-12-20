@@ -1,21 +1,19 @@
 package net.bonushc.tplusplus.api.talking;
 
 import net.bonushc.tplusplus.api.Terminator.Panache;
-import net.bonushc.tplusplus.api.extras.NamingHelper;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatPersonality;
 import net.bonushc.tplusplus.api.utils.ChatUtils;
 import net.bonushc.tplusplus.api.utils.ShuffledArray;
-import net.kyori.adventure.text.TextComponent;
 
 import java.util.Map;
-
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 
 import static java.util.Map.entry;
 
 public class BotChatDict {
+    /** How often conversation starters (try) to be on topic and not generic */
+    private static final double CONVERSATION_CONTEXTUAL_CHANCE = 0.65;
+
     private static final ShuffledArray<String> CLUTCH = new ShuffledArray<String>(new String[] {
         "<excl big><punct excited> Did anyone see that clutch<punct excited question>",
         "<excl big><punct excited> I'm an MLG pro<punct excited>",
@@ -62,9 +60,81 @@ public class BotChatDict {
     private static final ShuffledArray<String> BORED = new ShuffledArray<String>(new String[] {
         "<phrase bored><punct>",
         "<phrase bored><punct pensive>",
+        "<phrase bored><punct question>",
         "<phrase bored><punct excited>",
         "<phrase bored><punct excited question>",
         "<phrase bored><punct comma> <excl><punct>",
+    });
+    private static final ShuffledArray<String> CONVERSATION_START = new ShuffledArray<String>(new String[] {
+        "<conv start><punct>",
+        "<conv start><punct pensive>",
+        "<conv start><punct question>",
+        "<conv start><punct excited>",
+        "<conv start><punct excited question>",
+        "<conv start><punct comma> <excl><punct>",
+        "<excl><punct comma> <conv start><punct>",
+        "<excl><punct comma> <conv start><punct excited>",
+    });
+    private static final ShuffledArray<String> CONVERSATION_START_GENERIC = new ShuffledArray<String>(new String[] {
+        "<entity name><punct comma> how's your day going<punct question>",
+        "<entity name><punct comma> how've you been holding up<punct question>",
+        "<entity name><punct comma> had any <adj good> food lately<punct question>",
+        "<entity name><punct comma> what's your opinion on <noun bad><punct question>",
+        "<entity name><punct comma> opinion on <adj bad> <noun bad><punct question>",
+        "<entity name><punct comma> do you like <noun good><punct question>",
+        "<entity name><punct comma> opinion on <adj bad> <noun good><punct question>",
+        "<entity name><punct comma> be honest<punct comma> am I a <pronoun bad><punct question>",
+        "<entity name><punct comma> do you think I'm <adj good><punct question>",
+        "<entity name><punct comma> do I play <adv good><punct question>",
+        "<entity name><punct comma> I'm beginning to think you don't like me<punct pensive>",
+        "Do you hate me<punct comma> <entity name><punct excited question>",
+        "@<entity name> hop in vc<punct excited>",
+        "Why aren'y you responding to my messages<punct comma> <entity name><punct excited question>",
+        "Is my mic working<punct comma> <entity name><punct question>",
+        "You feelin' good about this<punct comma> <entity name><punct question>",
+        "Can I ask you a question<punct comma> <entity name><punct question>",
+    });
+    private static final ShuffledArray<String> CONVERSATION_RESPOND_PLAYER = new ShuffledArray<String>(new String[] {
+        "<entity name><punct comma> you're literally a bot<punct>",
+        "<entity name><punct comma> I don't care<punct excited>",
+        "<entity name><punct comma> can you quiet down<punct excited>",
+        "<entity name><punct pensive> <excl excited><punct comma> please<punct excited>",
+        "<entity name><punct> Please<punct pensive>",
+        "<entity name><punct comma> can you speak up<punct question>",
+        "<clause><punct comma> <entity name><punct comma> you're <adj bad><punct pensive>",
+        "<entity name><punct comma> <clause><punct comma> you're <adj good><punct excited>",
+        "<entity name><punct comma> <clause><punct comma> you're getting on my nerves<punct>",
+        "Shut up <entity name><punct> <excl big><excl excited>",
+        "@<entity name> shut it<punct excited>",
+        "<entity name> speaks the <adj good> truth<punct excited>",
+        "All <entity name> speaks is <adj bad> lies<punct>",
+        "<entity name><punct question> You sure you want to say that<punct excited question>",
+        "Can we ban <entity name><punct qusetion>",
+        "You're muted <entity name><punct pensive>",
+        "Please speak up<punct comma> <entity name><punct excited>",
+        "You orate <adv good><punct comma>, <entity name><punct excited>",
+        "You speak <adv bad><punct comma>, <entity name><punct pensive>",
+        "Thanks for your <adj good> comment<punct comma> <entity name><punct excited>",
+        "I <adv good> agree with your previous statement<punct comma> <entity name><punct>",
+        "I <adv bad> disagree with your previous statement<punct comma> <entity name><punct excited>",
+        "I really can't stand your <adj bad> speech<punct comma> <entity name><punct>",
+    });
+    private static final ShuffledArray<String> CONVERSATION_RESPOND_BOT = new ShuffledArray<String>(new String[] {
+        "<entity name><punct comma> you peeve me to no end<punct pensive>",
+        "<entity name><punct comma> awesome<punct comma> please keep speaking<punct>",
+        "<entity name><punct comma> you talk like a <pronoun bad><punct excited>",
+        "<entity name><punct comma> you orate like a <pronoun good><punct excited>",
+        "<entity name><punct comma> I completely agree<punct excited>",
+        "<entity name><punct comma> I agree <adv good><punct excited>",
+        "<entity name><punct comma> I totally disagree<punct>",
+        "<entity name><punct comma> I disagree <adv bad><punct>",
+        "I <adv good> agree<punct comma> <entity name><punct excited>",
+        "Your statement is <adj good><punct comma> <entity name><punct>",
+        "Disagreement meets your statement<punct comma> <entity name><punct>",
+        "Your statement is <adj bad><punct comma> <entity name><punct>",
+        "<excl><punct comma> <entity name> is <adv good> correct",
+        "<excl big><punct comma> <entity name> is <adv bad> incorrect",
+        "@<entity name> you're just wrong<punct pensive>",
     });
     private static final ShuffledArray<String> SCARED = new ShuffledArray<String>(new String[] {
         "<excl scared><punct excited>",
@@ -207,6 +277,12 @@ public class BotChatDict {
                 return NEARBY_PLAYER.getNext();
             case NearbyNonPlayer:
                 return NEARBY_NONPLAYER.getNext();
+            case ConversationStart:
+                return CONVERSATION_START.getNext();
+            case ConversationRespondBot:
+                return CONVERSATION_RESPOND_BOT.getNext();
+            case ConversationRespondPlayer:
+                return CONVERSATION_RESPOND_PLAYER.getNext();
             case Boredom:
                 return BORED.getNext();
             case Scared:
@@ -265,17 +341,23 @@ public class BotChatDict {
             BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{";",",",", ","',"," , ","; "," ;",",'",}),
             BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"--","-o-",",w,",",m,",",-",";)",";-;","+",})
         ))),
-        entry("punct excited", new MapPair(Map.of(
-            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"!","!!",}),
-            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"!!!","!!!!","!.!!"," !!"," !!!1",}),
-            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"(!)"," !",".!",",!"," ,!",}),
-            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"(!!)","!:D!!!!","!!;P"," xD!",";!","!:",})
-        ))),
         entry("punct pensive", new MapPair(Map.of(
             BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"...","..",}),
             BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"....","....,"," ..."," .,..","...,,"}),
             BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"..."," ..."," .."," ....",}),
             BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{" :(","(...)"," D:.."," :L \\:",";:."," ;m;",})
+        ))),
+        entry("punct question", new MapPair(Map.of(
+            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"?","??",".?"," ?","? ",}),
+            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"??!","?!","!?","! ?","? !","?!?","!??",}),
+            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{" .","?.","  ?","(?)","(??)","..?",".?.",}),
+            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{":?","?-:","?\\",">?","(:?:)","]?","{?} ","/?"})
+        ))),
+        entry("punct excited", new MapPair(Map.of(
+            BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"!","!!",}),
+            BotChatPersonality.Manic, new ShuffledArray<String>(new String[]{"!!!","!!!!","!.!!"," !!"," !!!1",}),
+            BotChatPersonality.Wimp, new ShuffledArray<String>(new String[]{"(!)"," !",".!",",!"," ,!",}),
+            BotChatPersonality.Freak, new ShuffledArray<String>(new String[]{"(!!)","!:D!!!!","!!;P"," xD!",";!","!:",})
         ))),
         entry("punct excited question", new MapPair(Map.of(
             BotChatPersonality.Normal, new ShuffledArray<String>(new String[]{"?","?!","!?",}),
@@ -444,66 +526,26 @@ public class BotChatDict {
             new ShuffledArray<String>(new String[]{"phosphorus","iodine","lithium","sulfer","methadone","methylamine","carbon","uranium","potassium",})
         ))
     );
-    private static final Map<String, String> usernameDict = Map.ofEntries(
-        entry(NamingHelper.IGN_NAP, NamingHelper.NAM_NAP),
-        entry(NamingHelper.IGN_NOD, NamingHelper.NAM_NOD),
-        entry(NamingHelper.IGN_LEG, NamingHelper.NAM_LEG),
-        entry(NamingHelper.IGN_HMY, NamingHelper.NAM_HMY),
-        entry(NamingHelper.IGN_ZAP, NamingHelper.NAM_ZAP),
-        entry(NamingHelper.IGN_ORC, NamingHelper.NAM_ORC),
-        entry(NamingHelper.IGN_KYR, NamingHelper.NAM_KYR),
-        entry(NamingHelper.IGN_KAM, NamingHelper.NAM_KAM),
-        entry(NamingHelper.IGN_LIL, NamingHelper.NAM_LIL),
-        entry(NamingHelper.IGN_COP, NamingHelper.NAM_COP),
-        entry(NamingHelper.IGN_ROY, NamingHelper.NAM_ROY),
-        entry(NamingHelper.IGN_STR, NamingHelper.NAM_STR),
-        entry(NamingHelper.IGN_TRI, NamingHelper.NAM_TRI),
-        entry(NamingHelper.IGN_ZEK, NamingHelper.NAM_ZEK),
-        entry(NamingHelper.IGN_PNG, NamingHelper.NAM_PNG),
-        entry(NamingHelper.IGN_ATH, NamingHelper.NAM_ATH),
-        entry(NamingHelper.IGN_JAM, NamingHelper.NAM_JAM),
-        entry(NamingHelper.IGN_GST, NamingHelper.NAM_GST),
-        entry(NamingHelper.IGN_CRM, NamingHelper.NAM_CRM),
-        entry(NamingHelper.IGN_SNT, NamingHelper.NAM_SNT),
-        entry(NamingHelper.IGN_KSH, NamingHelper.NAM_KSH),
-        entry(NamingHelper.IGN_NIK, NamingHelper.NAM_NIK),
-        entry(NamingHelper.IGN_DAR, NamingHelper.NAM_DAR),
-        entry(NamingHelper.IGN_WAK, NamingHelper.NAM_WAK),
-        entry(NamingHelper.IGN_PAD, NamingHelper.NAM_PAD),
-        entry(NamingHelper.IGN_MAR, NamingHelper.NAM_MAR),
-        entry(NamingHelper.IGN_TOL, NamingHelper.NAM_TOL),
-        entry(NamingHelper.IGN_OZY, NamingHelper.NAM_OZY),
-        entry(NamingHelper.IGN_SOD, NamingHelper.NAM_SOD),
-        entry(NamingHelper.IGN_LUK, NamingHelper.NAM_LUK),
-        entry(NamingHelper.IGN_FLT, NamingHelper.NAM_FLT),
-        entry(NamingHelper.IGN_PEP, NamingHelper.NAM_PEP),
-        entry(NamingHelper.IGN_NID, NamingHelper.NAM_NID),
-        entry(NamingHelper.IGN__AJ, NamingHelper.NAM__AJ),
-        entry(NamingHelper.IGN_ELI, NamingHelper.NAM_ELI),
-        entry(NamingHelper.IGN_CRK, NamingHelper.NAM_CRK),
-        entry(NamingHelper.IGN_MSN, NamingHelper.NAM_MSN)
-    );
     public static String getPhrase(String expr, BotChatPersonality pers, Panache panache, Object extraData) {
         // First check for some special, contextual phrases
         switch (expr) {
             case "entity name":
-                if (extraData instanceof Player) {
-                    String name = ((Player)extraData).getName();
-                    return usernameDict.getOrDefault(name, name);
+                String entityName = ChatUtils.getNameFromGeneric(extraData);
+                if (entityName != null)
+                    return entityName;
+                break;
+            case "conv start":
+                // try to get contextual conversation starter based on info provided
+                // (or randomly choose not to)
+                if (Math.random() < CONVERSATION_CONTEXTUAL_CHANCE &&
+                    extraData instanceof BotChatConversationInfo info)
+                {
+                    String convStart = info.generatePhrase();
+                    if (convStart != null)
+                        return convStart;
                 }
-                if (extraData instanceof Entity) {
-                    Entity e = (Entity)extraData;
-                    var name = e.customName();
-                    if (name != null) {
-                        String s = ((TextComponent)name).content();
-                        if (s.length() > 0)
-                            return s;//ChatUtils.pascalToSpaced(s);
-                    }
-                    return ChatUtils.uppercaseUnderscoredToSpaced(e.getType().name());
-                }
-                // or sometimes just given the name directly. that works too
-                if (extraData instanceof String)
-                    return (String)extraData;
+                // otherwise fall back on some generic ones
+                return CONVERSATION_START_GENERIC.getNext();
             default:
                 break;
         }

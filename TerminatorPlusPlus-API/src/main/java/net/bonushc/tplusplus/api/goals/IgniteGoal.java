@@ -49,6 +49,11 @@ public class IgniteGoal extends Goal {
     }
 
     @Override
+    public boolean isAngry() {
+        return entityTarget; // non-murderous arson is actually rather calming
+    }
+
+    @Override
     public EnumTargetGoal getTargetType() {
         return targetType;
     }

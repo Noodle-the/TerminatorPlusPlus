@@ -28,6 +28,11 @@ public class PlaceBlockGoal extends Goal {
     public EndGoal getEndGoal() {
         return EndGoal.Place;
     }
+    
+    @Override
+    public boolean isAngry() {
+        return false;
+    }
 
     @Override
     public double getOffsetRadius() {

@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import net.bonushc.tplusplus.api.goals.FollowGoal;
 import net.bonushc.tplusplus.api.goals.Goal;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt;
+import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatPersonality;
 import net.bonushc.tplusplus.api.utils.WeightedList;
 import net.kyori.adventure.text.format.TextColor;
 
@@ -262,17 +263,22 @@ public interface Terminator {
     ItemStack getFunnyItem();
     ItemStack getChestItem();
     TextColor getChatMessageColor();
+    /** Doesn't effect gameplay, just something for chat/flavor */
+    boolean isAngry();
 
     // ~ End of that section ~
 
     // Chat message stuff
-    boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity);
+    boolean respondToBotConversationInChat(Terminator other);
+    boolean trySendKillTargetChatMessage(Entity entity);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
     public static final double TALKATIVENESS_MIN = 0.30;
     public static final double TALKATIVENESS_MAX = 0.70;
-    double getTalkativeness();
-    void setTalkativeness(double val);
+    void setBaseTalkativeness(double val);
+    double getBaseTalkativeness();
+    double getEffectiveTalkativeness();
+    BotChatPersonality getChatPersonality();
 
     // function to apply to the Y values of vectors for when the bot is figuring out where to go
     // (for dep-prioritizing vertical movement when tracking something far away)

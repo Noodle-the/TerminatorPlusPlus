@@ -543,7 +543,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
 
                     for (var bot : spawnedBots) {
                         // Make them (slightly) less talkative than normal, just cuz there's a bunch
-                        bot.setTalkativeness(bot.getTalkativeness() * SURGE_TALKATIVENESS_FACTOR);
+                        bot.setBaseTalkativeness(bot.getBaseTalkativeness() * SURGE_TALKATIVENESS_FACTOR);
                             
                         // We have to set this here, so the bot knows that it is part of a raid when
                         // setting its extra panache (right now this is only for invisibility, but whatever)
@@ -601,7 +601,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                     if (isScriptedFirstBot) {
                         bot.setScriptedFirstBot(true);
                         // the first one should be a bit of a blabbermouth, because it's just so funny
-                        bot.setTalkativeness(Terminator.TALKATIVENESS_MIN
+                        bot.setBaseTalkativeness(Terminator.TALKATIVENESS_MIN
                             + (Terminator.TALKATIVENESS_MAX - Terminator.TALKATIVENESS_MIN) * 0.75);
                     }
                 }

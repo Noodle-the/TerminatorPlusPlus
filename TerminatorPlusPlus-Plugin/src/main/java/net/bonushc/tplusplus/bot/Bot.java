@@ -18,6 +18,7 @@ import net.bonushc.tplusplus.api.event.BotKilledByPlayerEvent;
 import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 import net.bonushc.tplusplus.api.goals.*;
 import net.bonushc.tplusplus.api.goals.Goal.EndGoal;
+import net.bonushc.tplusplus.api.talking.BotChatConversationInfo;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatPersonality;
@@ -116,6 +117,7 @@ import static java.util.Map.entry;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -206,6 +208,10 @@ public class Bot extends ServerPlayer implements Terminator {
     private int boredomTicks;
 
     // Chat
+    /** Min interval it can attempt to make conversation */
+    private static final int CHAT_CONVERSATIONAL_DELAY = 250;
+    private static final double CHAT_CONVERSATIONAL_CHANCE_BASE = 1.0;//0.05; // this will probably happen a lot
+    private static final double CHAT_CONVERSATIONAL_CHANCE_FOLLOWING = 0.25;
     private BotChatPersonality chatPersonality;
     private double talkativeness;
     private TextColor chatMessageColor;
@@ -688,19 +694,18 @@ public class Bot extends ServerPlayer implements Terminator {
             --attacksBlockedByShieldCount;
         // safety timer counts up! and doesn't have a cap! and that's fine as long as the server
         // doesn't run for ~2.405 years. But if that happens there's much bigger problems to be worrying about
+        // (3.405 actually. I accounted for the sign bit but wrote it wrong anyway)
         ++safeTicks;
 
         // Check for level of detail stuff
-        // Update level of detail every once in a while
+        // First, update level of detail every once in a while
         if (this.tickDelay(60)) {
             int min = LOD_MAX_LEVEL;
             Location botLoc = this.getLocation(), playerLoc;
             int currLOD;
             for (var player : Bukkit.getOnlinePlayers()) {
                 // there are some gameplay changes made based on LOD, and it feels wrong to have
-                // spectators being able to influence the behavior/proficiency of enemies...
-                // if (player.getGameMode().equals(GameMode.SPECTATOR))
-                //     continue;
+                // spectators able to influence the behavior/proficiency of enemies...
                 if (player == null || PlayerUtils.isBot(player) || PlayerUtils.isInvincible(player.getGameMode()))
                     continue;
                 playerLoc = player.getLocation();
@@ -725,9 +730,8 @@ public class Bot extends ServerPlayer implements Terminator {
             this.despawnNaturally(DespawnCause.TimedOut);
 
         // Update some debug info in the name if it has to
-        if (TerminatorPlusPlus.isDebugVerbosity(1)) {
+        if (TerminatorPlusPlus.isDebugVerbosity(1))
             setDebugInfoAsName();
-        }
 
         if (checkGround()) {
             if (groundTicks < 5) groundTicks++;
@@ -871,6 +875,65 @@ public class Bot extends ServerPlayer implements Terminator {
                     finishEatingFood(consumptionItem);
                 // generic
                 consumptionItem = null;
+            }
+        }
+
+        // If it's in a good mood, and there's some players (or other bots) nearby,
+        // sometimes try to make some friendly conversation
+        if (this.tickDelay(CHAT_CONVERSATIONAL_DELAY)
+            && !this.isAngry()
+            && Math.random() > this.getEffectiveTalkativeness())
+        {
+            Player p = null;
+            // Extra chance to talk to the player it's following (if it is)
+            if (Math.random() > CHAT_CONVERSATIONAL_CHANCE_FOLLOWING &&
+                goal instanceof FollowGoal followGoal)
+            {
+                org.bukkit.entity.Entity potentialP = Bukkit.getEntity(followGoal.getFollowingTarget());
+                if (potentialP instanceof Player p1 &&
+                    WorldUtils.realDistance(this.getLocation(), p1.getLocation()) <= TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.75)
+                    p = p1;
+            }
+            // Otherwise there's a chance to randomly talk to someone nearby
+            if (p == null &&
+                Math.random() > CHAT_CONVERSATIONAL_CHANCE_BASE)
+            {
+                Location l = this.getLocation();
+                World w = l.getWorld();
+                Collection<LivingEntity> nearby = w.getNearbyLivingEntities(l,
+                    TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS * 0.6,
+                    (LivingEntity le) -> {
+                        // have to do this instead of using .getNearbyPlayers
+                        // because bots aren't always registered on the same global player list
+                        // (I think it's the same as the list on tab?)
+                        // Also bots can talk to creative players, just not invisible ones
+                        return le instanceof Player p1 && !p1.getGameMode().equals(GameMode.SPECTATOR)
+                            && !p1.hasPotionEffect(PotionEffectType.INVISIBILITY);
+                    });
+                if (!nearby.isEmpty())
+                {
+                    var randomSelection = nearby.stream().skip((long)(Math.random() * nearby.size())).findFirst();
+                    if (randomSelection.get() instanceof Player p1)
+                        p = p1;
+                }
+            }
+            
+            // If we found someone and passed our checks, then start that conversation!
+            if (p != null)
+            {
+                boolean sent = this.trySendChatMessage(
+                    new BotChatPrompt(
+                        BotChatMessageTopic.ConversationStart,
+                        new BotChatConversationInfo(p)),
+                    true);
+                // Possibly queue up bot response if it's talking to one
+                // TODO implement this ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                // if (sent && p instanceof Terminator otherBot) {
+                //     scheduler.runTaskLater(plugin, () -> {
+
+                //     }, );
+                //     // have to make this function recursive :((((
+                // }
             }
         }
 
@@ -2869,17 +2932,48 @@ public class Bot extends ServerPlayer implements Terminator {
     public TextColor getChatMessageColor() {
         return this.chatMessageColor;
     }
+    @Override
+    public boolean isAngry() {
+        return this.goal != null && this.goal.isAngry();
+    }
 
     // ~ SECTION OVER! ~
 
     // Chat stuff
     @Override
-    public double getTalkativeness() {
+    public void setBaseTalkativeness(double val) {
+        this.talkativeness = Math.clamp(val, 0.0, 1.0);
+    }
+    @Override
+    public double getBaseTalkativeness() {
         return talkativeness;
     }
     @Override
-    public void setTalkativeness(double val) {
-        this.talkativeness = Math.clamp(val, 0.0, 1.0);
+    public double getEffectiveTalkativeness() {
+        // extra check so invis bots (with no armor) don't talk
+        double effectiveTalkativeness = this.talkativeness;
+        if (this.getBukkitEntity().hasPotionEffect(PotionEffectType.INVISIBILITY)) {
+            double visibility = 1.0;
+            var item = this.getItemBySlot(EquipmentSlot.HEAD);
+            if (item == null || item.isEmpty()) visibility -= 0.15;
+            item = this.getItemBySlot(EquipmentSlot.BODY);
+            if (item == null || item.isEmpty()) visibility -= 0.4;
+            item = this.getItemBySlot(EquipmentSlot.LEGS);
+            if (item == null || item.isEmpty()) visibility -= 0.35;
+            item = this.getItemBySlot(EquipmentSlot.FEET);
+            if (item == null || item.isEmpty()) visibility -= 0.1;
+            effectiveTalkativeness = Math.max(0.0, effectiveTalkativeness * visibility);
+        }
+        return effectiveTalkativeness;
+    }
+    @Override
+    public BotChatPersonality getChatPersonality() {
+        return this.chatPersonality;
+    }
+    @Override
+    public boolean respondToBotConversationInChat(Terminator other) {
+        // TODO implement me ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        return false;
     }
     @Override
     public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {
@@ -2928,21 +3022,7 @@ public class Bot extends ServerPlayer implements Terminator {
             if (Math.random() < extraFailChance)
                 return false;
 
-            // extra check so invis bots (with no armor) don't talk
-            double effectiveTalkativeness = this.talkativeness;
-            if (this.getBukkitEntity().hasPotionEffect(PotionEffectType.INVISIBILITY)) {
-                double visibility = 1.0;
-                var item = this.getItemBySlot(EquipmentSlot.HEAD);
-                if (item == null || item.isEmpty()) visibility -= 0.15;
-                item = this.getItemBySlot(EquipmentSlot.BODY);
-                if (item == null || item.isEmpty()) visibility -= 0.4;
-                item = this.getItemBySlot(EquipmentSlot.LEGS);
-                if (item == null || item.isEmpty()) visibility -= 0.35;
-                item = this.getItemBySlot(EquipmentSlot.FEET);
-                if (item == null || item.isEmpty()) visibility -= 0.1;
-                effectiveTalkativeness = Math.max(0.0, effectiveTalkativeness * visibility);
-            }
-            if (Math.random() >= effectiveTalkativeness)
+            if (Math.random() >= getEffectiveTalkativeness())
                 return false;
         }
         
@@ -3632,7 +3712,7 @@ public class Bot extends ServerPlayer implements Terminator {
                 final String deadbotName = this.displayName;
                 for (Terminator bot : possibleMourners) {
                     if (rand.nextDouble() < baseChanceToMourn
-                        && rand.nextDouble() < bot.getTalkativeness() * 1.1)
+                        && rand.nextDouble() < bot.getEffectiveTalkativeness() * 1.1)
                     {
                         // Because of the delay here, to not burden the system with expensive delays, we just do all the checks ahead of time
                         scheduler.runTaskLater(plugin, () -> {
