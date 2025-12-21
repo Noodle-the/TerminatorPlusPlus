@@ -9,28 +9,31 @@ import net.bonushc.tplusplus.api.Terminator.Temperment;
 import net.bonushc.tplusplus.api.agent.Agent;
 import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public interface BotManager {
-    // can't be "protected"? really?
-    // It's an interface. It's supposed to be inherited. ???
-    // EDIT: I guess I get the logic, but it doesn't check out for fields
-    public static Set<UUID> allBotUUIDs = new HashSet<UUID>();
+public abstract class BotManager {
+    private static BotManager instance = null;
+    public static BotManager getInstance() {
+        return instance;
+    }
+    protected static void setInstance(BotManager manager) {
+        instance = manager;
+    }
 
-    Set<Terminator> fetch();
+    public abstract Collection<Terminator> fetch();
 
-    Agent getAgent();
+    public abstract Agent getAgent();
 
-    NaturalSpawner getNatSpawner();
+    public abstract NaturalSpawner getNatSpawner();
 
-    void add(Terminator bot);
+    public abstract void add(Terminator bot);
 
-    Terminator getFirst(String name, Location target);
+    public abstract Terminator getFirst(String name, Location target);
 
-    List<String> fetchNames();
+    public abstract List<String> fetchNames();
 
     public static class LoadedNamePair {
         public final List<String> loaded;
@@ -40,62 +43,56 @@ public interface BotManager {
             this.unloaded = unloaded;
         }
     }
-    LoadedNamePair fetchNamesSeparate();
+    public abstract LoadedNamePair fetchNamesSeparate();
 
-    // Terminator createBot(Location loc, String name, String skin, String signature);
+    // public abstract Terminator createBot(Location loc, String name, String skin, String signature);
 
-    // Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Temperment temperment, Panache panache);
+    // public abstract Terminator createBot(Location loc, String name, String skin, String signature, int skillPoints, Temperment temperment, Panache panache);
 
-    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location);
+    public abstract Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location);
 
-    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
+    public abstract Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints);
 
-    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints,
+    public abstract Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location, int skillPoints,
         Temperment temperment, Panache panache);
 
-    Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location,
+    public abstract Set<Terminator> createBots(CommandSender sender, NamePair names, int n, Location location,
         int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
-    Set<Terminator> createBots(Location loc, NamePair names, int n);
+    public abstract Set<Terminator> createBots(Location loc, NamePair names, int n);
 
-    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints);
+    public abstract Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints);
 
-    Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache);
+    public abstract Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache);
 
-    Set<Terminator> createBots(Location loc, NamePair names, int n,
+    public abstract Set<Terminator> createBots(Location loc, NamePair names, int n,
         int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
-    void remove(Terminator bot);
+    public abstract void remove(Terminator bot);
 
-    void reset();
+    public abstract void reset();
 
-    /**
-     * Get a bot from a Player object
-     *
-     * @param player
-     * @return
-     * @deprecated Use {@link #getBot(UUID)} instead as this may no longer work
-     */
-    @Deprecated
-    Terminator getBot(Player player);
+    public abstract Terminator getBot(Player player);
 
-    Terminator getBot(UUID uuid);
-
-    Terminator getBot(int entityId);
-
-    boolean hasBeenDeathGloated(UUID entityUUID);
-
-    int ticksSinceBeenDeathGloated(UUID entityUUID);
+    public abstract Terminator getBot(UUID uuid);
     
-    void declareDeathGloated(UUID entityUUID);
+    public abstract int getBotCount();
 
-    void tickDeathGloats();
+    public abstract void forEachBot(java.util.function.Consumer<? super Terminator> task);
 
-    boolean isMobTarget();
+    public abstract boolean hasBeenDeathGloated(UUID entityUUID);
 
-    void setMobTarget(boolean mobTarget);
+    public abstract int ticksSinceBeenDeathGloated(UUID entityUUID);
+    
+    public abstract void declareDeathGloated(UUID entityUUID);
 
-    boolean addToPlayerList();
+    public abstract void tickDeathGloats();
 
-    void setAddToPlayerList(boolean addPlayerList);
+    public abstract boolean isMobTarget();
+
+    public abstract void setMobTarget(boolean mobTarget);
+
+    public abstract boolean addToPlayerList();
+
+    public abstract void setAddToPlayerList(boolean addPlayerList);
 }

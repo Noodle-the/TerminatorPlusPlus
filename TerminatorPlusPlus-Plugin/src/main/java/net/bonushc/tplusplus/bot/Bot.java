@@ -210,11 +210,12 @@ public class Bot extends ServerPlayer implements Terminator {
     // Chat
     /** Min interval it can attempt to make conversation */
     private static final int CHAT_CONVERSATIONAL_START_DELAY = 250;
-    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.1; // this will probably happen a lot
+    private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.15; // this will probably happen a lot so it can't be too high
     private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.225;
-    /** on top of normal talkativeness check */
-    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 1.0;//0.35;
-    private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 4;
+    /** BYPASSES NORMAL TALKATIVENESS CHECK */
+    private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.35;
+    /** On top of the starting message */
+    private static final int CHAT_CONVERSATION_BOT_MAX_DEPTH = 3;
     private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE = 0.06;
     /** BYPASSES NORMAL TALKATIVENESS CHECK */
     private static final double CHAT_CONVERSATION_PLAYER_CONTINUE_CHANCE_MENTIONED = 0.5;
@@ -348,8 +349,6 @@ public class Bot extends ServerPlayer implements Terminator {
         Bot bot = new Bot(nmsServer, nmsWorld, profile, color, addPlayerList);
 
         bot.connection = new ServerGamePacketListenerImpl(nmsServer, new MockConnection(), bot, CommonListenerCookie.createInitial(bot.getGameProfile(), false));
-        
-        BotManager.allBotUUIDs.add(bot.getBukkitEntity().getUniqueId());
 
         // Make it remember its skin's name
         bot.identifyingName = identifyingName;
@@ -956,7 +955,8 @@ public class Bot extends ServerPlayer implements Terminator {
                         true);
                     if (sent) {
                         // Possibly queue up bot response if it's talking to one
-                        if (p instanceof Terminator otherBot) // this doesn't work!!!!!!!!!!!!!!!!!!!!! fix all of these casts!!!!! and get a better getBotFromUUID() function!!!!
+                        Terminator otherBot = plugin.getManager().getBot(p);
+                        if (otherBot != null)
                             otherBot.tryRespondToBotConversation(this, CHAT_CONVERSATION_BOT_MAX_DEPTH);
                         // Otherwise, note down the player it talked to so it can more easily respond
                         else
@@ -3004,24 +3004,22 @@ public class Bot extends ServerPlayer implements Terminator {
     public boolean tryRespondToBotConversation(Terminator other, int maxDepth) {
         if (other == null || maxDepth < 1)
             return false;
-        TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] attempting to respond to [" + other.getBotName() + "]'s message");
         // Copy all normal checks out here so we don't waste the scheduler's time
         Random rand = new Random();
         if (rand.nextDouble() >= CHAT_CONVERSATION_BOT_CONTINUE_CHANCE)
             return false;
+        // decided to bypass this check just because it's so funny when they talk to each other
         // if (rand.nextDouble() >= this.getEffectiveTalkativeness())
         //     return false;
-        TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] got past continue convo chance");
         
         scheduler.runTaskLater(plugin, () -> {
             // (decided it was funnier if bots can respond to dead ones)
             // if (!other.isBotAlive())
             //     return;
-            TerminatorPlusPlus.log(Level.INFO, "[" + this.getBotName() + "] got through scheduler");
 
             // Actually send the message
             BotChatPrompt prompt = new BotChatPrompt(
-                BotChatPrompt.BotChatMessageTopic.ConversationRespondBot, (Player)other);
+                BotChatPrompt.BotChatMessageTopic.ConversationRespondBot, (Player)other.getBukkitEntity());
             this.trySendChatMessage(prompt, true);
 
             // maybe try to respond... again!
@@ -3058,7 +3056,7 @@ public class Bot extends ServerPlayer implements Terminator {
 
             // Actually send the message
             BotChatPrompt prompt = new BotChatPrompt(
-                BotChatPrompt.BotChatMessageTopic.ConversationRespondPlayer, (Player)other);
+                BotChatPrompt.BotChatMessageTopic.ConversationRespondPlayer, other);
             this.trySendChatMessage(prompt, true);
         }, rand.nextInt(CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MIN, CHAT_CONVERSATIONAL_INTERVAL_PLAYER_MAX));
         this.timeLastSentPlayerResponse = System.currentTimeMillis();
@@ -3655,7 +3653,6 @@ public class Bot extends ServerPlayer implements Terminator {
         this.removeVisually();
         if (inPlayerList)
             this.server.getPlayerList().getPlayers().remove(this);
-        BotManager.allBotUUIDs.remove(this.getBukkitEntity().getUniqueId());
     }
 
     private void removeTab() {
@@ -3979,9 +3976,9 @@ public class Bot extends ServerPlayer implements Terminator {
         Vector vel = loc1.toVector().subtract(loc2.toVector()).setY(0).normalize().multiply(0.3);
 
         if (isBotOnGround()) vel.multiply(0.8).setY(getJumpSpeed());
-        if (attacker.getBukkitEntity() instanceof Player && ((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta() != null) {
-            if (((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta().hasEnchant(Enchantment.KNOCKBACK) && attacker.getBukkitEntity() instanceof Player) {
-                int kbLevel = ((Player) attacker.getBukkitEntity()).getInventory().getItemInMainHand().getItemMeta().getEnchants().get(Enchantment.KNOCKBACK);
+        if (attacker.getBukkitEntity() instanceof Player p && p.getInventory().getItemInMainHand().getItemMeta() != null) {
+            if (p.getInventory().getItemInMainHand().getItemMeta().hasEnchant(Enchantment.KNOCKBACK) && attacker.getBukkitEntity() instanceof Player) {
+                int kbLevel = p.getInventory().getItemInMainHand().getItemMeta().getEnchants().get(Enchantment.KNOCKBACK);
                 if (kbLevel == 1) {
                     vel.multiply(1.05).setY(getJumpSpeed());
                 } else {

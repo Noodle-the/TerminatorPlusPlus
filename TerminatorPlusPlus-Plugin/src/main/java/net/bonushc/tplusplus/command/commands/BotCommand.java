@@ -727,7 +727,7 @@ public class BotCommand extends CommandInstance {
     )
     public void reset(CommandSender sender) {
         sender.sendMessage("Removing every bot...");
-        int size = manager.fetch().size();
+        int size = manager.getBotCount();
         manager.reset();
         sender.sendMessage("Removed " + ChatColor.RED + ChatUtils.NUMBER_FORMAT.format(size) + ChatColor.RESET + " entit" + (size == 1 ? "y" : "ies") + ".");
     }

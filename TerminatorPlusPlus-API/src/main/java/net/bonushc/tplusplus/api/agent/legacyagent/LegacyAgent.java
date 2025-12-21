@@ -110,7 +110,7 @@ public class LegacyAgent extends Agent {
     @Override
     protected void tick() {
     	botsInPlayerList = manager.fetch().stream().filter(t -> t.isInPlayerList()).map(b -> b.getBukkitEntity()).toList();
-    	manager.fetch().forEach(this::tickBot);
+    	manager.forEachBot(this::tickBot);
         manager.tickDeathGloats();
     }
 
@@ -826,8 +826,8 @@ public class LegacyAgent extends Agent {
     private void swim(Terminator bot, Location targetLocOffset, LivingEntity playerNPC, Location targetLoc, double stuckCorrection, boolean runningAway)
     {
         // why is this check here? were they planning on putting pig bots in here???
-        if (playerNPC instanceof Player)
-            ((Player) playerNPC).setSneaking(false);
+        if (playerNPC instanceof Player p)
+            p.setSneaking(false);
 
         Location botPos = bot.getLocation();
         Vector vector = targetLocOffset.toVector().subtract(botPos.toVector());
@@ -1824,7 +1824,7 @@ public class LegacyAgent extends Agent {
     }
 
     private boolean attack(Terminator bot, LivingEntity target, Location loc) {
-        if ((target instanceof Player && PlayerUtils.isInvincible(((Player) target).getGameMode()))
+        if ((target instanceof Player p && PlayerUtils.isInvincible(p.getGameMode()))
             || target.getNoDamageTicks() >= 5
             || WorldUtils.realDistance(loc, target.getLocation()) > bot.getReach())
             return false;

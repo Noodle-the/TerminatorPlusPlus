@@ -12,6 +12,7 @@ import org.bukkit.inventory.PlayerInventory;
 
 import net.bonushc.tplusplus.api.Terminator;
 import net.bonushc.tplusplus.api.utils.ChatUtils;
+import net.bonushc.tplusplus.api.utils.PlayerUtils;
 import net.bonushc.tplusplus.api.utils.ShuffledArray;
 
 public class BotChatConversationInfo {
@@ -68,11 +69,11 @@ public class BotChatConversationInfo {
         "Looks like it burns<punct comma> <entity name><punct pensive>",
     });
     private static final ShuffledArray<String> PHRASES_IN_WATER = new ShuffledArray<>(new String[] {
-        "Breaststroke<pucnt comma> <entity name><punct>",
-        "<entity name><pucnt comma> you forgot your swimsuit<punct>",
+        "Breaststroke<punct comma> <entity name><punct>",
+        "<entity name><punct comma> you forgot your swimsuit<punct>",
         "<entity name> really does need a bath<punct>",
-        "Try not to drown, <entity name><pucnt pensive>",
-        "Everybody, <entity name>'s drowning<pucnt excited>",
+        "Try not to drown, <entity name><punct pensive>",
+        "Everybody, <entity name>'s drowning<punct excited>",
     });
     private static final ShuffledArray<String> PHRASES_LOW_HEALTH = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you're a <context> heart hero<punct excited>",
@@ -121,7 +122,7 @@ public class BotChatConversationInfo {
         "<entity name><punct comma> you're so completely normal<punct>",
         "<entity name> isn't a <pronoun good> or a <pronoun bad><punct>",
         "I'd share a <noun good> with <entity name><punct>",
-        "Please play for content<pucnt comma> <entity name><punct excited>",
+        "Please play for content<punct comma> <entity name><punct excited>",
         "<excl><punct excited> <entity name> is so uninteresting<punct excited>",
     });
     private static final ShuffledArray<String> PHRASES_TEMPERMENT_MELLOW = new ShuffledArray<>(new String[] {
@@ -171,8 +172,8 @@ public class BotChatConversationInfo {
         "<entity name> is an arsonist<punct pensive> <excl scared><punct excited>",
         "<entity name><punct comma> be careful with that TNT<punct pensive>",
         "<entity name> sure likes to blow <adj bad> stuff up<punct>",
-        "<entity name><punct comma> cool it with the pyromania<pucnt> I've got <phobia><punct excited>",
-        "I didn't burn your house down<pucnt comma> <entity name> did",
+        "<entity name><punct comma> cool it with the pyromania<punct> I've got <phobia><punct excited>",
+        "I didn't burn your house down<punct comma> <entity name> did",
     });
     private static final ShuffledArray<String> PHRASES_PANACHE_RANGER = new ShuffledArray<>(new String[] {
         "<entity name> saw what you did<punct>",
@@ -272,7 +273,8 @@ public class BotChatConversationInfo {
                 Integer.toString(Math.max(1, (int)((float)p.getHealth() * 0.5f)))));
 
         // Ones specific to bots
-        if (p instanceof  Terminator t) {
+        Terminator t = PlayerUtils.getBot(p);
+        if (t != null) {
             // Personality-based
             switch (t.getBotTemperment()) {
                 case Normal ->      { phraseBook.add(new PhraseGenerator(PHRASES_TEMPERMENT_NORMAL)); }

@@ -394,13 +394,11 @@ public class Debugger {
     }
 
     public void hideNametags() { // this works for some reason
-        Set<Terminator> bots = TerminatorPlusPlus.getInstance().getManager().fetch();
-
-        for (Terminator bot : bots) {
+        TerminatorPlusPlus.getInstance().getManager().forEachBot((Terminator bot) -> {
             Location loc = bot.getLocation();
             World world = loc.getWorld();
 
-            if (world == null) continue;
+            if (world == null) return;
 
             loc.setX(loc.getBlockX());
             loc.setY(loc.getBlockY());
@@ -413,17 +411,15 @@ public class Debugger {
             seat.setSmall(true);
 
             bot.getBukkitEntity().addPassenger(seat);
-        }
+        });
     }
 
     public void sit() {
-        Set<Terminator> bots = TerminatorPlusPlus.getInstance().getManager().fetch();
-
-        for (Terminator bot : bots) {
+        TerminatorPlusPlus.getInstance().getManager().forEachBot((Terminator bot) -> {
             Location loc = bot.getLocation();
             World world = loc.getWorld();
 
-            if (world == null) continue;
+            if (world == null) return;
 
             loc.setX(loc.getBlockX());
             loc.setY(loc.getBlockY());
@@ -437,7 +433,7 @@ public class Debugger {
             seat.setSmall(true);
 
             seat.addPassenger(bot.getBukkitEntity());
-        }
+        });
     }
 
     public void look() {
@@ -448,9 +444,9 @@ public class Debugger {
 
         Player player = (Player) sender;
 
-        for (Terminator bot : TerminatorPlusPlus.getInstance().getManager().fetch()) {
+        TerminatorPlusPlus.getInstance().getManager().forEachBot((Terminator bot) -> {
             bot.faceLocation(player.getEyeLocation());
-        }
+        });
     }
 
     public void toggleAgent() {

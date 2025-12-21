@@ -40,7 +40,9 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map.Entry;
@@ -53,11 +55,11 @@ import java.util.stream.Collectors;
 
 import static java.util.Map.entry;
 
-public class BotManagerImpl implements BotManager, Listener {
+public class BotManagerImpl extends BotManager implements Listener {
 
     private final Agent agent;
     private final NaturalBotSpawner natBotSpawner;
-    private final Set<Terminator> bots;
+    private final Map<UUID, Terminator> bots;
     private final NumberFormat numberFormat;
     private static final int DEATH_GLOAT_TRACKER_BUFFER_SIZE = 4;
     private final List<List<UUID>> deathGloatTrackers;
@@ -70,18 +72,20 @@ public class BotManagerImpl implements BotManager, Listener {
     public BotManagerImpl() {
         this.agent = new LegacyAgent(this, TerminatorPlusPlus.getInstance());
         this.natBotSpawner = new NaturalBotSpawner(this, TerminatorPlusPlus.getInstance());
-        this.bots = ConcurrentHashMap.newKeySet(); //should fix concurrentmodificationexception
+        this.bots = new ConcurrentHashMap<UUID, Terminator>(); //should fix concurrentmodificationexception
         this.numberFormat = NumberFormat.getInstance(Locale.US);
         deathGloatTrackers = new ArrayList<List<UUID>>(DEATH_GLOAT_TRACKER_BUFFER_SIZE);
         for (int i = 0; i < DEATH_GLOAT_TRACKER_BUFFER_SIZE; ++i) {
             deathGloatTrackers.add(new ArrayList<UUID>());
         }
         this.deathGloatTrackerI = 0;
+
+        super.setInstance(this);
     }
 
     @Override
-    public Set<Terminator> fetch() {
-        return bots;
+    public Collection<Terminator> fetch() {
+        return bots.values();
     }
 
     @Override
@@ -91,14 +95,14 @@ public class BotManagerImpl implements BotManager, Listener {
             Bukkit.broadcast(Component.text("<yellow>" + bot.getBotName() + " joined the game"));
         }
 
-        bots.add(bot);
+        bots.put(bot.getBukkitEntity().getUniqueId(), bot);
     }
 
     @Override
     public Terminator getFirst(String name, Location target) {
         if (target != null) {
             Terminator closest = null;
-            for (Terminator bot : bots) {
+            for (Terminator bot : bots.values()) {
                 if (name.equals(bot.getBotName())
                     && (closest == null
                         || WorldUtils.realDistanceSquared(target, bot.getLocation())
@@ -109,7 +113,7 @@ public class BotManagerImpl implements BotManager, Listener {
             }
             return closest;
         }
-        for (Terminator bot : bots) {
+        for (Terminator bot : bots.values()) {
             if (name.equals(bot.getBotName())) {
                 return bot;
             }
@@ -120,8 +124,7 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public List<String> fetchNames() {
-        //return bots.stream().map(Bot::getBotName).map(component -> component.getString()).collect(Collectors.toList());
-        return bots.stream().map(terminator -> {
+        return bots.values().stream().map(terminator -> {
             if (terminator instanceof Bot bot) return bot.getName().getString();
             else return terminator.getBotName();
         }).collect(Collectors.toList());
@@ -130,7 +133,7 @@ public class BotManagerImpl implements BotManager, Listener {
     @Override
     public LoadedNamePair fetchNamesSeparate() {
         List<String> loaded = new ArrayList<String>(), unloaded = new ArrayList<String>();
-        bots.forEach((t) -> {
+        bots.values().forEach((t) -> {
             String name = t instanceof Bot bot
                 ? bot.getName().getString()
                 : t.getBotName();
@@ -277,14 +280,14 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public void remove(Terminator bot) {
-        bots.remove(bot);
+        bots.remove(bot.getBukkitEntity().getUniqueId());
     }
 
     @Override
     public void reset() {
         // Remove all the bots
         if (!bots.isEmpty()) {
-            bots.forEach(Terminator::removeBot);
+            bots.values().forEach(Terminator::removeBot);
             bots.clear();
         }
 
@@ -298,39 +301,22 @@ public class BotManagerImpl implements BotManager, Listener {
 
     @Override
     public Terminator getBot(Player player) { // potentially memory intensive
-        int id = player.getEntityId();
-        return getBot(id);
+        return bots.get(player.getUniqueId());
     }
 
     @Override
     public Terminator getBot(UUID uuid) {
-        for (Terminator bot : bots) {
-            if (bot.getBukkitEntity().getUniqueId() == uuid) {
-                return bot;
-            }
-        }
-        return null;
-        // Entity entity = Bukkit.getEntity(uuid);
-        // if (entity == null) return null;
-        // return getBot(entity.getEntityId());
+        return bots.get(uuid);
     }
 
     @Override
-    public Terminator getBot(int entityId) {
-        for (Terminator bot : bots) {
-            if (bot.getEntityId() == entityId) {
-                return bot;
-            }
-        }
-        return null;
-    }
-
     public int getBotCount() {
         return bots.size();
     }
 
+    @Override
     public void forEachBot(java.util.function.Consumer<? super Terminator> task) {
-        bots.forEach(task);
+        bots.values().forEach(task);
     }
 
     @Override
@@ -387,7 +373,7 @@ public class BotManagerImpl implements BotManager, Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         ServerGamePacketListenerImpl connection = ((CraftPlayer) event.getPlayer()).getHandle().connection;
-        bots.forEach(bot -> bot.renderBot(connection, true));
+        bots.values().forEach(bot -> bot.renderBot(connection, true));
     }
 
     @EventHandler
@@ -487,7 +473,7 @@ public class BotManagerImpl implements BotManager, Listener {
         if (!isGhost) {
             final Location loc = player.getLocation();
             var nearbyBots = new PriorityQueue<Entry<Terminator, Double>>(new BotDistComparator());
-            for (Terminator t : this.bots) {
+            for (Terminator t : this.bots.values()) {
                 double dist = WorldUtils.realDistance(loc, t.getLocation());
                 if (dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS * 0.75 ||
                     dist > TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS)
@@ -519,7 +505,7 @@ public class BotManagerImpl implements BotManager, Listener {
         
         // Proximity death messages for bots
         Player player = event.getEntity();
-        Terminator bot = getBot(player.getEntityId());
+        Terminator bot = getBot(player);
         if (bot != null) {
             // Call bot-specific death functions
             agent.onBotDeath(new BotDeathEvent(event, bot));
@@ -561,7 +547,7 @@ public class BotManagerImpl implements BotManager, Listener {
                     ? TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_BOTS
                     : Double.POSITIVE_INFINITY;
                 Terminator closest = null;
-                for (Terminator t : this.bots) {
+                for (Terminator t : this.bots.values()) {
                     if (!t.isBotAlive())
                         continue;
                     tempDist = WorldUtils.realDistanceSquared(deathLoc, t.getLocation());
@@ -604,7 +590,8 @@ public class BotManagerImpl implements BotManager, Listener {
         if (TerminatorPlusPlus.ALT_ADVANCEMENT_USERNAMES_COLORED)
         {
             String identifyingName = null;
-            if (p instanceof Terminator terminator)
+            Terminator terminator = getBot(p);
+            if (terminator != null)
                 identifyingName = terminator.getBotIdentifyingName();
             if (identifyingName == null)
                 identifyingName = p.getName();

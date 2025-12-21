@@ -1,6 +1,7 @@
 package net.bonushc.tplusplus;
 
 import net.bonushc.tplusplus.api.TerminatorPlusPlusAPI;
+import net.bonushc.tplusplus.api.Terminator;
 import net.bonushc.tplusplus.api.extras.NamingHelper;
 import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 import net.bonushc.tplusplus.bot.BotManagerImpl;
@@ -78,7 +79,7 @@ public class TerminatorPlusPlus extends JavaPlugin {
     public static void setDebugVerbosity(int verbosity) {
         // Update bots if they need it
         if (instance != null && instance.manager != null) {
-            instance.manager.fetch().forEach(bot -> {
+            instance.manager.forEachBot((Terminator bot) -> {
                 bot.updateDebugVerbosity(verbosity);
             });
         }

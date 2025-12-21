@@ -11,6 +11,7 @@ import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 
+import net.bonushc.tplusplus.api.Terminator;
 import net.bonushc.tplusplus.api.BotManager;
 import net.bonushc.tplusplus.api.agent.legacyagent.LegacyMats;
 
@@ -18,8 +19,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
-
-import net.bonushc.tplusplus.api.Terminator;
 
 public class PlayerUtils {
 
@@ -34,7 +33,11 @@ public class PlayerUtils {
         //     + (p.getClientBrandName() == null ? "[it's null!!!!]" : p.getClientBrandName()));
         // return p.getClientBrandName() == null; // this is the hackiest hack in the world. but it works!
 
-        return BotManager.allBotUUIDs.contains(p.getUniqueId());
+        return BotManager.getInstance().getBot(p.getUniqueId()) != null;
+    }
+
+    public static Terminator getBot(Entity p) {
+        return BotManager.getInstance().getBot(p.getUniqueId());
     }
 
     public static boolean isShieldActive(LivingEntity le) {

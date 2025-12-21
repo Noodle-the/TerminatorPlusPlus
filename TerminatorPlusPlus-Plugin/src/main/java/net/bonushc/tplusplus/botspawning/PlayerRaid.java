@@ -260,9 +260,9 @@ public class PlayerRaid {
         w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
 
         // DELETE ALL NON-RAID BOTS IN THE FUCKING WOOOOOOORLD!!!
-        for (var bot : botManager.fetch()) {
+        botManager.forEachBot((Terminator bot) -> {
             if (!bot.getLocation().getWorld().getEnvironment().equals(w.getEnvironment()))
-                continue;
+                return;
             // Check all existing raids (including this one for some reason?)
             UUID uuid = bot.getBukkitEntity().getUniqueId();
             boolean inRaid = false;
@@ -273,9 +273,9 @@ public class PlayerRaid {
                 }
             }
             if (inRaid)
-                continue;
+                return;
             bot.removeBot();
-        }
+        });
         // Reset pooled levels of all players too
         natSpawner.resetPooledLevelsOnAllPlayers();
 
