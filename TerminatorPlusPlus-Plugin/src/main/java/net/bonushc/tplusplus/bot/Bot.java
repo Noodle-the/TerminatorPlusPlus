@@ -39,10 +39,10 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.server.MinecraftServer;
@@ -662,6 +662,14 @@ public class Bot extends ServerPlayer implements Terminator {
         });
     }
 
+    private void sendPacketDistanced(Packet<?> packet, double minDist) {
+        Location loc = this.getLocation();
+        Bukkit.getOnlinePlayers().forEach(p -> {
+            if (!PlayerUtils.isBot(p) && WorldUtils.realDistance(loc, p.getLocation()) >= minDist)
+                ((CraftPlayer) p).getHandle().connection.send(packet);
+        });
+    }
+
     @Override
     public boolean isBotAlive() {
         return isAlive();
@@ -964,13 +972,14 @@ public class Bot extends ServerPlayer implements Terminator {
         //  seems frozen in place. It's become less common over time, but I 
         //  still don't know why it happens)
         if (tickDelay(POSITION_UPDATE_INTERVAL)) {
-            var be = this.getBukkitEntity();
-            Location loc = be.getLocation();
-            sendPacket(new ClientboundPlayerPositionPacket(
-                loc.getX(), loc.getY(), loc.getZ(),
-                be.getYaw(), be.getPitch(),
-                RelativeMovement.ALL,
-                Integer.MAX_VALUE));
+            // var be = this.getBukkitEntity();
+            // Location loc = be.getLocation();
+            // sendPacket(new ClientboundPlayerPositionPacket(
+            //     loc.getX(), loc.getY(), loc.getZ(),
+            //     be.getYaw(), be.getPitch(),
+            //     RelativeMovement.ALL,
+            //     Integer.MAX_VALUE));
+            sendPacketDistanced(new ClientboundTeleportEntityPacket(this), 60.0);
         }
 
         doTick();
@@ -3279,12 +3288,12 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     private void setNewNameAndSendPackets(String name) {
-        // Turns out this doesn't work because the bot is a mock-player, and the game profile's fake username overrides
-        // any custom entity name given... oh well...
-        // ^ that stuff is NOT true by the way! it's because the packets just weren't getting distributed
-        // actually it's a completely different issue; there's not an easy way to change the bot's game profile.
-        this.getBukkitEntity().setCustomName(name);
-        sendPacket(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
+        // // Turns out this doesn't work because the bot is a mock-player, and the game profile's fake username overrides
+        // // any custom entity name given... oh well...
+        // // ^ that stuff is NOT true by the way! it's because the packets just weren't getting distributed
+        // // actually it's a completely different issue; there's not an easy way to change the bot's game profile.
+        // this.getBukkitEntity().setCustomName(name);
+        // sendPacket(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
     }
 
     @Override
