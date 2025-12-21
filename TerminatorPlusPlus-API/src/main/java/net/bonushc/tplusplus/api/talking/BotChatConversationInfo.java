@@ -32,8 +32,10 @@ public class BotChatConversationInfo {
     private static final ShuffledArray<String> PHRASES_HOLD_DIAMOND = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> feeling generous<punct question>",
         "<entity name><punct comma> got enough to share with the class<punct question>",
+        "<entity name><punct comma> you rich <pronoun bad><punct pensive>",
         "Stop flaunting your wealth, <entity name><punct>",
-        "Drop the diamonds, <entity name><punct excited>",
+        "Drop the diamonds<punct comma> <entity name><punct excited>",
+        "Share the wealth<punct comma> <entity name><punct excited>",
     });
     private static final ShuffledArray<String> PHRASES_HOLD = new ShuffledArray<>(new String[] {
         "Nice <context> you got there<punct comma> <entity name><punct excited>",
@@ -46,6 +48,10 @@ public class BotChatConversationInfo {
         "Carrying a <context><punct excited question> <entity name> must be a <pronoun good><punct excited>",
         "<entity name>'s <context> is <adj good><punct excited>",
         "Hand over the <context><punct comma> <entity name><punct>",
+        "<entity name>'s carrying a <context><punct question> This world is unfair<punct pensive>",
+        "<entity name><punct excited> Drop the <context><punct>",
+        "<excl><punct comma> I wish I had a <context><punct pensive>",
+        "<clause><punct comma> <entity name><punct comma> your <context> is unimpressive<punct>",
     });
     private static final ShuffledArray<String> PHRASES_ARMOR = new ShuffledArray<>(new String[] {
         "You really think that <context> will save you<punct question>",
@@ -54,11 +60,13 @@ public class BotChatConversationInfo {
         "<entity name><punct excited> <adj good> <context><punct excited>",
         "<entity name><punct comma> <adj bad> <context><punct pensive>",
         "Gimme that <context><punct comma> <entity name><punct>",
+        "<entity name><punct comma> that <context><punct question> Really<punct question>",
     });
     private static final ShuffledArray<String> PHRASES_MANY_ARROWS = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> you look like a pincushion<punct excited>",
         "<entity name> is looking like a hedgehog<punct pensive>",
         "Bad day at the arrow factory<punct comma> <entity name><punct question>",
+        "Skeletons can't be that hard to kill<punct comma> <entity name><punct>",
     });
     private static final ShuffledArray<String> PHRASES_ON_FIRE = new ShuffledArray<>(new String[] {
         "<entity name><punct excited> You're on fire<punct excited>",
@@ -66,7 +74,7 @@ public class BotChatConversationInfo {
         "<entity name><punct comma> wish I could help you<punct pensive>",
         "<entity name><punct comma> your gameplay is fire<punct excited>",
         "Burn<punct comma> <entity name><punct comma> burn<punct>",
-        "Looks like it burns<punct comma> <entity name><punct pensive>",
+        "Looks like that burns<punct comma> <entity name><punct pensive>",
     });
     private static final ShuffledArray<String> PHRASES_IN_WATER = new ShuffledArray<>(new String[] {
         "Breaststroke<punct comma> <entity name><punct>",
@@ -84,6 +92,7 @@ public class BotChatConversationInfo {
         "<entity name> needs healing<punct excited>",
         "<entity name>'s a noob lol",
         "<entity name> might be noobing out<punct pensive>",
+        "<entity name> is the next death<punct excited>",
     });
     private static final ShuffledArray<String> PHRASES_SPRINTING = new ShuffledArray<>(new String[] {
         "What's got you in such a hurry<punct comma> <entity name><punct question>",
@@ -111,6 +120,7 @@ public class BotChatConversationInfo {
     });
     private static final ShuffledArray<String> PHRASES_EXP_LEVEL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> enchant<punct excited> You've got <context> levels<punct excited>",
+        "<entity name> has <context> levels<punct pensive> In case anybody wants them<punct>",
     });
     private static final ShuffledArray<String> PHRASES_OPERATOR = new ShuffledArray<>(new String[] {
         "<entity name> is an op<punct>",

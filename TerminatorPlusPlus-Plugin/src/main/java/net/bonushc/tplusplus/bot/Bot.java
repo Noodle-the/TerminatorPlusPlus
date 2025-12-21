@@ -228,6 +228,7 @@ public class Bot extends ServerPlayer implements Terminator {
     private static final int CHAT_CONVERSATIONAL_START_DELAY = 250;
     private static final double CHAT_CONVERSATION_START_CHANCE_BASE = 0.15; // this will probably happen a lot so it can't be too high
     private static final double CHAT_CONVERSATION_START_CHANCE_FOLLOWING = 0.225;
+    private static final double CHAT_CONVERSATION_START_CHANCE_SCRIPTED_FIRST = 0.7;
     /** BYPASSES NORMAL TALKATIVENESS CHECK */
     private static final double CHAT_CONVERSATION_BOT_CONTINUE_CHANCE = 0.35;
     /** On top of the starting message */
@@ -952,7 +953,8 @@ public class Bot extends ServerPlayer implements Terminator {
                 }
                 // Otherwise there's a chance to randomly talk to someone nearby
                 if (p == null &&
-                    Math.random() < CHAT_CONVERSATION_START_CHANCE_BASE)
+                    (!isScriptedFirstBot && Math.random() < CHAT_CONVERSATION_START_CHANCE_BASE
+                    || isScriptedFirstBot && Math.random() < CHAT_CONVERSATION_START_CHANCE_SCRIPTED_FIRST))
                 {
                     Location l = this.getLocation();
                     World w = l.getWorld();
