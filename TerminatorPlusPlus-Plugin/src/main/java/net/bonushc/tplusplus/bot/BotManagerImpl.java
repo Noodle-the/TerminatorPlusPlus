@@ -234,31 +234,46 @@ public class BotManagerImpl extends BotManager implements Listener {
 
     @Override
     public Set<Terminator> createBots(Location loc, NamePair names, int n) {
-        return createBots(loc, names, n, 0, null, null, true);
+        return createBots(loc, names, n, 0, null, null, true, null);
     }
 
     @Override
     public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints) {
-        return createBots(loc, names, n, skillPoints, null, null, true);
+        return createBots(loc, names, n, skillPoints, null, null, true, null);
     }
 
     @Override
     public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache) {
-        return createBots(loc, names, n, skillPoints, temperment, panache, true);
+        return createBots(loc, names, n, skillPoints, temperment, panache, true, null);
     }
 
     @Override
-    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles) {
+    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints,
+        Temperment temperment, Panache panache, boolean spawnParticles)
+    {
+        return createBots(loc, names, n, skillPoints, temperment, panache, spawnParticles, null);
+    }
+
+    @Override
+    public Set<Terminator> createBots(Location loc, NamePair names, int n, int skillPoints,
+        Temperment temperment, Panache panache, boolean spawnParticles, Object extraData)
+    {
         Set<Terminator> bots = new HashSet<>();
         World world = loc.getWorld();
 
         double f = n < 100 ? .004 * n : .4;
         NamePair newNamePair;
 
+        Bot.BaselineStats baselineStats = null;
+        if (extraData instanceof Bot.BaselineStats b)
+            baselineStats = b;
+
         for (int i = 0; i < n; i++) {
             newNamePair = names.shallowCopy();
             newNamePair.setDisplayName(newNamePair.getDisplayName().replace("%", String.valueOf(i)));
-            Bot bot = Bot.createBot(loc, newNamePair, skillPoints, temperment, panache);
+            Bot bot = baselineStats != null
+                ? Bot.createBot(loc, newNamePair, skillPoints, temperment, panache, baselineStats)
+                : Bot.createBot(loc, newNamePair, skillPoints, temperment, panache);
 
             if (i >= 1) {
                 bot.setVelocity(randomVelocity().multiply(f));

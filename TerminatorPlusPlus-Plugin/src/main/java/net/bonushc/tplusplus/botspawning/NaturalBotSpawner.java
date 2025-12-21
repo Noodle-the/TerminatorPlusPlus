@@ -68,6 +68,7 @@ import net.bonushc.tplusplus.api.utils.MathUtils;
 import net.bonushc.tplusplus.api.utils.PlayerUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils.SearchBlockMode;
+import net.bonushc.tplusplus.bot.Bot;
 import net.bonushc.tplusplus.botspawning.Progression.Milestone;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -539,7 +540,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 namePair.getOrGenerateTextures();
 
                 scheduler.runTask(plugin, () -> {
-                    var spawnedBots = botManager.createBots(loc, namePair, 1, skillPoints, Temperment.Aggressive, panache);
+                    var spawnedBots = botManager.createBots(loc, namePair, 1, skillPoints,
+                        Temperment.Aggressive, panache, true, headData.baselineStats);
 
                     for (var bot : spawnedBots) {
                         // Make them (slightly) less talkative than normal, just cuz there's a bunch
@@ -955,9 +957,11 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         public final boolean surgeSpawnOnSurface;
         public final int botLevelMin;
         public final int botLevelMax;
+        public final Bot.BaselineStats baselineStats;
         public SpecialHeadData(String name, String username, TextColor color, String[] textures,
             int surgeBotCountBase, int surgeBotCountPerPlayer, double surgeBotSpawnRadiusMin,
-            double surgeBotSpawnRadiusMax, boolean surgeSpawnOnSurface, int botLevelMin, int botLevelMax)
+            double surgeBotSpawnRadiusMax, boolean surgeSpawnOnSurface, int botLevelMin, int botLevelMax,
+            Bot.BaselineStats baselineStats)
         {
             this.name = name;
             this.username = username;
@@ -970,14 +974,17 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
             this.surgeSpawnOnSurface = surgeSpawnOnSurface;
             this.botLevelMin = botLevelMin;
             this.botLevelMax = botLevelMax;
+            this.baselineStats = baselineStats;
         }
         public SpecialHeadData(String name, String username, String[] textures,
             int surgeBotCountBase, int surgeBotCountPerPlayer, double surgeBotSpawnRadiusMin,
-            double surgeBotSpawnRadiusMax, boolean surgeSpawnOnSurface, int botLevelMin, int botLevelMax)
+            double surgeBotSpawnRadiusMax, boolean surgeSpawnOnSurface, int botLevelMin, int botLevelMax,
+            Bot.BaselineStats baselineStats)
         {
             this(name, username, ColorUtils.getTextColorFromUsername(username), textures,
                 surgeBotCountBase, surgeBotCountPerPlayer, surgeBotSpawnRadiusMin,
-                surgeBotSpawnRadiusMax, surgeSpawnOnSurface, botLevelMin, botLevelMax);
+                surgeBotSpawnRadiusMax, surgeSpawnOnSurface, botLevelMin, botLevelMax,
+                baselineStats);
         }
     }
     public static final List<SpecialHeadData> specialHeadData = List.of(
@@ -988,7 +995,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTM5MzMxNiwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8zYjQ3OWU1OTRhZDBhMDFjNGEzOTMwMmYxY2NmM2NhYWE1YWVlZDE4ZTljYzM0YjRmODc5MzU0NDkxNThjYzk4IgogICAgfQogIH0KfQ==",
                 "YNN/N9Mit4dCQ5fnDOFCzx3cnvRgX2/Ba6i3Dhjno+OLsp/roRyrA1OVNEfW/VedWUeQJ2MS2J7lptSsYLXYttmx+efUHdf/4WiRPnPS1DuUoLwHSSbxeMKiLuKK2K15Miw8OZ40G1B6NPgC1g/kXoIqI265empi102fLUblkdAcbW+9aZWLQSsSc4xPUfCVc18dp2FzzCJNs6Gv4wf7tqhj7QAxq1ixngMp6uQ9l/XKfXHve/YEeYcAUHu5CkKdS9wyhXe7M8IG9IumrW67BHfhTZXzk9/ZELaMxNbZapTJU+GCrr/PxMgERkrwYI48ZZmh5y3nvm1dd272zF+iJCTdSFoexdDsS04alXiPSCIlbrwfoMRlBLahfJHQ/EB5ZeXORoIkKStBL7lZA4HQCXxTB4UrAblcAyA/qNn/00jREPTMlNS4kcs4lwHswIejBKntgr40JsA4ODLLdjEBFUKMai3aGEEgbm7qCohTo2uJkXvV2ZuSv9+0AGvr1SFR+Vtb1of8fpqYqviYOb+mESXkpXO5KyiCAEgtIejGFEAFBeCrPXVBqIaaK8dgY2iBuOiF6rXhWlht6oFy3fHUshNGZcrFqpgZr6byjuT99z9CxQf2SZrOhiLrCoWT/BaXd+MJqBAqaFUNxN1CmfdZiI5hbS+MtZvpvr5u6rza+rA="
             },
-            1, 1, 50.0, 70.0, false, 10, 15
+            2, 1, 50.0, 70.0, false, 10, 15,
+            new Bot.BaselineStats(0, 0, 2, 1, 1)
         ),
         new SpecialHeadData(
             NamingHelper.NAM_LEG,
@@ -997,7 +1005,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTM0MzM1OCwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9hNjUzNDI0YzEzNGM3YTI5YmEzOGViNjIwMGVmOGNkNzc0YWI0ZDcxYjljODFhMDkzZDcxMmRmNmQxZmNhMDk1IgogICAgfQogIH0KfQ==",
                 "ImXrlmqqSdMaf8gPDmGaxo5+v0S0ki1EMTijcvRB/yToTXLqUyKg6AbFIJHt8Kp0Fr32LLSpe26WsW8jsVTCSqyYnh75C0tyYj0LT32aPS8Q1TtR7/Dt8l4AJRUBsMUSdW52yZflOE0b5t3L/bYN8AWYMw0rZjMvUH7tyjgH1VT6PxHq6OtmMlLax5ky/i7QtL7MNSOwCPD5N1L2G8dVXl6rY0+m9l99kNhdzFe08H+bxNiJ9/rEj+SOehuDNlwCzxUk+iurn/ZCw1SAu1Vnfc128I/DTNZ5I1Hc2D398nz6nw5m+VMsRHs8HGM7wuj7NsTGvBDKtuUlR2xG7qs0OEdo7zYAEqMkIt8hzY8sJY7/78+NSMAQRIL/XGdnZh9vxvdmL3nKzdp/QZ+uEPDDL6+FxIhfkuR2bcd6AAWxazvHnOS8NkQ6/wgnDdVgfAytCiC3vEDbXD16pl1UuVwjGquqj8T6lEf/lgZ5cgPGP8XaNLmUBkR1DflxFjJ2M+QDK0ZrpTkGsVg6GrqiZDylyOy7SDsz1qUiKJjbZmNUdtPLmPBJ8LjmS9kO5D0wIdbt+W3VNssSA0wTa0jBQ6+/tm4TXR2mI4Z9pOIm9EW3xd0tXy34AN9Rrxvp05o7k9l7HJ5fV0V0mYMxl7SE3WA3lKeDonkC1HGsP8DvGTpRfN8="
             },
-            4, 1, 45.0, 60.0, true, 15, 20
+            4, 1, 45.0, 60.0, true, 15, 20,
+            new Bot.BaselineStats(4, 0, 3, 1, 3)
         ),
         new SpecialHeadData(
             NamingHelper.NAM_HMY,
@@ -1006,7 +1015,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTMwNzY0MSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS84MjhkOGI5NDQwZjI0NTIzMmE0ODk2NmI2ZWMzNzRiODg0YmZiMGNjMTk5OTlhZTViNDA0ZDBjNGZkYTFkZGUxIgogICAgfQogIH0KfQ==",
                 "wZ/SvYAufIZgfzXXyjBU3AvERQCHQMUoEsheu1yCrzH7b4IFFQ0T1nIPpf3sSodsq0sNNaoQvwufiHpvtrk8PO/dM9V8WPRnvDM4/Xc7Vbed37gWHUQrEYjEkHtwFpUNLIFZnxzhBHtevBfWmV/wOqkTLNfok3Hex3LTYHKY8k15TY61c0jGCC8I8fzBQ4xrCYtJjq4d/oYwcPGzrKlD7ZXK3GGbRwy1WnlbLcBOpq/Ao3m28l2oggoAsk8po5KWGZVRJlxrXF+6v64wAgwEfvaVdcVSy36yuFqY2FrNuk+Brzvw/dclfYKR6bJv6X3uli3auoJ4ZD0Us4b/wxK5feJlV4giaxaYivN0eFH8g72ujyKX76yTwIX+Hm5jdFPe5tWPauFZvFrvBfw6UCnDwGrnDiKA8wmDh7Sgcm9KQ7MJnq3tNVAaLNOKRkWSux0ycZvdnyp/1ZFonzopWPExXMYLmnoJ2+l//ln7Lf3eEYvd+qotS3AJVFDAvJ5lNczVnR4M3FTvoONLFdzIAz22x/UyrTxO2qMa5NtJz37ANtosEHHwhMR73W2J32ngAdV3cHoZgo2FkpI9Eaw36+GiOBAzVui9LbL5C9yG609paJKkHVmmwzBHc7J6ho/Ars8gkcSlUWQiso4vZjpD3BsIyQLzyfY6JChwxB6qP3GOxtc="
             },
-            3, 1, 50.0, 70.0, false, 20, 25
+            4, 1, 50.0, 70.0, false, 25, 30,
+            new Bot.BaselineStats(8, 0, 3, 2, 6)
         ),
         new SpecialHeadData(
             NamingHelper.NAM_NAP,
@@ -1015,7 +1025,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTQ0Mjc2NiwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS84NzExMjlhYWE5YmJiMTc1ZDdlMWNmZWUwMzgxMTE1ZWZjN2U3Yjc5ZGM4YTczNjNlYTYzOGI4MjcxNGJiMTAzIgogICAgfQogIH0KfQ==",
                 "Lhcpn1Jj28HC8FDqkSD0U2IMBz43r96oxGxIaPHtk5VMkr3ammNQbfCQsk72Xcnj2EwDyW1FdHZKO74joY4g97KhHVeus/R10eYm6IwCJBir7uS6nyUZoldvsqkApysl2uBNOrwOa5KzBIJIAK4jb+3XQhyxvMfrzsYHtgHYMNhV2XTi0ZD7rvZL6gniZqYL5EO7UTHpYhag9BRP5OENREBZ0McHpc3zm8wDZp8+gnMhWzOqW1aKXARnET3q31Kp1jjATORNM9aM0Q4MKRffl3z7/d+/yc4QF+QjiOAXcHXsLa+bRhu+qkpihRNNf08+My38rgDKThP1Eyh6hmF1VBDcd1l4u9JaPkZjfN1yhq76RdO4Nj1R5/zspqnbhHADd/o1rDZ5/zwwYOsffOIQl8kBr02Z5cSaEwRKOo0et5N776rJHj+xIgNYyq8/KudgvZXxLsGyWuBu1eDWY8cHcho7/CeMN2JRxqxe5Wv5927X2x8LJ9VbOWGcJTFTW3bQYX4hPcf4plV38ay55T5KvgxyMTq+GURpEBEDbmX1I/dRSiTV9mAE1PJoBy5p44cuIqk1DCdbDRq9mozYCOYt1HC30xBECoTyWbbIiEiKi8nei0lKoxy4S132mAFIzPGkSlZ4zAkO5O0P+mqX6A+LCdx/fHyqv3QaIWxARCUS72Y="
             },
-            4, 1, 45.0, 60.0, false, 25, 30
+            4, 1, 45.0, 60.0, false, 30, 35,
+            new Bot.BaselineStats(9, 0, 4, 3, 7)
         )
     );
     public static ItemStack generateSpecialHead(int id) {

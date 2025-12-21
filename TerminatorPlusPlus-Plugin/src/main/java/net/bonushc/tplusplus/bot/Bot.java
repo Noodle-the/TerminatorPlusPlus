@@ -204,6 +204,22 @@ public class Bot extends ServerPlayer implements Terminator {
     private final StatMobility statMobility;
     private final StatOffense statOffense;
     private final StatToolsAndWeapons statToolsAndWeapons;
+    public static class BaselineStats {
+        public final int armor;
+        public final int constitution;
+        public final int mobility;
+        public final int offense;
+        public final int toolsAndWeapons;
+        public BaselineStats(int armor, int constitution,
+            int mobility, int offense, int toolsAndWeapons)
+        {
+            this.armor = armor;
+            this.constitution = constitution;
+            this.mobility = mobility;
+            this.offense = offense;
+            this.toolsAndWeapons = toolsAndWeapons;
+        }
+    }
     private Goal goal;
     private int boredomTicks;
 
@@ -329,10 +345,14 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     public static Bot createBot(Location loc, NamePair names) {
-        return createBot(loc, names, 0, null, null);
+        return createBot(loc, names, 0, null, null, null);
     }
 
     public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache) {
+        return createBot(loc, names, 0, temperment, panache, null);
+    }
+
+    public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache, BaselineStats baselineStats) {
         MinecraftServer nmsServer = ((CraftServer) Bukkit.getServer()).getServer();
         ServerLevel nmsWorld = ((CraftWorld) Objects.requireNonNull(loc.getWorld())).getHandle();
 
@@ -373,6 +393,17 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // ALLOCATE SKILL POINTS
         int pointsLeft = Math.max(0, skillPoints);
+        if (baselineStats != null) {
+            bot.statArmor.setLevel(baselineStats.armor);
+            bot.statConstitution.setLevel(baselineStats.constitution);
+            bot.statMobility.setLevel(baselineStats.mobility);
+            bot.statOffense.setLevel(baselineStats.offense);
+            bot.statToolsAndWeapons.setLevel(baselineStats.toolsAndWeapons);
+            pointsLeft -= (baselineStats.armor + baselineStats.constitution
+                    + baselineStats.mobility + baselineStats.offense
+                    + baselineStats.toolsAndWeapons);
+            pointsLeft = Math.max(0, pointsLeft);
+        }
         bot.origAvailableSkillPoints = pointsLeft;
         WeightedList<BotStat> statPool = new WeightedList<BotStat>();
         statPool.addValue(bot.statArmor, bot.statArmor.getWeight());

@@ -42,6 +42,8 @@ import net.bonushc.tplusplus.api.utils.MathUtils;
 import net.bonushc.tplusplus.api.utils.PlayerUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils.SearchBlockMode;
+import net.bonushc.tplusplus.bot.Bot;
+import net.bonushc.tplusplus.bot.Bot.BaselineStats;
 import net.bonushc.tplusplus.botspawning.PlayerRaid.WaveData.WaveWeather;
 import net.bonushc.tplusplus.botspawning.Progression.Milestone;
 import net.kyori.adventure.bossbar.BossBar;
@@ -72,21 +74,25 @@ public class PlayerRaid {
         public final double angle;
         public final double approxRadius;
         public final boolean finalRound;
+        public final Bot.BaselineStats baselineStats;
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double degrees, double approxRadius, Color bossBarColor,
-            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay)
+            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
+            Bot.BaselineStats baselineStats)
         {
             this(botCount, minBotLevel, maxBotLevel, degrees, approxRadius, bossBarColor,
-                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, false);
+                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, false, baselineStats);
         }
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double approxRadius, Color bossBarColor,
-            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay)
+            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
+            Bot.BaselineStats baselineStats)
         {
             // final wave doesn't have specified angle
             this(botCount, minBotLevel, maxBotLevel, 0.0f, approxRadius, bossBarColor,
-                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, true);
+                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, true, baselineStats);
         }
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double degrees, double approxRadius, Color bossBarColor,
-            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay, boolean finalWave)
+            TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
+            boolean finalWave, Bot.BaselineStats baselineStats)
         {
             this.botCount = botCount;
             this.minBotLevel = minBotLevel;
@@ -101,34 +107,40 @@ public class PlayerRaid {
             this.angle = Math.toRadians(degrees);
             this.approxRadius = approxRadius;
             this.finalRound = finalWave;
+            this.baselineStats = baselineStats;
         }
     }
     protected static final List<WaveData> WAVES = List.of(
-        new WaveData(15, 0, 5,
+        new WaveData(19, 0, 6,
             0.0, 70.0,
             Color.WHITE, TextColor.color(0xFFFFFF),
             WaveWeather.Clear, 0.0,
-            20 * 30, 20 * 12, 15_000L),
-        new WaveData(13, 7, 13,
+            20 * 30, 20 * 12, 15_000L,
+            new BaselineStats(0, 0, 0, 1, 1)),
+        new WaveData(15, 8, 15,
             90.0, 70.0,
             Color.YELLOW, TextColor.color(0xEFF254),
             WaveWeather.Clear, 0.0,
-            20 * 20, 20 * 12, 16_500L),
-        new WaveData(11, 17, 23,
+            20 * 20, 20 * 12, 16_500L,
+            new BaselineStats(1, 0, 0, 2, 3)),
+        new WaveData(12, 16, 24,
             -90.0, 70.0,
             Color.BLUE, TextColor.color(0x00B7EC),
             WaveWeather.Rain, 0.3,
-            20 * 20, 20 * 12, 18_000L),
-        new WaveData(9, 29, 35,
+            20 * 20, 20 * 12, 18_000L,
+            new BaselineStats(5, 0, 0, 2, 4)),
+        new WaveData(9, 27, 33,
             180.0, 70.0,
             Color.PURPLE, TextColor.color(0x844DCC),
             WaveWeather.Storm, 1.0,
-            20 * 20, 20 * 12, 19_500L),
+            20 * 20, 20 * 12, 19_500L,
+            new BaselineStats(7, 0, 0, 3, 5)),
         new WaveData(8, 41, 47,
             35.0,
             Color.RED, TextColor.color(0xFF5555),
             WaveWeather.Storm, 1.8,
-            20 * 20, 20 * 16, 21_000L)
+            20 * 20, 20 * 16, 21_000L,
+            new BaselineStats(8, 0, 0, 4, 6))
     );
     protected static final int WAVE_COUNT = WAVES.size();
     protected static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
@@ -156,6 +168,7 @@ public class PlayerRaid {
     protected static final double FIREBALL_SPAWN_HEIGHT_MAX = 100.0;
     protected static final double FIREBALL_SPEED = 1.5;
     protected static final double BOSS_BAR_RANGE = 250.0;
+    protected static final double SPAWN_ANGLE_RANDOMIZATION = 46.0; // goes in both directions
 
     protected static final double BOT_TALKATIVENESS_FACTOR = 1.0 / 6.75;
 
@@ -186,8 +199,10 @@ public class PlayerRaid {
         public final double approxRadius;
         public final int spawnTime;
         public final boolean doLightingEffect;
+        public final Bot.BaselineStats baselineStats;
         public RaidBotSpawningData(int skillPoints, Panache panache, NamePair specifiedName,
-            double angleoffset, double approxRadius, int spawnTime, boolean doLightingEffec)
+            double angleoffset, double approxRadius, int spawnTime, boolean doLightingEffec,
+            Bot.BaselineStats baselineStats)
         {
             this.skillPoints = skillPoints;
             this.panache = panache;
@@ -196,6 +211,7 @@ public class PlayerRaid {
             this.approxRadius = approxRadius;
             this.spawnTime = spawnTime;
             this.doLightingEffect = doLightingEffec;
+            this.baselineStats = baselineStats;
         }
     }
     
@@ -205,7 +221,7 @@ public class PlayerRaid {
     protected BukkitScheduler scheduler;
     protected Random random;
 
-    protected int wave;
+    protected int waveIndex;
     protected double angleOffset;
     protected int warmupTimer;
     protected int warmupTimerMax;
@@ -221,12 +237,12 @@ public class PlayerRaid {
     protected static Map<Environment, Long> targetTimes = null;
 
     protected WaveData currWave() {
-        if (wave < 0 || wave >= WAVE_COUNT)
+        if (waveIndex < 0 || waveIndex >= WAVE_COUNT)
             return null;
-        return WAVES.get(wave);
+        return WAVES.get(waveIndex);
     }
 
-    public int getWave() { return this.wave; }
+    public int getWave() { return this.waveIndex; }
     public int getLastWave() { return WAVE_COUNT; }
     public Location getCenter() { return center.clone(); }
 
@@ -237,7 +253,7 @@ public class PlayerRaid {
         this.scheduler = Bukkit.getScheduler();
         this.random = new Random();
 
-        this.wave = 0;
+        this.waveIndex = 0;
         this.angleOffset = random.nextDouble(2.0 * Math.PI);
         this.warmupTimer = 0;
         this.warmupTimerMax = 0;
@@ -246,10 +262,10 @@ public class PlayerRaid {
         this.botsToSpawn = new ArrayList<RaidBotSpawningData>();
         this.botsWaitingToBeSpawned = 0;
         this.bossBar = BossBar.bossBar(
-            this.getBossBarComponent(this.wave, true,
-                (int)Math.ceil(WAVES.get(this.wave).warmupTime / 20.0)),
+            this.getBossBarComponent(this.waveIndex, true,
+                (int)Math.ceil(WAVES.get(this.waveIndex).warmupTime / 20.0)),
             0.0f, // starts at 0% and then jumps to 100% for a cool little starting animation
-            WAVES.get(this.wave).bossBarColor, Overlay.PROGRESS, bossBarFlags);
+            WAVES.get(this.waveIndex).bossBarColor, Overlay.PROGRESS, bossBarFlags);
         this.center = center.clone();
 
         this.natSpawner.setNatSpawningPaused(true);
@@ -326,7 +342,7 @@ public class PlayerRaid {
                 p.hideBossBar(bossBar);
         }
 
-        var wave = this.currWave();
+        WaveData wave = this.currWave();
 
         // Warmup phase
         if (this.warmupTimer != 0) {
@@ -335,7 +351,7 @@ public class PlayerRaid {
             // Progress bar stuff
             float warmupProgress = (float)this.warmupTimer / (float)this.warmupTimerMax;
             this.bossBar.progress(warmupProgress);
-            this.updateBossBarTitle(this.wave, true, (int)Math.ceil(this.warmupTimer / 20.0));
+            this.updateBossBarTitle(this.waveIndex, true, (int)Math.ceil(this.warmupTimer / 20.0));
 
             // Start raid phase if warmup has ended
             if (this.warmupTimer == 0)
@@ -377,7 +393,7 @@ public class PlayerRaid {
                 + this.botsWaitingToBeSpawned
                 + this.botsToSpawn.size();
             this.bossBar.progress(MathUtils.clamp((float)(botsNotYetKilled) / wave.botCount, 0.0f, 1.0f));
-            this.updateBossBarTitle(this.wave, false, botsNotYetKilled);
+            this.updateBossBarTitle(this.waveIndex, false, botsNotYetKilled);
             
             // Start next wave if all raiders have died (and no more are spawning)
             if (this.botsToSpawn.isEmpty() && this.livingRaiders.size() == 0)
@@ -417,7 +433,7 @@ public class PlayerRaid {
     }
 
     protected void advanceWave() {
-        if (++this.wave < WAVE_COUNT)
+        if (++this.waveIndex < WAVE_COUNT)
             initiateWaveWarmup();
         else
             completeRaid();
@@ -457,7 +473,7 @@ public class PlayerRaid {
                 break;
         }
         // Play a sound effect
-        if (this.wave == 0)
+        if (this.waveIndex == 0)
             playGlobalSoundToPlayers(SOUND_RAID_START, 1.35f, 0.8f);
         else
             playGlobalSoundToPlayers(SOUND_WARMUP_START, 1.2f, 1.0f);
@@ -496,10 +512,13 @@ public class PlayerRaid {
                 Math.round(wave.minBotLevel + (float)factorDefaultHalf * (wave.maxBotLevel - wave.minBotLevel)),
                 pEntry.getKey(),
                 wave.finalRound ? FINAL_ROUND_NAMES[i % FINAL_ROUND_NAMES.length] : null,
-                this.angleOffset + (wave.finalRound ? factorCyclic * 2.0 * Math.PI : wave.angle + Math.toRadians(random.nextDouble(-22.0, 22.0))),
+                this.angleOffset
+                    + (wave.finalRound ? factorCyclic * 2.0 * Math.PI : wave.angle
+                    + Math.toRadians(random.nextDouble(-SPAWN_ANGLE_RANDOMIZATION, SPAWN_ANGLE_RANDOMIZATION))),
                 wave.approxRadius,
                 Math.round((float)factor * wave.spawningTime),
-                wave.finalRound
+                wave.finalRound,
+                wave.baselineStats
             ));
         }
     }
@@ -544,7 +563,7 @@ public class PlayerRaid {
 
                 // todo: maybe specify panache?
                 var addedBots = this.botManager.createBots(loc, data.specifiedName, 1,
-                    data.skillPoints, Temperment.Aggressive, data.panache);
+                    data.skillPoints, Temperment.Aggressive, data.panache, true, data.baselineStats);
 
                 for (var bot : addedBots) {
                     // Because it's synchronous this shouldn't cause any concurrency issues(?)

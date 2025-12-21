@@ -68,6 +68,9 @@ public abstract class BotManager {
     public abstract Set<Terminator> createBots(Location loc, NamePair names, int n,
         int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles);
 
+    public abstract Set<Terminator> createBots(Location loc, NamePair names, int n,
+        int skillPoints, Temperment temperment, Panache panache, boolean spawnParticles, Object extraData);
+
     public abstract void remove(Terminator bot);
 
     public abstract void reset();
