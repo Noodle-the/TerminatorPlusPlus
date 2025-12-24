@@ -194,21 +194,33 @@ public class BotChatDict {
         "Such <adj bad> battles are beneath me<punct pensive>",
         "I didn't even need the loot<punct> <excl gloat><punct excited>",
         "<excl big><punct> This game is too easy<punct pensive>",
+        "<excl gloat><punct excited> I'm <noun good><punct excited>",
     });
-    private static final ShuffledArray<String> KILL_PLAYER = new ShuffledArray<>(new String[] {
-        "<excl excited><punct excited> Another one down<punct excited>",
-        "Put it on my wiki page<punct pensive>",
-        "<entity name>'s wiki stats don't look too hot<punct pensive>",
+    private static final ShuffledArray<String> KILL_PLAYER_DIRECT = new ShuffledArray<>(new String[] {
         "<excl big><punct excited> I actually got one<punct excited>",
         "<excl big><punct excited> <excl gloat><punct pensive>",
-        "<excl gloat><punct excited> I'm <noun good><punct excited>",
+        "Troll successful<punct> Returning to HQ<punct pensive>",
+        "Shout it from the rooftops<punct excited> <entity name> was slain by me<punct pensive>",
+        "<excl excited><punct excited> Another one down<punct excited>",
+        "You'll never even get a proper burial<punct pensive>",
+        "<entity name><punct comma> <clause><punct comma> you stood no chance<punct>",
+        "<entity name><punct comma> it seems you met your match<punct>",
+        "<excl gloat><punct excited> <entity name>'s head is rolling<punct excited>",
+        "<excl big><punct excited> <entity name> started it<punct excited>",
+        "Whoops<punct pensive> <entity name> you have to understand it was all in good fun<punct>",
+    });
+    private static final ShuffledArray<String> KILL_PLAYER_INDIRECT = new ShuffledArray<>(new String[] {
         "<excl gloat><punct excited> <entity name> noobed out<punct>",
         "This cast is so <adv bad> <adj bad><punct>",
         "<excl excited><punct excited> Another <pronoun bad> down",
         "<entity name>'s skills were simply <adj bad><punct pensive>",
-        "Troll successful<punct> Returning to HQ<punct pensive>",
         "Even your last words were <adj bad><punct pensive>",
         "A moment of silence<punct pensive> Psych<punct excited>",
+        "It was nice knowing you<punct comma> <entity name><punct pensive> Not<punct excited>",
+        "<entity name> was a <pronoun bad> 'til the very end<punct pensive>",
+        "<clause><punct comma> <entity name> should've been dead a long time ago<punct>",
+        "Oh <entity name><punct comma> what a tragedy<punct> <excl big><punct excited>",
+        "<entity name><punct excited> Let the archangels take you<punct excited>",
     });
     private static final ShuffledArray<String> KILL_PLAYER_FINAL = new ShuffledArray<>(new String[] {
         "Another Bonus HC loss<punct pensive>", // I just hope it happens during the raid
@@ -231,6 +243,8 @@ public class BotChatDict {
         "<excl scared><punct excited> The winter of <entity name> is here<punct pensive>",
         "<excl scared><punct excited> How could you kill <entity name><punct excited question>",
         "<entity name><punct excited> We were supposed to be final two<punct excited>",
+        "<entity name> was a <pronoun good> 'til the very end<punct pensive>",
+        "<entity name><punct pensive> Move towards the light<punct excited>",
     });
     private static final ShuffledArray<String> GAVE_HIT_NONPLAYER = new ShuffledArray<>(new String[] {
         "This <entity name> ain't nothing to me<punct>",
@@ -322,8 +336,10 @@ public class BotChatDict {
                 return DANGER.getNext();
             case GotAKillNonPlayer:
                 return KILL_NONPLAYER.getNext();
-            case GotAKillPlayer:
-                return KILL_PLAYER.getNext();
+            case GotAKillPlayerDirect:
+                return KILL_PLAYER_DIRECT.getNext();
+            case GotAKillPlayerIndirect:
+                return KILL_PLAYER_INDIRECT.getNext();
             case GotTheFinalKill:
                 return KILL_PLAYER_FINAL.getNext();
             case Mourn:

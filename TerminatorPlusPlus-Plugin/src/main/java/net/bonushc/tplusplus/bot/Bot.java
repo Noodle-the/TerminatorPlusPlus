@@ -1352,7 +1352,7 @@ public class Bot extends ServerPlayer implements Terminator {
 
             // Send a gloating message if it killed it
             if (entity.isDead())
-                this.trySendKillTargetChatMessage(entity);
+                this.trySendKillTargetChatMessage(entity, true);
             // Send a different gloting message if it merely hit
             else {
                 this.trySendChatMessage(new BotChatPrompt(
@@ -3096,7 +3096,7 @@ public class Bot extends ServerPlayer implements Terminator {
         return true;
     }
     @Override
-    public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity) {
+    public boolean trySendKillTargetChatMessage(org.bukkit.entity.Entity entity, boolean direct) {
         if (entity == null)
             return false;
         UUID targetUUID = entity.getUniqueId();
@@ -3117,7 +3117,9 @@ public class Bot extends ServerPlayer implements Terminator {
             }
             topic = killedLastPlayer
                 ? BotChatMessageTopic.GotTheFinalKill
-                : BotChatMessageTopic.GotAKillPlayer;
+                : direct
+                ? BotChatMessageTopic.GotAKillPlayerDirect
+                : BotChatMessageTopic.GotAKillPlayerIndirect;
         }
         else
             topic = BotChatMessageTopic.GotAKillNonPlayer;

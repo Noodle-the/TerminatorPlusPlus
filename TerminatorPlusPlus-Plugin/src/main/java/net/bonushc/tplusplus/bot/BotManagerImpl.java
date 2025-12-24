@@ -574,7 +574,7 @@ public class BotManagerImpl extends BotManager implements Listener {
 
                 // If we found something, then make it say a few words
                 if (closest != null)
-                    closest.trySendKillTargetChatMessage(Bukkit.getEntity(deadUUID));
+                    closest.trySendKillTargetChatMessage(Bukkit.getEntity(deadUUID), false);
             }, 2);
         }
     }

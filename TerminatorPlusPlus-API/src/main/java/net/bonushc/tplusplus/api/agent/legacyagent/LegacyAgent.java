@@ -273,9 +273,9 @@ public class LegacyAgent extends Agent {
         {
             // Sends a gloating message if the entity it was chasing was killed indirectly
             if (indirectKillNow)
-                bot.trySendKillTargetChatMessage(livingTarget);
+                bot.trySendKillTargetChatMessage(livingTarget, false);
             else if (indirectKillLast)
-                bot.trySendKillTargetChatMessage(lastTickTarget);
+                bot.trySendKillTargetChatMessage(lastTickTarget, false);
             else if (bot.getBoredomDelay() == 0)
                 bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Boredom), 0.933);
             // reset goal if it needs to, except if it's indefinite
@@ -797,7 +797,7 @@ public class LegacyAgent extends Agent {
             bot.setFallClutchDelay();
 
             // Send a message about it maybe
-            bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Clutch), 0.375);
+            bot.trySendChatMessage(new BotChatPrompt(BotChatMessageTopic.Clutch), 0.615);
 
             if (itemType == Material.WATER_BUCKET) {
                 bot.setItem(new ItemStack(Material.BUCKET));

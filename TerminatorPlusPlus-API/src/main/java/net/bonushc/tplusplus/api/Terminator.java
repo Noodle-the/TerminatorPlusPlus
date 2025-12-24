@@ -277,7 +277,7 @@ public interface Terminator {
      * @return whether it passes initial checks
      * */
     boolean tryRespondToPlayerConversation(Player other, String message);
-    boolean trySendKillTargetChatMessage(Entity entity);
+    boolean trySendKillTargetChatMessage(Entity entity, boolean direct);
     boolean trySendChatMessage(BotChatPrompt topic, boolean alwaysSend);
     boolean trySendChatMessage(BotChatPrompt topic, double extraFailChance);
     public static final double TALKATIVENESS_MIN = 0.25;
