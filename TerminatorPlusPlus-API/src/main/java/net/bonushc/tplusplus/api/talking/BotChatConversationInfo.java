@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Random;
 
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.World.Environment;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -118,6 +120,13 @@ public class BotChatConversationInfo {
         "<entity name><punct excited> Wake up<punct excited>",
         "<entity name><punct comma> this is no time for dozing off<punct pensive>",
     });
+    private static final ShuffledArray<String> PHRASES_SHOULD_SLEEPING = new ShuffledArray<>(new String[] {
+        "<entity name><punct comma> it's nighttime<punct comma> sleep<punct excited>",
+        "I hate phantoms<punct pensive> Sleep <entity name<punct excited>",
+        "Getting tired<punct comma> <entity name><punct question>",
+        "Can somebody please sleep<punct excited> <entity name><punct excited question>",
+        "THE PHANTOMS ARE COMING<punct excited> <entity name><punct comma> sleep<punct excited>",
+    });
     private static final ShuffledArray<String> PHRASES_EXP_LEVEL = new ShuffledArray<>(new String[] {
         "<entity name><punct comma> enchant<punct excited> You've got <context> levels<punct excited>",
         "<entity name> has <context> levels<punct pensive> In case anybody wants them<punct>",
@@ -140,7 +149,7 @@ public class BotChatConversationInfo {
         "<excl><punct comma> <entity name><punct comma> let's hang out sometime<punct excited>",
         "<entity name> wouldn't hurt a <adj bad> fly<punct>",
         "<entity name> deserves a <noun good><punct excited>",
-        "<entity name> might seem chill<punct pensive> But I know the real you <entity name><punct>",
+        "<entity name> might seem chill<punct pensive> But I know the real <entity name><punct>",
     });
     private static final ShuffledArray<String> PHRASES_TEMPERMENT_AGGRESSIVE = new ShuffledArray<>(new String[] {
         "<entity name> is a <adj bad> psycho<punct excited>",
@@ -148,7 +157,7 @@ public class BotChatConversationInfo {
         "Everybody stay away from <entity name><punct excited>",
         "Please mellow out, <entity name><punct pensive>",
         "<entity name> is a real softie on the inside<punct>",
-        "I hate <noun bad> like <entity name> hates <noun good><noun good><punct>",
+        "I hate <noun bad> like <entity name> hates <noun good><punct>",
     });
     private static final ShuffledArray<String> PHRASES_TEMPERMENT_FEARFUL = new ShuffledArray<>(new String[] {
         "Grow a spine<punct comma> <entity name><punct>",
@@ -158,7 +167,7 @@ public class BotChatConversationInfo {
         "<entity name><punct comma> you're giving me <phobia> <adv bad><punct>",
     });
     private static final ShuffledArray<String> PHRASES_PANACHE_NORMAL = new ShuffledArray<>(new String[] {
-        "<entity name><punct comma> your combat skills are <adj good> adequate<punct>",
+        "<entity name><punct comma> your combat skills are adequately <adj good><punct>",
         "<entity name><punct comma> I find you <adv noun> plain<punct pensive>",
         "<entity name>'s idea of a good day is <noun good><punct>",
         "I don't think you're half <adj bad><punct comma> <entity name><punct>",
@@ -189,7 +198,7 @@ public class BotChatConversationInfo {
         "<entity name> saw what you did<punct>",
         "<entity name><punct excited> Don't shoot<punct comma> I'm friendly<punct excited>",
         "<entity name>'s got 20/20 vision<punct>",
-        "<entity name><punct comma> I foun your sniper's nest<punct>",
+        "<entity name><punct comma> I found your sniper's nest<punct>",
         "<excl scared><punct excited> Put that bow away <entity name><punct excited>",
     });
     private static final ShuffledArray<String> PHRASES_PANACHE_SUMMONER = new ShuffledArray<>(new String[] {
@@ -263,13 +272,12 @@ public class BotChatConversationInfo {
         // Main hand (most important)
         addItemIfNotNothing(phraseBook, PHRASES_HOLD, is1);
         // Offhand (usually shield so not very important)
-        if (rand.nextDouble() < 0.1) addItemIfNotNothing(phraseBook, PHRASES_HOLD, is1);
+        if (rand.nextDouble() < 0.125) addItemIfNotNothing(phraseBook, PHRASES_HOLD, is1);
         // Armor
         if (rand.nextDouble() < 0.3) addItemIfNotNothing(phraseBook, PHRASES_ARMOR, inv.getHelmet());
         if (rand.nextDouble() < 0.3) addItemIfNotNothing(phraseBook, PHRASES_ARMOR, inv.getChestplate());
         if (rand.nextDouble() < 0.3) addItemIfNotNothing(phraseBook, PHRASES_ARMOR, inv.getLeggings());
         if (rand.nextDouble() < 0.3) addItemIfNotNothing(phraseBook, PHRASES_ARMOR, inv.getBoots());
-        if (rand.nextDouble() < 0.3) addItemIfNotNothing(phraseBook, PHRASES_ARMOR, inv.getItemInOffHand());
 
         // Misc. player state
         if (p.getArrowsInBody() >= 5)
@@ -320,6 +328,11 @@ public class BotChatConversationInfo {
                 phraseBook.add(new PhraseGenerator(PHRASES_HUNGRY));
             if (p.isSleeping())
                 phraseBook.add(new PhraseGenerator(PHRASES_SLEEPING));
+            if (!p.isSleeping()) {
+                World w = p.getLocation().getWorld();
+                if (w.getEnvironment().equals(Environment.NORMAL) && !w.isDayTime())
+                    phraseBook.add(new PhraseGenerator(PHRASES_SHOULD_SLEEPING));
+            }
             if (p.getLevel() >= 14 && rand.nextDouble() < 0.3)
                 phraseBook.add(new PhraseGenerator(PHRASES_EXP_LEVEL, Integer.toString(p.getLevel())));
             if (p.isOp() && rand.nextDouble() < 0.2)
