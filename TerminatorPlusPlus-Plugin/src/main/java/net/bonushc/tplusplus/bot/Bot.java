@@ -350,7 +350,7 @@ public class Bot extends ServerPlayer implements Terminator {
     }
 
     public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache) {
-        return createBot(loc, names, 0, temperment, panache, null);
+        return createBot(loc, names, skillPoints, temperment, panache, null);
     }
 
     public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache, BaselineStats baselineStats) {
