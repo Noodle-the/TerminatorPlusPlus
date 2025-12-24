@@ -1412,9 +1412,9 @@ public class Bot extends ServerPlayer implements Terminator {
                 noActionWeight = 1_000;
                 break;
             case Ranger:
-                bowWeight = 350;
-                crossbowWeight = (int)Math.round(160 * this.statOffense.getRangerFireworkCrossbowRatio());
-                fireworkCrossbowWeight = 160 - crossbowWeight;
+                bowWeight = 325;
+                crossbowWeight = (int)Math.round(185 * this.statOffense.getRangerFireworkCrossbowRatio());
+                fireworkCrossbowWeight = 185 - crossbowWeight;
                 windchargeWeight = 160;
                 wackyWeight = 18;
                 noActionWeight = 1_000;

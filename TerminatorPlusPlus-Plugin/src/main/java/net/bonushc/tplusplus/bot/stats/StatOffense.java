@@ -32,7 +32,7 @@ public class StatOffense extends BotStat {
     public double getRangerFireworkCrossbowRatio() {
         // They (try) to use firework crossbows more at higher levels
         // (even though it's probably always a strategically awful decision)
-        return Math.max(0.0, 0.075 + (levelFactor() + 0.25));
+        return Math.max(0.0, 0.075 + (levelFactor() + 0.4425));
     }
     public int getFireworkCrossbowBaseCharges() {
         // So they don't instakill you before you even have armor
