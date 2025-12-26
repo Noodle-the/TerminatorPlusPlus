@@ -42,7 +42,7 @@ public class ColorUtils {
         entry(NamingHelper.IGN_SNT, TextColor.color(0xe264db)), // highlight: 9c45a1
         entry(NamingHelper.IGN_KSH, TextColor.color(0x54beca)), // highlight: 43a5c0
         entry(NamingHelper.IGN_NIK, TextColor.color(0xff8d32)), // highlight: d67336
-        entry(NamingHelper.IGN_DAR, TextColor.color(0x523d2f)), // highlight: 614838
+        entry(NamingHelper.IGN_DAR, TextColor.color(0x856754)), // highlight: 614838, old: 523d2f
         entry(NamingHelper.IGN_WAK, TextColor.color(0xff5906)), // highlight: ff5f0f
         entry(NamingHelper.IGN_PAD, TextColor.color(0x63e84e)), // highlight: 57963d
         entry(NamingHelper.IGN_MAR, TextColor.color(0x838383)), // highlight: 8f8f8f

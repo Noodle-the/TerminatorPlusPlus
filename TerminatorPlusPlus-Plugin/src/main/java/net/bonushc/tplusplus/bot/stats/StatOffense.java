@@ -31,6 +31,16 @@ public class StatOffense extends BotStat {
         // Only becomes a threat at higher levels, and not even that common at that
         return Math.max(0.0, (levelFactor() - 0.4) * 0.515);
     }
+    public double getSummonerBreezeChance() {
+        // Just makes it much rarer to do a ranged attack when the player is almost dead
+        // to make it a little easer; i.e. to fake clutches
+        return Math.max(0.0, levelFactor() * 1.2 - 0.2) * 0.125;
+    }
+    public double getRangedFailChance(double playerHealthProportion) {
+        // Just makes it much rarer to do a ranged attack when the player is almost dead
+        // to make it a little easer; i.e. to fake clutches
+        return Math.min(1.0, 0.009 + 4.0 * Math.pow(playerHealthProportion, 2.5));
+    }
     public double getRangerFireworkCrossbowRatio() {
         // They (try) to use firework crossbows more at higher levels
         // (even though it's probably always a strategically awful decision)
@@ -79,6 +89,6 @@ public class StatOffense extends BotStat {
     }
     public int getTicksBetweenPlacingAndIgnitingAttackTNT() {
         // Descriptive is *exactly* how I like it.
-        return Math.min(1, 1 + (int)Math.ceil((1.0 - levelFactor()) * 7.0 + (Math.random() * 0.5 - 0.4) * 2.0));
+        return Math.max(4, 3 + (int)Math.ceil((1.0 - levelFactor()) * 14.0 + Math.random() * 6.0));
     }
 }

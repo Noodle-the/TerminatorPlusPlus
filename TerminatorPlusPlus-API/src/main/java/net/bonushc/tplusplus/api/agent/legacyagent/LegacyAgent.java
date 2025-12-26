@@ -386,7 +386,7 @@ public class LegacyAgent extends Agent {
                                 // static target (single location)
                                 if (goal.getBooleanData()) {
                                     // These special goal blocks are always placed. No check here
-                                    bot.attemptIgniteBlock(blockCenter);
+                                    bot.attemptIgniteBlock(blockCenter, false);
                                     completedGoal = true;
                                 }
                                 // dynamic target (attacking entity)
@@ -399,7 +399,7 @@ public class LegacyAgent extends Agent {
                                         bot.attemptPlaceLiquid(false, blockCenter, false, true);
                                     }
                                     else
-                                        bot.attemptIgniteBlock(blockCenter); // see comment above
+                                        bot.attemptIgniteBlock(blockCenter, false); // see comment above
                                     excitementTicks = Math.clamp(150 - bot.getBoredomDelay(), 0, 70);
 
                                     // Also set attack delay because we don't want it like spamming you with an axe right after this
@@ -461,20 +461,20 @@ public class LegacyAgent extends Agent {
                                 // (nappy says it's "unrealistic" for the bots to put things in chests
                                 //  real fast when the player is right next to them. WHATEVER!)
                                 boolean alone = true;
-                                for (var p : botLoc.getWorld().getPlayers()) {
-                                    if (p == null
-                                        || PlayerUtils.isBot(p)
-                                        || PlayerUtils.isInvincible(p.getGameMode()))
-                                        continue;
-                                    if (WorldUtils.realDistance(blockCenter, p.getLocation())
-                                        < Terminator.POPULATE_PLACED_CONTAINER_DIST) {
+                                for (var p : botLoc.getWorld()
+                                    .getNearbyPlayers(blockCenter, Terminator.POPULATE_PLACED_CONTAINER_DIST))
+                                {
+                                    if (p != null
+                                        && !PlayerUtils.isBot(p)
+                                        && !PlayerUtils.isInvincible(p.getGameMode()))
+                                    {
                                         alone = false;
                                         break;
                                     }
                                 }
                                 if (alone)
                                     bot.attemptPutFlavorItemsInBlockInv(blockCenter.getBlock(),
-                                        random.nextInt(2, 5), false);
+                                        random.nextInt(1, 6), false);
                             }
                             Block b = blockCenter.getBlock();
                             // Randomly rotate it if it can be

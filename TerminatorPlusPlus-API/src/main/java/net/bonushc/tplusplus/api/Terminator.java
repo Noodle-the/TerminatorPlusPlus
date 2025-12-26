@@ -375,13 +375,13 @@ public interface Terminator {
     // Placing/modifying blocks or the world
     boolean attemptPlaceBlock(Location loc, Material type, boolean down);
     boolean attemptPlaceBlock(Location loc, Material type, boolean down, boolean force);
-    public static final double POPULATE_PLACED_CONTAINER_CHANCE = 0.4;
+    public static final double POPULATE_PLACED_CONTAINER_CHANCE = 0.625;
     /** how far away every player has to be in order to populate a placed thing */
     public static final double POPULATE_PLACED_CONTAINER_DIST = 6.0;
     boolean attemptPutFlavorItemsInBlockInv(Block b, int maxStacks, boolean randomSlots);
     boolean attemptPlaceWater(boolean isClutch, Location loc, boolean force);
     boolean attemptPlaceLiquid(boolean isClutch, Location loc, boolean force, boolean isLava);
-    boolean attemptIgniteBlock(Location loc);
+    boolean attemptIgniteBlock(Location loc, boolean force);
     Entity attemptFishBucket(Location loc, EntityType fishType);
     Entity attemptSpawnEgg(Location loc, EntityType entityType);
     // Dunno where else to put this one

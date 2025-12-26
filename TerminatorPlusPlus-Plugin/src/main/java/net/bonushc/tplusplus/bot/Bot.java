@@ -3,6 +3,7 @@ package net.bonushc.tplusplus.bot;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 
+import io.papermc.paper.potion.SuspiciousEffectEntry;
 import io.papermc.paper.tag.EntityTags;
 import net.bonushc.tplusplus.TerminatorPlusPlus;
 import net.bonushc.tplusplus.api.BotManager;
@@ -15,10 +16,12 @@ import net.bonushc.tplusplus.api.agent.legacyagent.LegacyUtils;
 import net.bonushc.tplusplus.api.event.BotDamageByPlayerEvent;
 import net.bonushc.tplusplus.api.event.BotFallDamageEvent;
 import net.bonushc.tplusplus.api.event.BotKilledByPlayerEvent;
+import net.bonushc.tplusplus.api.extras.NamingHelper;
 import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 import net.bonushc.tplusplus.api.goals.*;
 import net.bonushc.tplusplus.api.goals.Goal.EndGoal;
 import net.bonushc.tplusplus.api.talking.BotChatConversationInfo;
+import net.bonushc.tplusplus.api.talking.BotChatDict;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatMessageTopic;
 import net.bonushc.tplusplus.api.talking.BotChatPrompt.BotChatPersonality;
@@ -65,6 +68,7 @@ import net.minecraft.world.phys.Vec3;
 
 import org.bukkit.*;
 import org.bukkit.World.Environment;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Waterlogged;
@@ -86,6 +90,7 @@ import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Slime;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.SpectralArrow;
 import org.bukkit.entity.TNTPrimed;
@@ -100,7 +105,10 @@ import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.MusicInstrumentMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.inventory.meta.SuspiciousStewMeta;
+import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -1486,6 +1494,8 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
+            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 2.25, 1.5))
+                return false;
             return tryInitiateRangedAttack(target, RangedAttackType.Trident);
         }, tridentChance);
         // Spawn Egg
@@ -1497,10 +1507,17 @@ public class Bot extends ServerPlayer implements Terminator {
                 return false;
             // Randomly choose entity to spawn
             double r = Math.random();
+            if (r < this.statOffense.getSummonerBreezeChance())
+                return trySpawnEggAttack(target.getLocation(), EntityType.BREEZE);
+            r = Math.random();
             return trySpawnEggAttack(target.getLocation(),
                 r < 0.40 ? EntityType.CREEPER :
-                r < 0.75 ? EntityType.ZOMBIE  :
-                           EntityType.SKELETON);
+                r < 0.6  ? EntityType.ZOMBIE :
+                r < 0.75 ? EntityType.SKELETON :
+                r < 0.85 ? EntityType.SLIME :
+                r < 0.9  ? EntityType.SILVERFISH :
+                r < 0.95 ? EntityType.HUSK :
+                           EntityType.STRAY);
         }, spawneggWeight);
         // Wind Charge
         attacks.addValue((LivingEntity target) -> {
@@ -1626,7 +1643,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     if (loc.getBlock().getType().equals(Material.TNT)
                         && WorldUtils.realDistance(loc, this.getLocation()) < this.getReach() * 2.0)
                     {
-                        this.attemptIgniteBlock(loc);
+                        this.attemptIgniteBlock(loc, true);
                     }
                 }, this.statOffense.getTicksBetweenPlacingAndIgnitingAttackTNT());
 
@@ -1696,6 +1713,10 @@ public class Bot extends ServerPlayer implements Terminator {
         if (this.rangedAttackTicks != 0 || this.areHandsOccupied())
             return false;
         if (!target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
+            return false;
+        if (target instanceof HumanEntity &&
+            Math.random() < this.statOffense.getRangedFailChance(target.getHealth()
+                / target.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue()))
             return false;
         
         BotProjectileData proj = new BotProjectileData(target, attackType, this, extraData);
@@ -1991,7 +2012,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     else if (rand < 0.75)
                         arrowEffect = PotionType.WEAKNESS;
                     else {
-                        if (Math.random() < bot.getTurtleMasterArrowChance())
+                        if (Math.random() < bot.statOffense.getTurtleMasterArrowChance())
                             arrowEffect = PotionType.TURTLE_MASTER;
                         else
                             arrowEffect = PotionType.SLOWNESS;
@@ -2009,6 +2030,9 @@ public class Bot extends ServerPlayer implements Terminator {
                     else
                         arrowEffect = PotionType.OOZING;
                 }
+                // (I would make them hold this in their offhand when charging,
+                //  but we're recording the (hopefully) final attempt in 4 days
+                //  and I don't want to deal the totem disappearing)
             }
 
             // Randomize the direction slightly
@@ -2854,8 +2878,10 @@ public class Bot extends ServerPlayer implements Terminator {
         int count = 1;
         switch (this.panache) {
             case Pyromaniac:
-                if (roll < 0.25)
+                if (roll < 0.235)
                     m = Material.TNT;
+                else if (roll < 0.275)
+                    m = Material.TNT_MINECART;
                 else if (roll < 0.7) {
                     m = Material.GUNPOWDER;
                     count = rand.nextInt(2, 6);
@@ -2868,6 +2894,10 @@ public class Bot extends ServerPlayer implements Terminator {
                     m = Material.BOW;
                 else if (roll < 0.6)
                     m = Material.BOW;
+                else if (roll < 0.65) {
+                    m = Material.BREEZE_ROD;
+                    count = rand.nextInt(1, 4);
+                }
                 else {
                     m = Material.WIND_CHARGE;
                     count = rand.nextInt(2, 7);
@@ -2917,12 +2947,19 @@ public class Bot extends ServerPlayer implements Terminator {
                 item.setItemMeta(meta);
                 return item;
             case Summoner:
-                if (roll < 0.4) return null;
-                m = roll < 0.8 ? Material.CREEPER_SPAWN_EGG
-                    : roll < 0.9 ? Material.ZOMBIE_SPAWN_EGG
+                if (roll < 0.375) return null;
+                m = roll < 0.4 ? Material.END_CRYSTAL // lol!
+                    : roll < 0.75 ? Material.CREEPER_SPAWN_EGG
+                    : roll < 0.825 ? Material.ZOMBIE_SPAWN_EGG
+                    : roll < 0.875 ? Material.BREEZE_SPAWN_EGG
+                    : roll < 0.925 ? Material.SLIME_SPAWN_EGG
                     : Material.SKELETON_SPAWN_EGG;
                 break;
             case Normal:
+                if (roll < 0.025) {
+                    m = Material.HEAVY_CORE;
+                    break;
+                }
             default:
                 return null;
         }
@@ -2941,27 +2978,41 @@ public class Bot extends ServerPlayer implements Terminator {
     }
     @Override
     public ItemStack getFunnyItem() {
-        double roll = Math.random();
+        Random rand = new Random();
+        double roll = rand.nextDouble();
         ItemStack item;
-        // just cuz, sometimes give/show a diamond!
-        if (roll < 0.05)
+        if (roll < 0.0325) // just cuz, sometimes give/show a diamond!
             item = new ItemStack(Material.DIAMOND, 1);
-        // just for you!
-        else if (roll < 0.3) {
+        else if (roll < 0.1) { // mini #1 reference
+            item = new ItemStack(Material.YELLOW_STAINED_GLASS);
+            var meta = item.getItemMeta();
+            meta.displayName(net.kyori.adventure.text.Component.text("Lucky Glass",
+                TextColor.color(0xfcd825), TextDecoration.BOLD));
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.16) { // mini #2 reference
+            item = new ItemStack(Material.STICK);
+            var meta = item.getItemMeta();
+            meta.displayName(net.kyori.adventure.text.Component.text("Boomstick",
+                TextColor.color(0xf92525), TextDecoration.BOLD));
+            meta.setEnchantmentGlintOverride(true);
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.225) { // just for you!
             item = new ItemStack(Material.POPPY);
             var meta = item.getItemMeta();
             meta.displayName(net.kyori.adventure.text.Component.text("From a secret admirer...",
-                TextColor.color(255, 255, 255), TextDecoration.ITALIC));
+                TextColor.color(0xFFFFFF), TextDecoration.ITALIC));
             item.setItemMeta(meta);
         }
-        else if (roll < 0.5) {
-            item = new ItemStack(Material.REDSTONE, (int)(Math.random() * 8) + 1);
+        else if (roll < 0.315) { // aahhh!
+            item = new ItemStack(Material.REDSTONE, rand.nextInt(1, 9));
             var meta = item.getItemMeta();
             meta.displayName(net.kyori.adventure.text.Component.text("Blood", TextColor.color(255, 50, 50)));
             item.setItemMeta(meta);
         }
-        else if (roll < 0.725) {
-            int disc = (int)(Math.random() * 13.0);
+        else if (roll < 0.4) { // it's cool if they drop
+            int disc = rand.nextInt(1, 12);
             item = new ItemStack(
                 disc == 0  ? Material.MUSIC_DISC_13 :
                 disc == 1  ? Material.MUSIC_DISC_CHIRP :
@@ -2977,19 +3028,68 @@ public class Bot extends ServerPlayer implements Terminator {
                              Material.MUSIC_DISC_WAIT
             );
         }
-        else if (roll < 0.85) {
-            item = new ItemStack(Material.SUNFLOWER, 1 + (int)(Math.random() * 15));
+        else if (roll < 0.5) { // real currency reference
+            item = new ItemStack(Material.SUNFLOWER, rand.nextInt(2, 17));
             var meta = item.getItemMeta();
             meta.displayName(net.kyori.adventure.text.Component
                 .text("Swagbux").color(TextColor.color(0xFFFB19)));
             item.setItemMeta(meta);
         }
-        else {
+        else if (roll < 0.6) { // my favorite one
             item = new ItemStack(Material.PAPER);
             var meta = item.getItemMeta();
             meta.displayName(net.kyori.adventure.text.Component.text("5 Bucks"));
             item.setItemMeta(meta);
         }
+        else if (roll < 0.7) { // easy use, easy laugh
+            item = new ItemStack(Material.NAME_TAG);
+            var meta = item.getItemMeta();
+            roll = random.nextDouble();
+            meta.displayName(net.kyori.adventure.text.Component.text(
+                roll < 0.2  ? NamingHelper.IGN_NAP :
+                roll < 0.35 ? NamingHelper.IGN_DAR :
+                roll < 0.5  ? "BagpipeBovine" :
+                roll < 0.65 ? "MrPtezd" :
+                roll < 0.85 ? "Grumm" :
+                              "jeb_"));
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.77) { // unexpected funny sentences
+            item = new ItemStack(Material.WRITABLE_BOOK);
+            var meta = (WritableBookMeta)item.getItemMeta();
+            roll = random.nextDouble();
+            meta.addPage(
+                roll < 0.3 ? BotChatDict.getSentence(BotChatMessageTopic.Boredom) :
+                roll < 0.6 ? this.getBotName() + " was here" :
+                roll < 0.8 ? "behind you." :
+                             "made you look");
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.82) { // it's an interactable item we wouldn't get otherwise, that's enough
+            item = new ItemStack(Material.GOAT_HORN);
+            var meta = (MusicInstrumentMeta)item.getItemMeta();
+            roll = random.nextDouble();
+            meta.setInstrument(
+                roll < 0.4  ? MusicInstrument.PONDER_GOAT_HORN :
+                roll < 0.75 ? MusicInstrument.SING_GOAT_HORN :
+                              MusicInstrument.SEEK_GOAT_HORN);
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.86) { // leads to emergent gameplay!
+            item = new ItemStack(Material.SUSPICIOUS_STEW);
+            var meta = (SuspiciousStewMeta)item.getItemMeta();
+            if (random.nextBoolean())
+                meta.addCustomEffect(SuspiciousEffectEntry.create(PotionEffectType.REGENERATION, 200), true);
+            else
+                meta.addCustomEffect(SuspiciousEffectEntry.create(PotionEffectType.WITHER, 200), true);
+            item.setItemMeta(meta);
+        }
+        else if (roll < 0.92) // self-explanatory
+            item = new ItemStack(Material.SEA_PICKLE, rand.nextInt(3, 14));
+        else if (roll < 0.96) // it's funny if they have a billion priceless paintings
+            item = new ItemStack(Material.PAINTING, rand.nextInt(1, 48));
+        else // supersized reference
+            item = new ItemStack(Material.SALMON_BUCKET);
         return item;
     }
     @Override
@@ -2997,7 +3097,7 @@ public class Bot extends ServerPlayer implements Terminator {
         Random rand = new Random();
         double roll = rand.nextDouble();
         // Usually a somewhat boring item
-        if (roll < 0.45) {
+        if (roll < 0.375) {
             Material m;
             // randomizes type
             switch (rand.nextInt(0, 8))
@@ -3016,19 +3116,19 @@ public class Bot extends ServerPlayer implements Terminator {
             return new ItemStack(m, rand.nextInt(1, 5));
         }
         // Sometimes blocks
-        if (roll < 0.65) {
+        if (roll < 0.575) {
             Material block = this.getBuildingBlock();
             // also randomize the stack size
             return new ItemStack(block, rand.nextInt(1, Math.min(5, block.getMaxStackSize() + 1)));
         }
         // Sometimes food
-        if (roll < 0.85) {
+        if (roll < 0.825) {
             Material food = this.getFoodItem();
             // also randomize the stack size
             return new ItemStack(food, rand.nextInt(1, Math.min(5, food.getMaxStackSize() + 1)));
         }
         // Sometimes panache-based
-        if (roll < 0.93) {
+        if (roll < 0.9) {
             var item = getPanacheItem();
             if (item != null)
                 return item;
@@ -3500,7 +3600,7 @@ public class Bot extends ServerPlayer implements Terminator {
         if (isBotOfTemperment(Temperment.Mellow)) {
             // (this one doesn't attack if not provoked)
             // chance to wander
-            if (rand < 0.6)
+            if (rand < 0.375)
                 newGoal = new WanderGoal(425, this.getLocation(), true);
             // chance to follow, but it's chill about it :)
             else if (rand < 0.725)
@@ -3526,14 +3626,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     final Location placeLoc = WorldUtils.getRandomBlockAboveGround(this.getLocation(),
                         2.5, 10.0, SearchBlockMode.PlaceMode());
                     if (placeLoc != null) {
-                        newGoal = new PlaceBlockGoal(placeLoc, Material.TNT, 300);
-                        // Make it try to ignite it afterwards, if it was actually placed
-                        newGoal.setCompletionGoalGenerator(() -> {
-                            Block block = placeLoc.getBlock();
-                            if (!block.getType().equals(Material.TNT))
-                                return null;
-                            return new IgniteGoal(150, placeLoc);
-                        });
+                        newGoal = new PlaceBlockGoal(placeLoc, Material.TNT, 300, true);
                     }
                 }
                 // Random chance to try to- FIRE! FIRE! FIRE!
@@ -3557,7 +3650,7 @@ public class Bot extends ServerPlayer implements Terminator {
             if (newGoal == null) {
                 if (doNonAttackGoals) {
                     // chance to wander
-                    if (rand < 0.325)
+                    if (rand < 0.275)
                         newGoal = new WanderGoal(450, this.getLocation(), true);
                     // chance to follow a player around
                     else if (rand < 0.4)
@@ -4242,7 +4335,7 @@ public class Bot extends ServerPlayer implements Terminator {
         if (!(b.getState() instanceof BlockInventoryHolder invHolder))
             return false;
         var inv = invHolder.getInventory();
-        if (inv == null || inv.getSize() <= 0) return false;
+        if (inv.getSize() <= 0) return false;
 
         if (randomSlots) {
             // Check available slots
@@ -4372,7 +4465,11 @@ public class Bot extends ServerPlayer implements Terminator {
         return true;
     }
     @Override
-    public boolean attemptIgniteBlock(Location loc) {
+    public boolean attemptIgniteBlock(Location loc, boolean force) {
+        // share block delay so TNT place & light isn't instantaneous
+        if (!force && blockTicks != 0)
+            return false;
+
         faceLocation(loc);
 
         setItem(new org.bukkit.inventory.ItemStack(Material.FLINT_AND_STEEL));
@@ -4435,9 +4532,16 @@ public class Bot extends ServerPlayer implements Terminator {
     @Override
     public org.bukkit.entity.Entity attemptSpawnEgg(Location loc, EntityType entityType) {
         // Spawn it
-        var entity = loc.getWorld().spawnEntity(loc, entityType, true);
-        if (entity == null)
-            return null;
+        org.bukkit.entity.Entity entity;
+        // some safety stuff for ones that are dangerous to entirely randomize
+        if (entityType.equals(EntityType.SLIME) || entityType.equals(EntityType.MAGMA_CUBE)) {
+            entity = loc.getWorld().spawnEntity(loc, entityType, false);
+            if (entity instanceof Slime slime)
+                slime.setSize(new Random().nextInt(0, 2));
+        } else {
+            entity = loc.getWorld().spawnEntity(loc, entityType, true);
+        }
+
 
         // Aesthetic stuff
         // Apparently there's no better way to do this? This is the hackiest thing ever
