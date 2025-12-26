@@ -87,6 +87,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
+import org.bukkit.entity.SpectralArrow;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.ThrownPotion;
 import org.bukkit.entity.Trident;
@@ -126,6 +127,7 @@ import java.util.Random;
 import java.util.UUID;
 
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.HumanEntity;
 
 public class Bot extends ServerPlayer implements Terminator {
     
@@ -1720,6 +1722,7 @@ public class Bot extends ServerPlayer implements Terminator {
         private Sound sound;
         private Object extraData;
         private ItemStack holdingItem;
+        private boolean isSpecialArrow;
         private boolean useUsingAnimation;
         // The 2 entities:
         private Bot bot;
@@ -1750,6 +1753,7 @@ public class Bot extends ServerPlayer implements Terminator {
             this.approxDistance = lastUsedTargetLoc.distance(bot.getLocation());
             this.extraData = extraData;
             this.timer = 0; // default is it works instantly
+            this.isSpecialArrow = false;
             this.useUsingAnimation = false;
             // this.lastUsedPhi = 0.0;
             Material mat = null;
@@ -1762,6 +1766,8 @@ public class Bot extends ServerPlayer implements Terminator {
                     sound = Sound.ENTITY_ARROW_SHOOT;
                     mat = Material.BOW;
                     timer = 21 + (int)Math.round(Math.random() * 4);
+                    isSpecialArrow = Math.random() <
+                        bot.statOffense.getSpecialArrowChance(bot.panache, false);
                     useUsingAnimation = true;
                     break;
                 case FireworkCrossbow:
@@ -1775,6 +1781,8 @@ public class Bot extends ServerPlayer implements Terminator {
                         rangeMax = 35.0;
                         projClass = Arrow.class;
                         delayFactor = 1.0;
+                        isSpecialArrow = Math.random() <
+                            bot.statOffense.getSpecialArrowChance(bot.panache, true);
                     }
                     startingSpeed = 3.15; // normal crossbow speed
                     sound = Sound.ITEM_CROSSBOW_SHOOT;
@@ -1970,6 +1978,39 @@ public class Bot extends ServerPlayer implements Terminator {
         private void fire(Bot firingBot) {
             LivingEntity botEnt = firingBot.getBukkitEntity();
 
+            // Extra logic to calculate special arrow data if it's indeed special
+            PotionType arrowEffect = null;
+            if (isSpecialArrow) {
+                // Base chances for all entities
+                if (target instanceof HumanEntity || Math.random() < 0.5) {
+                    double rand = Math.random();
+                    if (rand < 0.25)
+                        this.projClass = SpectralArrow.class;
+                    else if (rand < 0.5)
+                        arrowEffect = PotionType.POISON;
+                    else if (rand < 0.75)
+                        arrowEffect = PotionType.WEAKNESS;
+                    else {
+                        if (Math.random() < bot.getTurtleMasterArrowChance())
+                            arrowEffect = PotionType.TURTLE_MASTER;
+                        else
+                            arrowEffect = PotionType.SLOWNESS;
+                    }
+                }
+                // Some chances are just for non-human entities
+                else {
+                    double rand = Math.random();
+                    if (rand < 0.25)
+                        arrowEffect = PotionType.WIND_CHARGED;
+                    else if (rand < 0.5)
+                        arrowEffect = PotionType.WEAVING;
+                    else if (rand < 0.75)
+                        arrowEffect = PotionType.INFESTED;
+                    else
+                        arrowEffect = PotionType.OOZING;
+                }
+            }
+
             // Randomize the direction slightly
             Random rand = new Random();
             Vector dir = calcShootingDir();
@@ -2009,6 +2050,10 @@ public class Bot extends ServerPlayer implements Terminator {
                     holdingItem.setItemMeta(itemMeta);
                 }
                 firingBot.setItem(holdingItem);
+            }
+            if (projEntity instanceof Arrow arrow) {
+                if (arrowEffect != null)
+                    arrow.setBasePotionType(arrowEffect);
             }
             if (projEntity instanceof Firework firework) {
                 // Create & set firework data

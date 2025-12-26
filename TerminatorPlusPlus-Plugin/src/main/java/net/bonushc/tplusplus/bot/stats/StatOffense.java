@@ -1,5 +1,7 @@
 package net.bonushc.tplusplus.bot.stats;
 
+import net.bonushc.tplusplus.api.Terminator;
+
 public class StatOffense extends BotStat {
     @Override
     public int getMaxLevel() { return 9; }
@@ -38,6 +40,18 @@ public class StatOffense extends BotStat {
         // So they don't instakill you before you even have armor
         // but yeah this gets pretty darn scary
         return 2 + Math.round((float)levelFactor() * 4f);
+    }
+    public double getSpecialArrowChance(Terminator.Panache panache, boolean isCrossbow) {
+        // Pretty rare for normal bots, pretty likely at high levels for rangers
+        // Also slightly higher chance for crossbows, because of the longer charge time
+        double baseChance = panache.equals(Terminator.Panache.Ranger)
+            ? 0.1 + levelFactor() * 0.23333
+            : 0.025 + levelFactor() * 0.10833;
+        return isCrossbow ? baseChance * 1.5 : baseChance;
+    }
+    /** specifically when choosing a type of slowness arrow to shoot */
+    public double getTurtleMasterArrowChance() {
+        return 0.15 + levelFactor() * 0.625;
     }
 
     // Ranged attacks
