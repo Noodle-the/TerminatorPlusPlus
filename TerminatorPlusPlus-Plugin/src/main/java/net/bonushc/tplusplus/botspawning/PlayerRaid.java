@@ -43,7 +43,7 @@ import net.bonushc.tplusplus.api.utils.PlayerUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils.SearchBlockMode;
 import net.bonushc.tplusplus.bot.Bot;
-import net.bonushc.tplusplus.bot.Bot.BaselineStats;
+import net.bonushc.tplusplus.bot.Bot.StatSpecification;
 import net.bonushc.tplusplus.botspawning.PlayerRaid.WaveData.WaveWeather;
 import net.bonushc.tplusplus.botspawning.Progression.Milestone;
 import net.kyori.adventure.bossbar.BossBar;
@@ -74,25 +74,25 @@ public class PlayerRaid {
         public final double angle;
         public final double approxRadius;
         public final boolean finalRound;
-        public final Bot.BaselineStats baselineStats;
+        public final Bot.StatSpecification statSpecs;
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double degrees, double approxRadius, Color bossBarColor,
             TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
-            Bot.BaselineStats baselineStats)
+            Bot.StatSpecification statSpecs)
         {
             this(botCount, minBotLevel, maxBotLevel, degrees, approxRadius, bossBarColor,
-                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, false, baselineStats);
+                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, false, statSpecs);
         }
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double approxRadius, Color bossBarColor,
             TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
-            Bot.BaselineStats baselineStats)
+            Bot.StatSpecification statSpecs)
         {
             // final wave doesn't have specified angle
             this(botCount, minBotLevel, maxBotLevel, 0.0f, approxRadius, bossBarColor,
-                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, true, baselineStats);
+                bossTextColor, weather, fireballsPerSec, warmupTime, spawningTime, timeOfDay, true, statSpecs);
         }
         public WaveData(int botCount, int minBotLevel, int maxBotLevel, double degrees, double approxRadius, Color bossBarColor,
             TextColor bossTextColor, WaveWeather weather, double fireballsPerSec, int warmupTime, int spawningTime, long timeOfDay,
-            boolean finalWave, Bot.BaselineStats baselineStats)
+            boolean finalWave, Bot.StatSpecification statSpecs)
         {
             this.botCount = botCount;
             this.minBotLevel = minBotLevel;
@@ -107,7 +107,7 @@ public class PlayerRaid {
             this.angle = Math.toRadians(degrees);
             this.approxRadius = approxRadius;
             this.finalRound = finalWave;
-            this.baselineStats = baselineStats;
+            this.statSpecs = statSpecs;
         }
     }
     protected static final List<WaveData> WAVES = List.of(
@@ -116,36 +116,36 @@ public class PlayerRaid {
             Color.WHITE, TextColor.color(0xFFFFFF),
             WaveWeather.Clear, 0.0,
             20 * 30, 20 * 12, 15_000L,
-            new BaselineStats(0, 0, 0, 1, 1)),
+            new StatSpecification(0, 0, 0, 1, 1)),
         new WaveData(16, 8, 15,
             90.0, 70.0,
             Color.YELLOW, TextColor.color(0xEFF254),
             WaveWeather.Clear, 0.0,
             20 * 20, 20 * 12, 16_500L,
-            new BaselineStats(1, 0, 0, 2, 3)),
+            new StatSpecification(1, 0, 0, 2, 3)),
         new WaveData(12, 16, 24,
             -90.0, 70.0,
             Color.BLUE, TextColor.color(0x00B7EC),
             WaveWeather.Rain, 0.3,
             20 * 20, 20 * 12, 18_000L,
-            new BaselineStats(5, 0, 0, 2, 4)),
+            new StatSpecification(5, 0, 0, 2, 4)),
         new WaveData(10, 25, 31,
             180.0, 70.0,
             Color.PURPLE, TextColor.color(0x844DCC),
             WaveWeather.Storm, 1.0,
             20 * 20, 20 * 12, 19_500L,
-            new BaselineStats(7, 0, 0, 3, 5)),
+            new StatSpecification(7, 0, 0, 3, 5)),
         new WaveData(8, 39, 45,
             35.0,
             Color.RED, TextColor.color(0xFF5555),
             WaveWeather.Storm, 1.8,
             20 * 20, 20 * 16, 21_000L,
-            new BaselineStats(8, 0, 0, 4, 6))
+            new StatSpecification(8, 0, 0, 4, 6))
     );
     protected static final int WAVE_COUNT = WAVES.size();
     protected static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
         // (most noob)
-        NamePair.newWithIGN(NamingHelper.IGN_MSN),
+        NamePair.newWithIGN(NamingHelper.IGN_MSN, NamingHelper.ALT_MSN),
         NamePair.newWithIGN(NamingHelper.IGN_NID),
         NamePair.newWithIGN(NamingHelper.IGN_CRK),
         NamePair.newWithIGN(NamingHelper.IGN__AJ),
@@ -199,10 +199,10 @@ public class PlayerRaid {
         public final double approxRadius;
         public final int spawnTime;
         public final boolean doLightingEffect;
-        public final Bot.BaselineStats baselineStats;
+        public final Bot.StatSpecification statSpecs;
         public RaidBotSpawningData(int skillPoints, Panache panache, NamePair specifiedName,
             double angleoffset, double approxRadius, int spawnTime, boolean doLightingEffec,
-            Bot.BaselineStats baselineStats)
+            Bot.StatSpecification statSpecs)
         {
             this.skillPoints = skillPoints;
             this.panache = panache;
@@ -211,7 +211,7 @@ public class PlayerRaid {
             this.approxRadius = approxRadius;
             this.spawnTime = spawnTime;
             this.doLightingEffect = doLightingEffec;
-            this.baselineStats = baselineStats;
+            this.statSpecs = statSpecs;
         }
     }
     
@@ -518,7 +518,7 @@ public class PlayerRaid {
                 wave.approxRadius,
                 Math.round((float)factor * wave.spawningTime),
                 wave.finalRound,
-                wave.baselineStats
+                wave.statSpecs
             ));
         }
     }
@@ -563,7 +563,7 @@ public class PlayerRaid {
 
                 // todo: maybe specify panache?
                 var addedBots = this.botManager.createBots(loc, data.specifiedName, 1,
-                    data.skillPoints, Temperment.Aggressive, data.panache, true, data.baselineStats);
+                    data.skillPoints, Temperment.Aggressive, data.panache, true, data.statSpecs);
 
                 for (var bot : addedBots) {
                     // Because it's synchronous this shouldn't cause any concurrency issues(?)

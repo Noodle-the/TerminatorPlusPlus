@@ -264,15 +264,15 @@ public class BotManagerImpl extends BotManager implements Listener {
         double f = n < 100 ? .004 * n : .4;
         NamePair newNamePair;
 
-        Bot.BaselineStats baselineStats = null;
-        if (extraData instanceof Bot.BaselineStats b)
-            baselineStats = b;
+        Bot.StatSpecification statSpecs = null;
+        if (extraData instanceof Bot.StatSpecification b)
+            statSpecs = b;
 
         for (int i = 0; i < n; i++) {
             newNamePair = names.shallowCopy();
             newNamePair.setDisplayName(newNamePair.getDisplayName().replace("%", String.valueOf(i)));
-            Bot bot = baselineStats != null
-                ? Bot.createBot(loc, newNamePair, skillPoints, temperment, panache, baselineStats)
+            Bot bot = statSpecs != null
+                ? Bot.createBot(loc, newNamePair, skillPoints, temperment, panache, statSpecs)
                 : Bot.createBot(loc, newNamePair, skillPoints, temperment, panache);
 
             if (i >= 1) {

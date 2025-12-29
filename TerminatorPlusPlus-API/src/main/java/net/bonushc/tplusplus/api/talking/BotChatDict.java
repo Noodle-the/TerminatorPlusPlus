@@ -85,6 +85,7 @@ public class BotChatDict {
         "<entity name><punct comma> do you think I'm <adj good><punct question>",
         "<entity name><punct comma> I'm beginning to think you don't like me<punct pensive>",
         "<entity name><punct comma> are you a smart fella or a fart smella<punct question>",
+        "<entity name> why are you dressed like that<punct excited question>",
         "Do you hate me<punct comma> <entity name><punct excited question>",
         "Am I a <pronoun bad> to you<punct comma> <entity name><punct question>",
         "Who do you think is going to die next<punct comma> <entity name><punct question>",

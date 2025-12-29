@@ -36,7 +36,7 @@ public class StatOffense extends BotStat {
         // to make it a little easer; i.e. to fake clutches
         return Math.max(0.0, levelFactor() * 1.2 - 0.2) * 0.125;
     }
-    public double getRangedFailChance(double playerHealthProportion) {
+    public double getRangedSucceedChance(double playerHealthProportion) {
         // Just makes it much rarer to do a ranged attack when the player is almost dead
         // to make it a little easer; i.e. to fake clutches
         return Math.min(1.0, 0.009 + 4.0 * Math.pow(playerHealthProportion, 2.5));
@@ -44,7 +44,7 @@ public class StatOffense extends BotStat {
     public double getRangerFireworkCrossbowRatio() {
         // They (try) to use firework crossbows more at higher levels
         // (even though it's probably always a strategically awful decision)
-        return Math.max(0.0, 0.075 + (levelFactor() + 0.4425));
+        return Math.max(0.0, 0.075 + (Math.pow(levelFactor(), 0.7) + 0.4425));
     }
     public int getFireworkCrossbowBaseCharges() {
         // So they don't instakill you before you even have armor

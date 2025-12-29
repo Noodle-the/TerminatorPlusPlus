@@ -7,6 +7,7 @@ import java.util.Random;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.World.Environment;
+import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -329,9 +330,13 @@ public class BotChatConversationInfo {
             if (p.isSleeping())
                 phraseBook.add(new PhraseGenerator(PHRASES_SLEEPING));
             if (!p.isSleeping()) {
-                World w = p.getLocation().getWorld();
-                if (w.getEnvironment().equals(Environment.NORMAL) && !w.isDayTime())
+                Location loc = p.getLocation();
+                World w = loc.getWorld();
+                if (w.getEnvironment().equals(Environment.NORMAL) && !w.isDayTime() &&
+                    loc.getBlockY() + 20 >= w.getHighestBlockYAt(loc))
+                {
                     phraseBook.add(new PhraseGenerator(PHRASES_SHOULD_SLEEPING));
+                }
             }
             if (p.getLevel() >= 14 && rand.nextDouble() < 0.3)
                 phraseBook.add(new PhraseGenerator(PHRASES_EXP_LEVEL, Integer.toString(p.getLevel())));

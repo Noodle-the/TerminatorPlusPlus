@@ -76,6 +76,11 @@ public class WorldUtils {
             return false;
         double dist = l1.distance(l2);
         Vector dir = l2.toVector().subtract(l1.toVector()).multiply(1.0 / dist);
+        try {
+            dir.checkFinite();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
         RayTraceResult result = w.rayTraceEntities(l1, dir, dist, width, (Entity e) -> {
             return !e.equals(exclude1) && !e.equals(exclude2)
                 && e instanceof LivingEntity le && !le.isDead();

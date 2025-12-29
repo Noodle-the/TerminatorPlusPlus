@@ -214,20 +214,60 @@ public class Bot extends ServerPlayer implements Terminator {
     private final StatMobility statMobility;
     private final StatOffense statOffense;
     private final StatToolsAndWeapons statToolsAndWeapons;
-    public static class BaselineStats {
-        public final int armor;
-        public final int constitution;
-        public final int mobility;
-        public final int offense;
-        public final int toolsAndWeapons;
-        public BaselineStats(int armor, int constitution,
-            int mobility, int offense, int toolsAndWeapons)
+    public static class StatSpecification {
+        public final int minArmor;
+        public final int minConstitution;
+        public final int minMobility;
+        public final int minOffense;
+        public final int minToolsAndWeapons;
+        public final int maxArmor;
+        public final int maxConstitution;
+        public final int maxMobility;
+        public final int maxOffense;
+        public final int maxToolsAndWeapons;
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons)
         {
-            this.armor = armor;
-            this.constitution = constitution;
-            this.mobility = mobility;
-            this.offense = offense;
-            this.toolsAndWeapons = toolsAndWeapons;
+            this(minArmor, minConstitution,
+                minMobility, minOffense, minToolsAndWeapons,
+                -1, -1, -1, -1, -1);
+        }
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons,
+            int maxArmor, int maxConstitution,
+            int maxMobility, int maxOffense, int maxToolsAndWeapons)
+        {
+            this.minArmor = minArmor;
+            this.minConstitution = minConstitution;
+            this.minMobility = minMobility;
+            this.minOffense = minOffense;
+            this.minToolsAndWeapons = minToolsAndWeapons;
+            this.maxArmor = maxArmor;
+            this.maxConstitution = maxConstitution;
+            this.maxMobility = maxMobility;
+            this.maxOffense = maxOffense;
+            this.maxToolsAndWeapons = maxToolsAndWeapons;
+        }
+        public int minSum() {
+            return minArmor + minConstitution +
+                minMobility + minOffense + minToolsAndWeapons;
+        }
+        public boolean atMax(BotStat stat) {
+            if (stat instanceof StatArmor a)
+                return atMax(a, maxArmor);
+            if (stat instanceof StatConstitution c)
+                return atMax(c, maxConstitution);
+            if (stat instanceof StatMobility m)
+                return atMax(m, maxMobility);
+            if (stat instanceof StatOffense o)
+                return atMax(o, maxOffense);
+            if (stat instanceof StatToolsAndWeapons t)
+                return atMax(t, maxToolsAndWeapons);
+            return false;
+        }
+        private boolean atMax(BotStat stat, int max) {
+            if (max < 0) return false;
+            return stat.getLevel() >= max;
         }
     }
     private Goal goal;
@@ -363,7 +403,7 @@ public class Bot extends ServerPlayer implements Terminator {
         return createBot(loc, names, skillPoints, temperment, panache, null);
     }
 
-    public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache, BaselineStats baselineStats) {
+    public static Bot createBot(Location loc, NamePair names, int skillPoints, Temperment temperment, Panache panache, StatSpecification statSpecs) {
         MinecraftServer nmsServer = ((CraftServer) Bukkit.getServer()).getServer();
         ServerLevel nmsWorld = ((CraftWorld) Objects.requireNonNull(loc.getWorld())).getHandle();
 
@@ -404,15 +444,13 @@ public class Bot extends ServerPlayer implements Terminator {
 
         // ALLOCATE SKILL POINTS
         int pointsLeft = Math.max(0, skillPoints);
-        if (baselineStats != null) {
-            bot.statArmor.setLevel(baselineStats.armor);
-            bot.statConstitution.setLevel(baselineStats.constitution);
-            bot.statMobility.setLevel(baselineStats.mobility);
-            bot.statOffense.setLevel(baselineStats.offense);
-            bot.statToolsAndWeapons.setLevel(baselineStats.toolsAndWeapons);
-            pointsLeft -= (baselineStats.armor + baselineStats.constitution
-                    + baselineStats.mobility + baselineStats.offense
-                    + baselineStats.toolsAndWeapons);
+        if (statSpecs != null) {
+            bot.statArmor.setLevel(statSpecs.minArmor);
+            bot.statConstitution.setLevel(statSpecs.minConstitution);
+            bot.statMobility.setLevel(statSpecs.minMobility);
+            bot.statOffense.setLevel(statSpecs.minOffense);
+            bot.statToolsAndWeapons.setLevel(statSpecs.minToolsAndWeapons);
+            pointsLeft -= statSpecs.minSum();
             pointsLeft = Math.max(0, pointsLeft);
         }
         bot.origAvailableSkillPoints = pointsLeft;
@@ -433,6 +471,7 @@ public class Bot extends ServerPlayer implements Terminator {
             // Don't increment it if it's max level (in fact, remove it entirely)
             // Also do that if it's a stat we don't want to increase (based on personality)
             if (selected.isMaxLevel() ||
+                (statSpecs != null && statSpecs.atMax(selected)) ||
                 (bot.isBotOfPanacheExtra(PanacheExtra.Invisible) && selected instanceof StatArmor))
             {
                 statPool.removeAt(i);
@@ -1462,7 +1501,7 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
-            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 2.5, 0.9))
+            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 1.5, 0.9))
                 return false;
             return tryInitiateRangedAttack(target, RangedAttackType.Bow);
         }, bowWeight);
@@ -1470,7 +1509,7 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
-            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 2.0, 0.75))
+            if (!passesSimpleProjectileSafetyChecks(target, -1.0, 1.5, 0.9))
                 return false;
             return tryInitiateRangedAttack(target, RangedAttackType.Crossbow);
         }, crossbowWeight);
@@ -1478,7 +1517,7 @@ public class Bot extends ServerPlayer implements Terminator {
         attacks.addValue((LivingEntity target) -> {
             if (target == null || !target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
                 return false;
-            if (!passesSimpleProjectileSafetyChecks(target, 2.5, 4.0, 1.2))
+            if (!passesSimpleProjectileSafetyChecks(target, 2.0, 3.5, 1.5))
                 return false;
             return tryInitiateRangedAttack(target, RangedAttackType.FireworkCrossbow);
         }, fireworkCrossbowWeight);
@@ -1715,7 +1754,7 @@ public class Bot extends ServerPlayer implements Terminator {
         if (!target.getWorld().getEnvironment().equals(this.getLocation().getWorld().getEnvironment()))
             return false;
         if (target instanceof HumanEntity &&
-            Math.random() < this.statOffense.getRangedFailChance(target.getHealth()
+            Math.random() >= this.statOffense.getRangedSucceedChance(target.getHealth()
                 / target.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue()))
             return false;
         
@@ -1792,7 +1831,7 @@ public class Bot extends ServerPlayer implements Terminator {
                     useUsingAnimation = true;
                     break;
                 case FireworkCrossbow:
-                    rangeMin = 10.0;
+                    rangeMin = 7.0;
                     rangeMax = 60.0; // if only to scare them :)
                     delayFactor = 1.8;
                     projClass = Firework.class;
