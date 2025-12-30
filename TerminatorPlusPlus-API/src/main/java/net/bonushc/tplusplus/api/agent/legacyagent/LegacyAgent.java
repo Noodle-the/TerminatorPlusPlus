@@ -526,8 +526,10 @@ public class LegacyAgent extends Agent {
     {
         boolean waterGround = (LegacyMats.WATER.contains(botLoc.clone().add(0, -0.1, 0).getBlock().getType())
                 && !LegacyMats.AIR.contains(botLoc.clone().add(0, -0.6, 0).getBlock().getType()));
+        boolean waterBobbing = (LegacyMats.AIR.contains(botLoc.clone().add(0, 0.25, 0).getBlock().getType())
+                && LegacyMats.WATER.contains(botLoc.clone().add(0, -0.25, 0).getBlock().getType()));
         boolean submerged = LegacyMats.WATER.contains(botLoc.getBlock().getType())
-            && LegacyMats.WATER.contains(botLoc.clone().add(0, 1, 0).getBlock().getType());
+            && LegacyMats.WATER.contains(botLoc.getBlock().getRelative(BlockFace.UP).getType());
 
         // Calculate factor for trying to get unstuck
         // (there's a problem where it won't realize it's on the corner of a block and therefore won't
@@ -571,6 +573,7 @@ public class LegacyAgent extends Agent {
         boolean isSturdy = waterGround || bot.isBotOnGround() || onBoat(botPlayer);
 
         boolean handsOccupied = bot.areHandsOccupied();
+        boolean blocked = false;
         
         // Block clutches and blocks up fire/lava, and deals with other hazards
         if (!handsOccupied)
@@ -579,42 +582,38 @@ public class LegacyAgent extends Agent {
         // Possibly breaks blocks above itself/in front of its face, and maybe pillars upwards
         // this has to be outside the normal "sturdy ground" checks because the pillaring does have to be done in the air
         // (the first check here used to be bothXZ, but I don't think it should be like that? POSSIBLE REMOVE???????????)
-        if (!handsOccupied && withinTargetXZ && checkUp(bot, targetLoc, botPlayer, sameXZ, isSturdy, submerged, wasPillaringLastTick)) {
+        if (!handsOccupied && withinTargetXZ && checkUp(bot, targetLoc, botPlayer, sameXZ, isSturdy, submerged, waterBobbing, wasPillaringLastTick)) {
             //System.out.println("- exited at checkUp()");
-            return;
+            blocked = true;
         }
 
         boolean moved = false;
         boolean inWater = bot.getBukkitEntity().isInWaterOrBubbleColumn();
-        if (isSturdy || inWater) {
+        if (!blocked && (isSturdy || inWater)) {
             // Checks surroundings and breaks blocks or otherwise reacts
             if (!handsOccupied &&
                 (checkAt(bot, block1, botPlayer) ||
                 (block2 != null && checkAt(bot, block2, botPlayer))))
             {
                 //System.out.println("- exited at checkAt()");
-                return;
+                blocked = true;
             }
-    
-            if (!handsOccupied && checkFenceAndGates(bot, botLoc.getBlock(), botPlayer)) {
+            else if (!handsOccupied && checkFenceAndGates(bot, botLoc.getBlock(), botPlayer)) {
                 //System.out.println("- exited at checkFenceAndGates()");
-                return;
+                blocked = true;
             }
-            
-            if (!handsOccupied && checkObstacles(bot, botLoc.getBlock(), botPlayer)) {
+            else if (!handsOccupied && checkObstacles(bot, botLoc.getBlock(), botPlayer)) {
                 //System.out.println("- exited at checkObstacles()");
-                return;
+                blocked = true;
             }
-            
             // Possibly mine down if we're above the target and somewhat close?
-            if (!handsOccupied && checkDown(bot, botPlayer, targetLoc, bothXZ)) {
+            else if (!handsOccupied && checkDown(bot, botPlayer, targetLoc, bothXZ)) {
                 //System.out.println("- exited at checkDown()");
-                return;
+                blocked = true;
             }
-            
-            if (!handsOccupied && sameXZ) sideResult = checkSide(bot, targetLoc, botPlayer);
+            else if (!handsOccupied && sameXZ) sideResult = checkSide(bot, targetLoc, botPlayer);
 
-            if (!inWater) {
+            if (!blocked && !inWater) {
                 switch (sideResult) {
                     case 1:
                         if (!handsOccupied) resetHand(bot, botPlayer);
@@ -623,7 +622,6 @@ public class LegacyAgent extends Agent {
                             move(bot, botPlayer, botLoc, targetOffset, stuckCorrection, runningAway);
                         }
                         break; // this used to be a return. but it didn't have to be!
-        
                     case 2:
                         if (!waterGround) {
                             moved = true;
@@ -633,7 +631,6 @@ public class LegacyAgent extends Agent {
                 }
             }
         }
-        // else if (LegacyMats.WATER.contains(botLoc.getBlock().getType())) {
         if (!moved && inWater) {
             // "anim" is a check for if it's actually swimming or just wading in water
             // (or otherwise walking on the ground while submerged)
@@ -826,6 +823,7 @@ public class LegacyAgent extends Agent {
     private void swim(Terminator bot, Location targetLocOffset, LivingEntity playerNPC, Location targetLoc, double stuckCorrection, boolean runningAway)
     {
         // why is this check here? were they planning on putting pig bots in here???
+        // (ok we don't need to be that obstinate, it's useful notation. I say only after overusing the operator myself.)
         if (playerNPC instanceof Player p)
             p.setSneaking(false);
 
@@ -1222,7 +1220,7 @@ public class LegacyAgent extends Agent {
         return level;
     }
 
-    private boolean checkUp(Terminator bot, Location targetLoc, LivingEntity botPlayer, boolean sameXZ, boolean isSturdy, boolean submerged, boolean wasPillaringLastTick) {
+    private boolean checkUp(Terminator bot, Location targetLoc, LivingEntity botPlayer, boolean sameXZ, boolean isSturdy, boolean submerged, boolean waterBobbing, boolean wasPillaringLastTick) {
         Location botLoc = botPlayer.getLocation();
         Material mMinus1 = botLoc.clone().add(0, -1, 0).getBlock().getType();
 
@@ -1335,6 +1333,36 @@ public class LegacyAgent extends Agent {
                         return true;
                     }
                 }
+            }
+        }
+
+        // If it's bobbing on the top of the water, it might need to break an extra
+        if (waterBobbing) {
+            // Calculate which block its forehead is rubbing against, and if it should break it
+            // (only check orthogonal adjacents & if we're kinda going towards it)
+            Vector faceDir = targetLoc.toVector().subtract(botLoc.toVector()).setY(0.0).normalize();
+            Vector orthoFaceDir = faceDir.clone();
+            if (Math.abs(orthoFaceDir.getZ()) > orthoFaceDir.getX()) {
+                double val = orthoFaceDir.getZ();
+                orthoFaceDir.setX(0.0);
+                orthoFaceDir.setZ(val / Math.abs(val));
+            }
+            else {
+                double val = orthoFaceDir.getX();
+                orthoFaceDir.setX(val / Math.abs(val));
+                orthoFaceDir.setZ(0.0);
+            }
+            Location foreheadLoc = botLoc.clone().add(0, botPlayer.getHeight() + 0.05, 0);
+            Block block = foreheadLoc.clone().toCenterLocation().add(orthoFaceDir).getBlock();
+            if (faceDir.dot(orthoFaceDir) >= 0.5
+                && !LegacyMats.AIR.contains(block.getType())
+                && !LegacyMats.BREAK.contains(block.getType()))
+            {
+                bot.faceLocation(block.getLocation().toCenterLocation());
+
+                tryCenterOnBlock(bot, botPlayer, targetLoc, false);
+                preBreak(bot, botPlayer, block, LegacyLevel.BELOW);
+                return true;
             }
         }
 
@@ -1546,12 +1574,17 @@ public class LegacyAgent extends Agent {
                         
                         // Or expensive line of sight check
                         // (but it's kinda buggy so allow adjacent blocks being broken)
-                        if (!halt && WorldUtils.realDistance(center, eye.toCenterLocation()) > 1.325)
+                        if (!halt
+                            && WorldUtils.realDistance(center, eye.toCenterLocation()) > 1.5
+                            && WorldUtils.realDistance(center, player.getLocation().toCenterLocation()) > 1.5)
+                        {   
                             halt |= !LegacyUtils.checkFreeSpaceHD(5, player.getEyeLocation(),
                                 block.getLocation().toCenterLocation(), block.getX(), block.getY(), block.getZ());
+                        }
 
                         // (somehow check if to-target vector is in opposite direction as vector to block (dot product))
                         // (this is going unimplemented because we record in less than 48 hours.)
+                        // (second time around, just rediscovered this, and now it's less than 12 hours.)
                     }
 
                     // Stop mining if it needs to
@@ -1779,7 +1812,7 @@ public class LegacyAgent extends Agent {
         //     bot.faceLocation(targetLoc);
         // }
         // ^^^ no reason for this to be here???
-
+        
         if (miningAnim.containsKey(playerNPC)) {
             BukkitRunnable task = miningAnim.get(playerNPC);
             if (task != null) {
