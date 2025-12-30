@@ -23,6 +23,7 @@ public class ColorUtils {
         entry(NamingHelper.IGN__AJ, TextColor.color(0x05966f)), // highlight: 007a59, old: ff9966
         entry(NamingHelper.IGN_CRK, TextColor.color(0x73aaff)), // highlight: 72a7f8
         entry(NamingHelper.IGN_MSN, TextColor.color(0xe92d64)), // highlight: e32c62
+        entry(NamingHelper.ALT_MSN, TextColor.color(0xe92d64)), // ^^^
         entry(NamingHelper.IGN_ELI, TextColor.color(0xffa843)), // highlight: ffb864
         // old guests
         entry(NamingHelper.IGN_ZAP, TextColor.color(0xfe8ceb)), // highlight: ff99ee
