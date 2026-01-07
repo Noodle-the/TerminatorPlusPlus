@@ -284,7 +284,8 @@ public class NamingHelper {
             entryCombined(IGN_COP),
             entryCombined(IGN_ROY),
             entryCombined(IGN_STR),
-            entryCombined(IGN_TRI), // Originally tri wasn't included. to my surprise, every playtester thought it was funny
+            // tri removed just for session 2
+            // entryCombined(IGN_TRI), // Originally tri wasn't included. to my surprise, every playtester thought it was funny
             entryCombined(IGN_ZEK),
             entryCombined(IGN_PNG),
             entryCombined(IGN_ATH),
@@ -373,7 +374,7 @@ public class NamingHelper {
             // entrySeparate("SummerOfSentret", IGN_SNT),
             // entrySeparate("K4$H1N0", IGN_KSH),
             // entrySeparate("NicksRoommate!", IGN_NIK),
-            // entrySeparate("WhiteWomanGaming", IGN_DAR), // previously "lolcowSUPREME" // EDIT: a lolcow to the very end...
+            // entrySeparate("lolcowSUPREME", IGN_DAR), // EDIT: a lolcow to the very end...
             // entrySeparate("wuhjiccy", IGN_WAK),
             // entrySeparate("homonculus", IGN_PAD),
             // entrySeparate("PlergPlergPlerg", IGN_MAR),

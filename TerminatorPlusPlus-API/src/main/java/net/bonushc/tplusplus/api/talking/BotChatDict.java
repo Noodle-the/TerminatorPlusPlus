@@ -218,7 +218,7 @@ public class BotChatDict {
         "<excl excited><punct excited> Another <pronoun bad> down",
         "<entity name>'s skills were simply <adj bad><punct pensive>",
         "Even your last words were <adj bad><punct pensive>",
-        "A moment of silence<punct pensive> Psych<punct excited>",
+        "A moment of silence<punct pensive> Sike<punct excited>",
         "It was nice knowing you<punct comma> <entity name><punct pensive> Not<punct excited>",
         "<entity name> was a <pronoun bad> 'til the very end<punct pensive>",
         "<clause><punct comma> <entity name> should've been dead a long time ago<punct>",
