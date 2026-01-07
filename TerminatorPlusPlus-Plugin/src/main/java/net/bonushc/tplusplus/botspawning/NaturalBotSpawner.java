@@ -99,6 +99,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
     // you get ~1 medium leveled one per 6 minutes
     public static final double NATURAL_BOT_AVE_PER_PLAYER_PER_MIN = 1.0 / 6.0;
     public static final double NATURAL_BOT_AVE_PER_PLAYER_PER_SEC = NATURAL_BOT_AVE_PER_PLAYER_PER_MIN / 60.0;
+    public static final double NATURAL_BOT_NETHER_MULTIPLIER = 0.75;
     public static final double NATURAL_BOT_MIN_LEVEL_MAX = 26.0; // min level at max difficulty
     public static final double NATURAL_BOT_MAX_LEVEL_MAX = 37.0; // max level at max difficulty
     public static final double NATURAL_BOT_MED_LEVEL_MAX = (NATURAL_BOT_MIN_LEVEL_MAX + NATURAL_BOT_MAX_LEVEL_MAX) * 0.5;
@@ -392,6 +393,12 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         DangerData dangerData;
         int botLevel;
         for (var vulnPlayer : vulnerablePlayers) {
+            // Change danger increase based on environment
+            double thisPlayerIncrease = levelIncreasePerPlayer;
+            Location loc = vulnPlayer.getLocation();
+            if (loc != null && loc.getWorld().getEnvironment().equals(Environment.NETHER))
+                thisPlayerIncrease *= NATURAL_BOT_NETHER_MULTIPLIER;
+
             // Update danger value
             uuid = vulnPlayer.getUniqueId();
             dangerData = this.accumulatedDanger.get(uuid);
@@ -399,7 +406,7 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 dangerData = new DangerData();
                 this.accumulatedDanger.put(uuid, dangerData);
             }
-            dangerData.increaseStoredLevel(levelIncreasePerPlayer);
+            dangerData.increaseStoredLevel(thisPlayerIncrease);
 
             // Potentially spawn bots if of high enough level
             botLevel = dangerData.getDesiredBotLevel(minLevel, maxLevel);
