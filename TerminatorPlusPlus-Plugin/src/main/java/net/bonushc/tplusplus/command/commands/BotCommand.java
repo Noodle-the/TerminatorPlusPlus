@@ -15,6 +15,7 @@ import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 import net.bonushc.tplusplus.api.utils.ChatUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils.SearchBlockMode;
+import net.bonushc.tplusplus.api.utils.MojangAPI;
 import net.bonushc.tplusplus.bot.BotManagerImpl;
 import net.bonushc.tplusplus.botspawning.NaturalBotSpawner;
 import net.bonushc.tplusplus.botspawning.Progression;
@@ -881,48 +882,57 @@ public class BotCommand extends CommandInstance {
     }
 
     @Command(
-            name = "pullSkin",
-            desc = "Pulls a skin from a specified item to all bots."
+        name = "skin",
+        desc = "Operations related to skin fetching & caching.",
+        autofill = "skinAutofill"
     )
-    public void pullSkin(CommandSender sender, @Arg("username") String username) {
-        if (username == null || username.length() < 1) {
-            sender.sendMessage("Cannot get skin of null/empty username");
-            return;
-        }
-        // Pull the skin
-        NamePair pair = NamePair.newWithIGN(username);
-        String[] texture = pair.getOrGenerateTextures();
-        // Generate the output
-        StringBuilder sb = new StringBuilder();
-        sb.append("[");
-        for (int i = 0; i < texture.length; i++) {
-            sb.append('"').append(texture[i]).append('"');
-            if (i != texture.length - 1)
-                sb.append(", ");
-        }
-        sb.append(']');
+    public void skin(CommandSender sender, @Arg("operation") String op, @OptArg("arg1") String arg1) {
+        if (op.equals("clearNull")) {
+            MojangAPI.clearCache(true);
+            sender.sendMessage(ChatColor.GREEN + "Skin cache null entries successfully cleared");
+            TerminatorPlusPlus.log(Level.INFO, "Skin cache null entries cleared via command by sender \"" + sender.getName() + "\"");
+        } else if (op.equals("clearFull")) {
+            MojangAPI.clearCache(false);
+            sender.sendMessage(ChatColor.GREEN + "Skin cache successfully emptied");
+            TerminatorPlusPlus.log(Level.INFO, "Skin cache emptied via command by sender \"" + sender.getName() + "\"");
+        } else if (op.equals("pull")) {
+            if (arg1 == null || arg1.length() < 1) {
+                sender.sendMessage(ChatColor.RED + "Cannot get skin of null/empty username");
+                return;
+            }
+            // Pull the skin
+            NamePair pair = NamePair.newWithIGN(arg1);
+            String[] texture = pair.getOrGenerateTextures();
+            // Generate the output
+            StringBuilder sb = new StringBuilder();
+            sb.append("[");
+            for (int i = 0; i < texture.length; i++) {
+                sb.append('"').append(texture[i]).append('"');
+                if (i != texture.length - 1)
+                    sb.append(", ");
+            }
+            sb.append(']');
 
-        // Send & format the output
-        String networkString = "Skin \"" + username + "\" received from Mojang's database: " + sb.toString();
-        sender.sendMessage(networkString);
-        TerminatorPlusPlus.log(Level.INFO, networkString);
-
-        //// Also try it this other way
-        //var profile = Bukkit.getOfflinePlayer(username).getPlayerProfile();
-        //var textures = profile.getTextures();
-        //TerminatorPlusPlus.log(Level.INFO, "name: " + profile.getName() + ", textures empty? " + textures.isEmpty());
-        //URL url = textures.getSkin();
-        //URI uri;
-        //try {
-        //    uri = url.toURI();
-        //}
-        //catch (Exception e) {
-        //    uri = null;
-        //}
-        //String urlMessage = "Skin \"" + username + "\" has URL \"" + (url == null ? "null" : url.toString()) + "\" & URI \"" + (uri == null ? "null" : uri.toString()) + "\"";
-        //sender.sendMessage(urlMessage);
-        //TerminatorPlusPlus.log(Level.INFO, urlMessage);
+            // Send & format the output
+            String networkString = "Skin \"" + arg1 + "\" received from Mojang's database: " + sb.toString();
+            sender.sendMessage(networkString);
+            TerminatorPlusPlus.log(Level.INFO, networkString);
+        } else {
+            sender.sendMessage(ChatColor.RED + "Invalid arguments; please specify a valid skin operation");
+        }
     }
+
+    @Autofill
+    public List<String> skinAutofill(CommandSender sender, String[] args) {
+        List<String> output = new ArrayList<>();
+        if (args.length == 2) {
+            output.add("pull");
+            output.add("clearNull");
+            output.add("clearFull");
+        }
+        return output;
+    }
+
 
     @Command(
             name = "debug",

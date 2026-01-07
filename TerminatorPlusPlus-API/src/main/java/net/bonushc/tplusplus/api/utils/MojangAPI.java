@@ -1,19 +1,28 @@
 package net.bonushc.tplusplus.api.utils;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Map.Entry;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public class MojangAPI {
 
     private static final boolean CACHE_ENABLED = true;
 
     private static final Map<String, String[]> CACHE = new HashMap<>();
+
+    public static void clearCache(boolean onlyNulls) {
+        if (onlyNulls) {
+            CACHE.entrySet().removeIf((Entry<String, String[]> entry)
+                -> { return entry.getValue() == null; });
+        } else
+            CACHE.clear();
+    }
 
     public static String[] getSkin(String name) {
         if (CACHE_ENABLED && CACHE.containsKey(name)) {
@@ -26,7 +35,7 @@ public class MojangAPI {
     }
 
     // CATCHING NULL ILLEGALSTATEEXCEPTION BAD!!!! eventually fix from the getAsJsonObject thingy
-    public static String[] pullFromAPI(String name) {
+    private static String[] pullFromAPI(String name) {
         try {
             String uuid = JsonParser.parseReader(new InputStreamReader(new URL("https://api.mojang.com/users/profiles/minecraft/" + name)
                     .openStream())).getAsJsonObject().get("id").getAsString();
