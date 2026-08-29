@@ -1,6 +1,8 @@
 package net.bonushc.tplusplus.api.extras;
 
 import java.util.Map;
+import java.util.Arrays;
+import java.util.ArrayList;
 import static java.util.Map.entry;
 
 import javax.annotation.Nullable;
@@ -61,11 +63,11 @@ public class NamingHelper {
     public static final String NAM_GST = "Ghost";
     public static final String IGN_GST = "Ghostcowz";
     
-    // forgot to add creeper in the season...
+    // forgot to add creeper in the season... [amended in the rerecording!]
     public static final String NAM_CRM = "Creeper";
     public static final String IGN_CRM = "Creeperman495";
     
-    // same with sentret... it really is the winter of sentret....
+    // same with sentret... it really is the winter of sentret.... [ditto!]
     public static final String NAM_SNT = "Sentret";
     public static final String IGN_SNT = "5entret";
     
@@ -109,7 +111,7 @@ public class NamingHelper {
     public static final String IGN_NID = "Nidgeyy"; // formerly _Nidgey
     
     public static final String NAM__AJ = "AJ";
-    public static final String IGN__AJ = "Z0tch"; // formerly MrPtezd/Super_Mayrio/BagpipeBovine, etc.
+    public static final String IGN__AJ = "JohnC0"; // formerly Z0tch/MrPtezd/Super_Mayrio/BagpipeBovine, etc.
     
     // :\
     public static final String NAM_ELI = "Eli";
@@ -125,6 +127,10 @@ public class NamingHelper {
     public static final String NAM_MSN = "Mason";
     public static final String IGN_MSN = "masonbozo"; // formerly SnowyPackel
     public static final String ALT_MSN = "masonALTSKINwow"; // because SOMEBODY had to be special...
+
+    public static final ArrayList<String> SEASON_10_PLAYERS = new ArrayList<String>(
+        Arrays.asList(NAM_NAP, NAM_NOD, NAM_LEG, NAM_HMY, NAM_CRK, NAM__AJ, NAM_NID, NAM_MSN)
+    );
 
     public static final Map<String, String[]> STATIC_SKINS = Map.ofEntries(
         // Paddy keeps changing skins. GRAHH! The yoshi one will always be your true self!
@@ -171,13 +177,15 @@ public class NamingHelper {
         public String getSkinName() { return skinName; }
         public boolean isSkinSpecifiedByName() { return skinName != null; }
         public String[] getOrGenerateTextures() {
+            if (skinTextures != null)
+                return skinTextures;
+
             // Needs a skin name to get the. skin.
             if (skinName == null)
                 throw new IllegalArgumentException("Cannot generate skin from null IGN");
             // Special case for static ones
-            if (skinTextures == null)
-                skinTextures = STATIC_SKINS.getOrDefault(skinName, null);
-            // Query mojang servers if texture for IGN is unknown and not overriden
+            skinTextures = STATIC_SKINS.getOrDefault(skinName, null);
+            // Query mojang servers if texture for IGN is unknown and not overridden
             if (skinTextures == null)
                 skinTextures = MojangAPI.getSkin(skinName);
             return skinTextures;

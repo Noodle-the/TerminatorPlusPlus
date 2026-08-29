@@ -10,14 +10,19 @@ import org.bukkit.util.Vector;
 import net.bonushc.tplusplus.TerminatorPlusPlus;
 import net.bonushc.tplusplus.TerminatorPlusPlus.BotTalkingMode;
 import net.bonushc.tplusplus.api.Terminator;
+import net.bonushc.tplusplus.api.Terminator.Panache;
+import net.bonushc.tplusplus.api.Terminator.Temperment;
 import net.bonushc.tplusplus.api.agent.legacyagent.LegacyAgent;
+import net.bonushc.tplusplus.api.extras.NamingHelper;
 import net.bonushc.tplusplus.api.extras.NamingHelper.NamePair;
 import net.bonushc.tplusplus.api.utils.ChatUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils;
 import net.bonushc.tplusplus.api.utils.WorldUtils.SearchBlockMode;
 import net.bonushc.tplusplus.api.utils.MojangAPI;
 import net.bonushc.tplusplus.bot.BotManagerImpl;
+import net.bonushc.tplusplus.bot.Bot.StatSpecification;
 import net.bonushc.tplusplus.botspawning.NaturalBotSpawner;
+import net.bonushc.tplusplus.botspawning.PlayerRaid;
 import net.bonushc.tplusplus.botspawning.Progression;
 import net.bonushc.tplusplus.botspawning.Progression.Milestone;
 import net.bonushc.tplusplus.command.CommandHandler;
@@ -72,7 +77,7 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage("Cannot create bot with negative skill points of: " + skillPoints + ".");
             return;
         }
-        // fuckin' no set max skill level
+        // fuckin' no set max skill level [this is false now?]
         
         Location location = (sender instanceof Player) ? ((Player) sender).getLocation() : new Location(Bukkit.getWorlds().get(0), 0, 0, 0);
         if (loc != null && !loc.isEmpty()) {
@@ -363,6 +368,8 @@ public class BotCommand extends CommandInstance {
         String arg2 = args.size() < 2 ? null : args.get(1);
         String arg3 = args.size() < 3 ? null : args.get(2);
         String arg4 = args.size() < 4 ? null : args.get(3);
+        String arg5 = args.size() < 5 ? null : args.get(4);
+        String arg6 = args.size() < 6 ? null : args.get(5);
 
         if (arg1 == null) { }
         else if (arg1.equalsIgnoreCase("natural")) {
@@ -548,6 +555,61 @@ public class BotCommand extends CommandInstance {
                     sender.sendMessage("Unable to make raiders glow; " + ChatColor.RED + "No living raiders.");
                 else
                     sender.sendMessage("Made " + ChatColor.GOLD + count + ChatColor.RESET + " bot raiders glow.");
+            } else if (arg2.equalsIgnoreCase("fakeSpawn")) {
+                if (arg3 == null) {
+                    sender.sendMessage(ChatColor.RED + "No player name provided. Please provide one!");
+                } else {
+                    String playerName;
+                    playerName = arg3.trim();
+                    if (!NamingHelper.SEASON_10_PLAYERS.contains(playerName)) {
+                        sender.sendMessage(ChatColor.RED + "Player name not recognized. Were they in the season?");
+                    } else {
+                        Location loc = null;
+                        if (sender instanceof Player p) {
+                            loc = p.getLocation();
+                        }
+                        else {
+                            sender.sendMessage(ChatColor.RED + "ERROR:" + ChatColor.RESET
+                                + " Can't run this command if not run by player. Due to my poor programming. Sorry!");
+                        }
+                        if (loc != null) {
+                            double overrideX, overrideY, overrideZ;
+                            if (arg4 != null && arg5 != null && arg6 != null) {
+                                try {
+                                    overrideX = Double.parseDouble(arg4.trim());
+                                    overrideY = Double.parseDouble(arg5.trim());
+                                    overrideZ = Double.parseDouble(arg6.trim());
+                                    loc.setX(overrideX);
+                                    loc.setY(overrideY);
+                                    loc.setZ(overrideZ);
+                                } catch (Exception e) {
+                                    sender.sendMessage(ChatColor.RED + "Custom position cannot be parsed, falling back to sender position");
+                                }
+                            }
+
+                            var details = PlayerRaid.getFinalRoundSeasonPlayerDetails(playerName);
+                            Location finalLoc = loc.clone();
+
+                            sender.sendMessage("Spawning '" + ChatColor.GREEN + playerName + ChatColor.RESET + "'");
+                            scheduler.runTaskAsynchronously(plugin, () -> {
+                                details.namepair.getOrGenerateTextures();
+
+                                // We can't actually generate it not on the main thread because of bukkit
+                                // & general minecraft stuff sooo
+                                scheduler.runTask(plugin, () -> {
+                                    var addedBots = manager.createBots(finalLoc, details.namepair, 1, details.skillPoints,
+                                        Temperment.Aggressive, Panache.Normal, true,
+                                        new StatSpecification(0, 0, 0, 0, 0, -1, -1, -1, -1, -1,
+                                            details.helmet, details.chestplate, details.leggings, details.boots, details.sword,
+                                            null, null, null, null));
+
+                                    for (var bot : addedBots) { bot.setBaseTalkativeness(0.0); }
+                                    finalLoc.getWorld().strikeLightningEffect(finalLoc);
+                                });
+                            });
+                        }
+                    }
+                }
             }
         }
     }
@@ -569,11 +631,12 @@ public class BotCommand extends CommandInstance {
                 output.add("checkLevels");
                 //output.add("checkTimer"); // not really useful so it's not listed
                 output.add("rate");
-            }else if (args[1].equalsIgnoreCase("raid")) {
+            } else if (args[1].equalsIgnoreCase("raid")) {
                 output.add("check");
                 output.add("initiate");
                 output.add("reset");
                 output.add("glow");
+                output.add("fakeSpawn");
             } else if (args[1].equalsIgnoreCase("troupe")) {
                 output.add("check");
                 output.add("setMins");
@@ -593,6 +656,11 @@ public class BotCommand extends CommandInstance {
                 output.add("1.0");
                 output.add("2.0");
                 output.add("5.0");
+            } else if (args[1].equalsIgnoreCase("raid")
+                && args[2].equalsIgnoreCase("fakeSpawn")) {
+                for (String name : NamingHelper.SEASON_10_PLAYERS) {
+                    output.add(name);
+                }
             } else if (args[1].equalsIgnoreCase("troupe")
                 && args[2].equalsIgnoreCase("setMins")) {
                 output.add("0.5");

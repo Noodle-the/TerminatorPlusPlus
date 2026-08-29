@@ -225,6 +225,15 @@ public class Bot extends ServerPlayer implements Terminator {
         public final int maxMobility;
         public final int maxOffense;
         public final int maxToolsAndWeapons;
+        public final ItemStack overrideHelmet;
+        public final ItemStack overrideChestplate;
+        public final ItemStack overrideLeggings;
+        public final ItemStack overrideBoots;
+        public final ItemStack overrideSword;
+        public final ItemStack overridePick;
+        public final ItemStack overrideAxe;
+        public final ItemStack overrideShovel;
+        public final ItemStack overrideHoe;
         public StatSpecification(int minArmor, int minConstitution,
             int minMobility, int minOffense, int minToolsAndWeapons)
         {
@@ -237,6 +246,23 @@ public class Bot extends ServerPlayer implements Terminator {
             int maxArmor, int maxConstitution,
             int maxMobility, int maxOffense, int maxToolsAndWeapons)
         {
+            this(minArmor, minConstitution,
+                minMobility, minOffense, minToolsAndWeapons,
+                maxArmor, maxConstitution, maxMobility,
+                maxOffense, maxToolsAndWeapons,
+                null, null, null, null, null,
+                null, null, null, null);
+        }
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons,
+            int maxArmor, int maxConstitution,
+            int maxMobility, int maxOffense, int maxToolsAndWeapons,
+            ItemStack overrideHelmet, ItemStack overrideChestplate,
+            ItemStack overrideLeggings, ItemStack overrideBoots,
+            ItemStack overrideSword, ItemStack overridePick,
+            ItemStack overrideAxe, ItemStack overrideShovel,
+            ItemStack overrideHoe)
+        {
             this.minArmor = minArmor;
             this.minConstitution = minConstitution;
             this.minMobility = minMobility;
@@ -247,6 +273,15 @@ public class Bot extends ServerPlayer implements Terminator {
             this.maxMobility = maxMobility;
             this.maxOffense = maxOffense;
             this.maxToolsAndWeapons = maxToolsAndWeapons;
+            this.overrideHelmet = overrideHelmet;
+            this.overrideChestplate = overrideChestplate;
+            this.overrideLeggings = overrideLeggings;
+            this.overrideBoots = overrideBoots;
+            this.overrideSword = overrideSword;
+            this.overridePick = overridePick;
+            this.overrideAxe = overrideAxe;
+            this.overrideShovel = overrideShovel;
+            this.overrideHoe = overrideHoe;
         }
         public int minSum() {
             return minArmor + minConstitution +
@@ -446,10 +481,19 @@ public class Bot extends ServerPlayer implements Terminator {
         int pointsLeft = Math.max(0, skillPoints);
         if (statSpecs != null) {
             bot.statArmor.setLevel(statSpecs.minArmor);
+            bot.statArmor.setOverrideHelmet(statSpecs.overrideHelmet);
+            bot.statArmor.setOverrideChestplate(statSpecs.overrideChestplate);
+            bot.statArmor.setOverrideLeggings(statSpecs.overrideLeggings);
+            bot.statArmor.setOverrideBoots(statSpecs.overrideBoots);
             bot.statConstitution.setLevel(statSpecs.minConstitution);
             bot.statMobility.setLevel(statSpecs.minMobility);
             bot.statOffense.setLevel(statSpecs.minOffense);
             bot.statToolsAndWeapons.setLevel(statSpecs.minToolsAndWeapons);
+            bot.statToolsAndWeapons.setOverrideSword(statSpecs.overrideSword);
+            bot.statToolsAndWeapons.setOverridePick(statSpecs.overridePick);
+            bot.statToolsAndWeapons.setOverrideAxe(statSpecs.overrideAxe);
+            bot.statToolsAndWeapons.setOverrideShovel(statSpecs.overrideShovel);
+            bot.statToolsAndWeapons.setOverrideHoe(statSpecs.overrideHoe);
             pointsLeft -= statSpecs.minSum();
             pointsLeft = Math.max(0, pointsLeft);
         }

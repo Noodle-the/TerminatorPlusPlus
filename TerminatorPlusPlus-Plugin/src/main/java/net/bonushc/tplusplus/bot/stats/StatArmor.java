@@ -48,6 +48,16 @@ public class StatArmor extends BotItemStat {
         new BotItemEnchant(Enchantment.THORNS, 2),
     };
 
+    private ItemStack overrideHelmet = null;
+    private ItemStack overrideChestplate = null;
+    private ItemStack overrideLeggings = null;
+    private ItemStack overrideBoots = null;
+
+    public void setOverrideHelmet(ItemStack item)       { this.overrideHelmet = item; }
+    public void setOverrideChestplate(ItemStack item)   { this.overrideChestplate = item; }
+    public void setOverrideLeggings(ItemStack item)     { this.overrideLeggings = item; }
+    public void setOverrideBoots(ItemStack item)        { this.overrideBoots = item; }
+
     public void generateArmor(Terminator bot, boolean wantsToBeInvis) {
         Random rand = new Random();
         int effectiveLevel = this.getLevel();
@@ -86,13 +96,29 @@ public class StatArmor extends BotItemStat {
 
         // Generate & set them
         float hue = ColorUtils.getHueNormalized(bot.getChatMessageColor()) * 360.0f;
-        if (genHelmet)
-            bot.setItem(generateBotItem(armorLevel, possibleHelmets, enchants, possibleArmorEnchants, hue), EquipmentSlot.HEAD);
-        if (genChestplate)
-            bot.setItem(generateBotItem(armorLevel, possibleChestplates, enchants, possibleArmorEnchants, hue), EquipmentSlot.CHEST);
-        if (genLeggings)
-            bot.setItem(generateBotItem(armorLevel, possibleLeggings, enchants, possibleArmorEnchants, hue), EquipmentSlot.LEGS);
-        if (genBoots)
-            bot.setItem(generateBotItem(armorLevel, possibleBoots, enchants, possibleArmorEnchants, hue), EquipmentSlot.FEET);
+        if (overrideHelmet != null)
+            bot.setItem(overrideHelmet, EquipmentSlot.HEAD);
+        else {
+            if (genHelmet)
+                bot.setItem(generateBotItem(armorLevel, possibleHelmets, enchants, possibleArmorEnchants, hue), EquipmentSlot.HEAD);
+        }
+        if (overrideChestplate != null)
+            bot.setItem(overrideChestplate, EquipmentSlot.CHEST);
+        else {
+            if (genChestplate)
+                bot.setItem(generateBotItem(armorLevel, possibleChestplates, enchants, possibleArmorEnchants, hue), EquipmentSlot.CHEST);
+        }
+        if (overrideLeggings != null)
+            bot.setItem(overrideLeggings, EquipmentSlot.LEGS);
+        else {
+            if (genLeggings)
+                bot.setItem(generateBotItem(armorLevel, possibleLeggings, enchants, possibleArmorEnchants, hue), EquipmentSlot.LEGS);
+        }
+        if (overrideBoots != null)
+            bot.setItem(overrideBoots, EquipmentSlot.FEET);
+        else {
+            if (genBoots)
+                bot.setItem(generateBotItem(armorLevel, possibleBoots, enchants, possibleArmorEnchants, hue), EquipmentSlot.FEET);
+        }
     }
 }

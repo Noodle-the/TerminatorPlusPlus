@@ -2,6 +2,7 @@ package net.bonushc.tplusplus.bot.stats;
 
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
 
 import net.bonushc.tplusplus.api.Terminator;
 
@@ -49,6 +50,18 @@ public class StatToolsAndWeapons extends BotItemStat {
         new BotItemEnchant(Enchantment.EFFICIENCY, 3),
     };
 
+    private ItemStack overrideSword = null;
+    private ItemStack overridePick = null;
+    private ItemStack overrideAxe = null;
+    private ItemStack overrideShovel = null;
+    private ItemStack overrideHoe = null;
+
+    public void setOverrideSword(ItemStack item)  { this.overrideSword = item; }
+    public void setOverridePick(ItemStack item)   { this.overridePick = item; }
+    public void setOverrideAxe(ItemStack item)    { this.overrideAxe = item; }
+    public void setOverrideShovel(ItemStack item) { this.overrideShovel = item; }
+    public void setOverrideHoe(ItemStack item)    { this.overrideHoe = item; }
+
     public void generateToolsAndWeapons(Terminator bot) {
         // index in tool arrays (doubles up for all except the first)
         int toolLevel = (this.getLevel() + 1) / 2;
@@ -58,10 +71,10 @@ public class StatToolsAndWeapons extends BotItemStat {
         int enchants = enchant ? 1 : 0;
 
         // Instantiate them
-        bot.setSword(   generateBotItem(toolLevel, possibleSwords, enchants, possibleSwordEnchants));
-        bot.setPickaxe( generateBotItem(toolLevel, possiblePickaxes, enchants, possibleToolEnchants));
-        bot.setAxe(     generateBotItem(toolLevel, possibleAxes, enchants, possibleToolEnchants));
-        bot.setShovel(  generateBotItem(toolLevel, possibleShovels, enchants, possibleToolEnchants));
-        bot.setHoe(     generateBotItem(toolLevel, possibleHoes, enchants, possibleToolEnchants));
+        bot.setSword(   overrideSword != null ? overrideSword : generateBotItem(toolLevel, possibleSwords, enchants, possibleSwordEnchants));
+        bot.setPickaxe( overridePick != null ? overridePick : generateBotItem(toolLevel, possiblePickaxes, enchants, possibleToolEnchants));
+        bot.setAxe(     overrideAxe != null ? overrideAxe : generateBotItem(toolLevel, possibleAxes, enchants, possibleToolEnchants));
+        bot.setShovel(  overrideShovel != null ? overrideShovel : generateBotItem(toolLevel, possibleShovels, enchants, possibleToolEnchants));
+        bot.setHoe(     overrideHoe != null ? overrideHoe : generateBotItem(toolLevel, possibleHoes, enchants, possibleToolEnchants));
     }
 }

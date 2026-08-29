@@ -20,13 +20,16 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.Material;
 import org.bukkit.World.Environment;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LargeFireball;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.Vector;
 
@@ -143,7 +146,7 @@ public class PlayerRaid {
             new StatSpecification(8, 0, 0, 4, 6))
     );
     protected static final int WAVE_COUNT = WAVES.size();
-    protected static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
+    public static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
         // (most noob)
         NamePair.newWithIGN(NamingHelper.IGN_MSN, NamingHelper.ALT_MSN),
         NamePair.newWithIGN(NamingHelper.IGN_NID),
@@ -156,6 +159,122 @@ public class PlayerRaid {
         NamePair.newWithIGN(NamingHelper.IGN_NOD),
         // (least noob) (lol!)
     };
+    // (because Nappy NEEEEEEDS new shots with the EXACT same visual gear.... WHATEVER!)
+    public static class FinalRoundSeasonPlayerDetails
+    {
+        public final NamePair namepair;
+        public final int skillPoints;
+        public final ItemStack helmet;
+        public final ItemStack chestplate;
+        public final ItemStack leggings;
+        public final ItemStack boots;
+        public final ItemStack sword;
+        public FinalRoundSeasonPlayerDetails(
+            NamePair namepair, int skillPoints, ItemStack helmet,
+            ItemStack chestplate, ItemStack leggings,
+            ItemStack boots, ItemStack sword)
+        {
+            this.namepair = namepair;
+            this.skillPoints = skillPoints;
+            this.helmet = helmet;
+            this.chestplate = chestplate;
+            this.leggings = leggings;
+            this.boots = boots;
+            this.sword = sword;
+        }
+    }
+    public static FinalRoundSeasonPlayerDetails getFinalRoundSeasonPlayerDetails(String playerName) {
+        // no enchantment chaining commands... GRAHH!!!
+        var enchChest = new ItemStack(Material.DIAMOND_CHESTPLATE);
+        enchChest.addEnchantment(Enchantment.PROTECTION, 2);
+        var enchIronChest = new ItemStack(Material.IRON_CHESTPLATE);
+        enchIronChest.addEnchantment(Enchantment.PROTECTION, 2);
+        var enchSword = new ItemStack(Material.DIAMOND_SWORD);
+        enchSword.addEnchantment(Enchantment.SHARPNESS, 2);
+
+        switch (playerName) {
+            case NamingHelper.NAM_MSN: // Mason
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithIGN(NamingHelper.IGN_MSN, NamingHelper.ALT_MSN), 40,
+                    new ItemStack(Material.DIAMOND_HELMET),
+                    new ItemStack(Material.DIAMOND_CHESTPLATE),
+                    new ItemStack(Material.AIR),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    enchSword
+                );
+            case NamingHelper.NAM_NID: // Nidgey
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_NID, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzczNTI3MSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9mYTgwNTg4NDJmOGQwNGU1Y2VmN2IyNzA4YTk4YjMzODRlMzU1YWZiMzk3MTE3NzJiMWZmOWQ3Y2FmYTM5MmM1IgogICAgfQogIH0KfQ==", "pUlVW4K6JyAljS8kNMQHkF/LarzDgbUlXVKWdG9nN5woSFvgABbgG1f+04vifr89WWH0dIqhuRIucyGnNqHVfRjisVgWd2Xx/gB8Vi7Dqu/fckZRX6mxNez7fWxTIc/02ZiwGkllWoLtyTFkqaXpvXVYLrQEFUXWuRvYwlhC8okfPUb/NdklaaocJo1409gRxd+AF3KIVv6B1pSTOWDi3FH5Q4/rfcyfBBtI+4bVhL1yUXqLxQ2FsEA6D/Z7JtSnNbcglHCjaUvyRwdHQYcU9F/J2qMMUGJ/jTAit8TajEvpDwiU7RuKE1Ft4u6Cs8B5NIZOS5/1jIc5wVEYNvKAf4f9Fh2LoM6f4hDEItKxY6wyxFd4F/k4h6uUjXDiCjkJU60ca4Ng6S/Sa7m1HRVlAAwl5ZtJbxz281Y7om1B/s00ESEbd3+4tbvE4kGtRpz9P+tNodkQUaIBEAnyCzMe+7BjuNvkQ2JT9x+CXP9/OGDZf0GODtabmHS7c42SX/pBNWBrqO5TqEsbfSTDL6oydEDU8Fu2oF7ioLK3UnVeRf1P0Px07Mlskh/Ln+ihrikIwSk8TH4k3663Nsbl7cj30MLMjbF+OIfjZ5TlNO3/Lkvk1TJWfqu1dbZE8VEDbGO7/q9/k0vl4wozAdTolyjQAlSFDk9wrXlakz1xmHBWRM0="}), 40,
+                    new ItemStack(Material.DIAMOND_HELMET),
+                    new ItemStack(Material.DIAMOND_CHESTPLATE),
+                    new ItemStack(Material.DIAMOND_LEGGINGS),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    enchSword
+                );
+            case NamingHelper.NAM_CRK: // Crackbox
+                var enchHelm = new ItemStack(Material.DIAMOND_HELMET);
+                enchHelm.addEnchantment(Enchantment.PROTECTION, 2);
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_CRK, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk3NzY4NTcxNSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9iYjY4YWU5MDY0NWI0N2I2NjQzMzA1ZTIzOWMwMzkyMWY4Y2QwZmM1MzJlZjhmMmQ2NzMwOGY2ZmY3NWQ4ZjMiCiAgICB9CiAgfQp9", "skWHOixVLOLSf6p9ybGs/lzi98vzVMrECkII/XLNvQATxyRjfibUKN70ksIZVWLJtH+Op7IJPzw3pEe+IsTb1XXRRMwQiLTKCI0p/0384GIMwqALhNnFbTtgs5ZXW/2QBFfCeXhEo+GNVcCfteywU9IQbl3ldAbFsw1gHoRErYucISUGHdLlKxgL9CSyrLG0oZ9BRxXbIml9ZQXrnxUetZ0PTktbfJu6wXTJoEfYwFKRhEl3d+GTWPS83gVef5BuyogpjiFqoLq0dqmF4ldw77WLyZCcEZFmtWmYGGoYPcRQ+6wuuvon4ACj4Wd66/xWxvM3kFhRdmyuUxP5CAVx48QyxC0qz31i/vsYqmX23jKL8YWIJXLeIStfE6idpq6ONmlwHcB0OPQ0L45andLI1XhaAke+lxYe5lyzj2EJL0UHSzlH41dlsLZViWl4uBKffJ/nz7nfRbE5ahuW0IyFCckMaQCKnSMfVXvuNKqulhrkWyGTnS1p9/5PHKjpazIWo/1CwWU6bSJ5IYp2bEgvGBVPACbRZKrq4t3h6CVRoASEP9Hw/x8SOe9+KYEq+XRlYbojGjIyc3b5dVQajC95ggam7XlkYGKCJTws9IAdvaIGeOV9dxp8OF7Q+5izmx4DN3y8CjW6KHgCmhn+zulWhUM3Sn4lZHxIWaB6IEBMzPY="}), 40,
+                    enchHelm,
+                    enchIronChest,
+                    new ItemStack(Material.DIAMOND_LEGGINGS),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    enchSword
+                );
+            case NamingHelper.NAM__AJ: // AJ
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN__AJ, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzYwNDMzOSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9mNmIzNTU2M2ZhM2Y0YWMzM2RjNDAzOWQxZDI4ZWM4ZDBiNjBiM2IzNDgxNzJiYWU0NGFiMTg4YWM5ZDcwMjliIgogICAgfQogIH0KfQ==", "KfN/+v9z8ACcrYtiHXhnNGpmIr6/nZo7tbvunSOLe/TjR8kTmQ8RK5aSzbvx67RETNCOdnJK+YOn0ZIsPYvDxCf+g7LqqQLUiQBGcFa4kX0SnMj53y4VRaOgjZUu5pznnrzpc1lw+pdYRin6TlN/JZw2h1sEX2HHq/GMoOt3fRhE4kl12tBDklBfUMby0mZCTBP7eyiLeh9SwbSY9YuFglqstLFWit+Wx7cBM1J9eFKyZv+H6pcBrId7r4wLVNGCTRQARRZfhF9qd4/LHBfGzmoxVRgycERcCSmwc2Uy977953EyrB/zND56cwWXoAZONq8GnVa6fTxmuZNUob436JTBvj2RE7c+x0bBCz+yrZlKFlAREo57bpTlG7gaSNI0drUH8P/YFbEdFxPLQwRU7izjj8utqzIM7pLNiNWJM9mDqBx1Wnyir9Gfbg2A3xRMj5EDpLUSxavdlVlg23+5LhUlKs9o62Cg62PYYuJOnbQgd73puryBa5D0P+cjE+GE82c2aDFEEekOKcp4f6BXjTYkgX7DXUB1BOKFHla+22u/9lv4iIAcI7DzIgFPGime+yNCtfD1YwEEFaP9CYe+HAKnpAHWW4jL7dhx2L8mrSg+frDXsT/MRp77c6VhtnQlp/kgvEPnZS1FHv3JP9fgHzjZ52TKhgA8SMA7DkJuFUA="}), 40,
+                    new ItemStack(Material.AIR),
+                    enchChest,
+                    new ItemStack(Material.DIAMOND_LEGGINGS),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    enchSword
+                );
+            case NamingHelper.NAM_LEG: // Lego
+                var enchLegs = new ItemStack(Material.DIAMOND_LEGGINGS);
+                enchLegs.addEnchantment(Enchantment.PROTECTION, 2);
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_LEG, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzQzNzM1MSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9iMGI5MDJlNjdlNDAyNzM0OTVjNTcxMmI3ZTFlYzA0ZjBjNGZmZTdiNTIyYmIxNDRhOTkwZDdkZTU5NTAwNGQyIiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0=", "BuS/z1xXhNckNigArfM2LFekGON66ML486VYmldnp6iUBLoX5iWeMN651ztZDM866A129dpPPfILg2SZQGIK8xwv1CUSQ3VlkO4XFP/e9pfYh9kskncmWvRe5yvmwqy+4g7SALjLmP4LyvhNU7DePo9cKJXu6z31rabiC4+kpsivCAYh1eNqlyo4SZRn+8EMRktjuY+CcWzEj5VVQo6jo+cPjUjiGBhH8NyR4gtlsKwUaaEG6XTwfEzkyXIHnPwKn/6h2MsIP3cJ3bUoOtT2+ROra5eDSHI+Qi5EW3QwgUn9j91slJ2DvQCaVkPGKrkioJXwIsdLVXlgrJPxdg3VZGUNayIIICXzQIABDTFoedKx+XuMDLKH127qzQdjQ2sE4v++1JjGzgY9GJJzex4OGom9tvQ4OOUGQ0XRBh5Ot97j8dRlLHFOJgFt4f1zdfQZS4RAS/+UFxOft9Ys3EsIL2+6oPVYRdNq7cCtNAFBM5zD/WJW7TY5AVN2TDVILs0uExXbDOFEmlzLxpjaTgdja6yOKaqJBUchojRNDJzDnhnDd32a5exWo5zi0o33HBnN0pn3gYVT4ZCQPOAjbOS6cvZEjJMMSSq0R/gxfZ2WsH/9vXYnFFmMgDHa889pKxODHbZcPbUP4GmbDIMi4NSNp31p+GfpUWVhxGoiNdGeTck="}), 40,
+                    new ItemStack(Material.DIAMOND_HELMET),
+                    enchChest,
+                    enchLegs,
+                    new ItemStack(Material.AIR),
+                    new ItemStack(Material.DIAMOND_SWORD)
+                );
+            case NamingHelper.NAM_HMY: // Hammy
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_HMY, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzUzNTUzNywKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8xYmFlNGFlM2EyNTk4MjNhNzBkMGI1NTUyNmJkYjVmYmExZDE2NmEzOWE2OTQ4MWU2ZDQzNzczODMwM2UyYjQ0IiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0=", "a9hBw5Wq5uy5fdoObn3YCE8dnsWG6mH13psa6nyAFVdGQAPANzI1ku2cZj+v+c38haokSGH8aHpwudjEKSqA6E8sJEhRIc8eVJSujoMVgFQKPPcN6l4VKZ+/33I7bcWSIqlFL+MiDUUm6mvlyyOHkX16oKei/hS5gVUiVPwy/xmsKllt1KE65RzhPq7ANNz9XJb7QS+jbWysjjpM2tMeAamrPp8ReOWw0eUWwjFeAOz15q035Edd1XhuB0cahTVUNcixkax2HPMfUzT4dPUGS0VYQtScEN1R5y/y1tZWaODl+UX2auVW35AMXam/EsLcIzpVG12TzAUKBS2c/Ro8s60agMqhJ891V13dl/96jy9rJ2GPUECZi3v94VMHvzYcrghuNx8teZ7X2oljrpNGOBLo0toj0mu4IzxYfma+MTwtb4aLeGpnayQI6vAMKDxcCxU0sDmvycOFAYveFsn4Bws4Y5YN6lyHzkER+lTKgRl19gbHBy91G3aBOry5VEbCXij+64TOJ3kaGxcCDCgxYd9SrsHj0Dc+l2veqkcpVCRHFshoFfkAHXDl2qEMSv3ZG2kJGWY7tUXoBt4eS0f/y52iLVcLeymruuv4v1qsW2rc9l8wcXGqo1RoEA8xmcYoop1EtcQPfuS3lau6aw9aoZoM1re7aZ2w3re98e2g628="}), 40,
+                    new ItemStack(Material.IRON_HELMET),
+                    enchIronChest,
+                    new ItemStack(Material.DIAMOND_LEGGINGS),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    new ItemStack(Material.NETHERITE_SWORD)
+                );
+            case NamingHelper.NAM_NAP: // Nappy
+                var enchIronLegs = new ItemStack(Material.IRON_LEGGINGS);
+                enchIronLegs.addEnchantment(Enchantment.PROTECTION, 2);
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_NAP, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzM1NzU2MSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9jMTJhMTVkNTRhYjFlZWRlYmU1ZjdkNDI4NmFlZjc1MWY2NDIxYjgwOTZhNmE5NzM2MTExZGNlNTExMGU5MWY3IgogICAgfQogIH0KfQ==", "LoICGTMYjo8N5y/52O5KkEt1PdhamNsSU/ONQ/DlYgLb221VsqA4BG/2tXGjSTspjKezfQQiXwflSHVQXWfSOpNd9EhmfsFCzUqWhARXBZBNU4FQQ6OzxVjJvLii74ytNPUbawT86YXHcdfZI5NWgmEjpQoJnZK6yqE1FQ3nHu3h480Ski8sTxhQPGbsZdsqKdDuIpZXtvZQy8GYmGcTtYoBDPEfiTexVhGV6PllJ8UYrMdijNB3nUaqfjN7BwB1T59ymrCI1O3e0sJzZFW8wfYZgeIs53H85189tafuqsmVNw7Kye8bpU0KuWkccKKJS2snSPzUaKV7yMxBN+kj4b5/6lMWhgm+vJ31p6ca9AdwvBqQY/fzVsn7bjgJwmZDzWwQThcYodz7yAVKnWkGTz8PkY7EcdRPjioJQC4p9mdSMEzf82OlGpFx7OW8fvX6KAmz27h57j4N+OBKZmvH5UhtZ5qPSjWuTXvUyKd8offRMc50Xh65eR3i3vT5eNgy/DZaUxQoYOA3kCAgjnbq7lsdI91tXbYtTuvJFUSs7kdV/1PDF+S8M3BFzzKebxXCQe++SrbGrkEulgl3wcLBZyd1aUJETanAmv08xaOXsKVaivLxF9WqIo6xN3gxUOwx1/haHjweCcvTsTyRXWJcAfwhBcfpoqGaGuJ2+wwAPR4="}), 40,
+                    new ItemStack(Material.AIR),
+                    enchIronChest,
+                    enchIronLegs,
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    new ItemStack(Material.NETHERITE_SWORD)
+                );
+            case NamingHelper.NAM_NOD: // Noodle
+                return new FinalRoundSeasonPlayerDetails(
+                    NamePair.newWithTextures(NamingHelper.IGN_NOD, new String[] {"ewogICJ0aW1lc3RhbXAiIDogMTc4Nzk2NzI3ODYzMiwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8yZGRhZmRkMDM1YjQyYTVmMzYzNTQ2NjZmNTExNGI3ZGQ2MjI2M2QyN2Q5ZTkyMjg2ZmRhZWQ2NWY0M2Y4ZjNkIgogICAgfQogIH0KfQ==", "iVNNCrLZ5oJxYSj3cqNUId0VGThObx2jh8x288T+0V2KlsIfPqW83+AyVpdsptrITgh42dqSsyxoD3zV6C0WI8mSnyk408v0SLQqQdOBExMv+yrk9ILW8ppwiYrYD7d8xZpTTPGQtguEVaJs9mSSAkDLU97IWC34xIiTkHN7dN24H0JLqG7/OcGyfAKzOO1oZO/Ewv2722Vqji9y7xoCNz275Dh3MaVOG7SbA4SZuzIZJzKCDK0yY0rUefM1MO7gtxddpXrHYxFHVsPbkJCVNVTbfSmcnYgY9463JrkLrtApa87Q/0CoJhzGTpfWeSoAxFi6xzmrv+6PH6RO785qbeXI4NAIk4dt1xCnpfUjSbksF2tjT+adCcHDm2jM0IoMOMGqRFEAy4JNzawODTaY2XVSH268B39sxB/2GSXoDmcxFlV89ffuzm1VFqtSNODWj3VOlWabxryYVQmGM4AKiAfITbpdhmxFIAh/q1BfMY505MY9ETtcLUacmCkYSVwpak1fASY+RBlm6i1US40tp8ieDFJrBqgYG4YcfJw4qpxhL8tXs2Hy5gi10sr1CzKX4cF/5eSAToN6Z4np+FwUZkD3mJspn+mV+6mSqNkDzZTRyURJJFSZG+Nni0rBbZzjEZ9+8VG+QresTsINYzG//UjnzomPGl2KjkzBhZSbnmY="}), 40,
+                    new ItemStack(Material.DIAMOND_HELMET),
+                    new ItemStack(Material.AIR),
+                    new ItemStack(Material.DIAMOND_LEGGINGS),
+                    new ItemStack(Material.DIAMOND_BOOTS),
+                    enchSword
+                );
+            default:
+                return null;
+        }
+    }
 
     protected static final int RAID_TICK_DELAY = 2 /* ticks */;
 
