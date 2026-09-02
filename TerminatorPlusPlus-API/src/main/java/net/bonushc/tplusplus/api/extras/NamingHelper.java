@@ -111,6 +111,7 @@ public class NamingHelper {
     public static final String IGN_NID = "Nidgeyy"; // formerly _Nidgey
     
     public static final String NAM__AJ = "AJ";
+    public static final String IGN__AJ_SEASON = "Z0tch";
     public static final String IGN__AJ = "JohnC0"; // formerly Z0tch/MrPtezd/Super_Mayrio/BagpipeBovine, etc.
     
     // :\
