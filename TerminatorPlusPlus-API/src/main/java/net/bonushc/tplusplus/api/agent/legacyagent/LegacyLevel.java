@@ -31,16 +31,16 @@ public enum LegacyLevel {
     SOUTH_D_2(0, -1, 1),
     EAST_D_2(1, -1, 0),
     WEST_D_2(-1, -1, 0);
-	
-	private final int offsetX;
-	private final int offsetY;
-	private final int offsetZ;
-	
-	private LegacyLevel(int offsetX, int offsetY, int offsetZ) {
-		this.offsetX = offsetX;
-		this.offsetY = offsetY;
-		this.offsetZ = offsetZ;
-	}
+
+    private final int offsetX;
+    private final int offsetY;
+    private final int offsetZ;
+
+    private LegacyLevel(int offsetX, int offsetY, int offsetZ) {
+        this.offsetX = offsetX;
+        this.offsetY = offsetY;
+        this.offsetZ = offsetZ;
+    }
 
     private static final Set<LegacyLevel> NON_SIDE = new HashSet<>(Arrays.asList(
         ABOVE,
@@ -76,88 +76,88 @@ public enum LegacyLevel {
     public boolean isSide() {
         return !NON_SIDE.contains(this);
     }
-    
+
     public boolean isSideAt() {
         return SIDE_AT.contains(this);
     }
-    
+
     public boolean isSideUp() {
         return SIDE_UP.contains(this);
     }
-    
+
     public boolean isSideDown() {
         return SIDE_DOWN.contains(this);
     }
-    
+
     public boolean isSideDown2() {
         return SIDE_DOWN_2.contains(this);
     }
-    
+
     public LegacyLevel sideUp() {
-    	return switch(this) {
-    		case NORTH -> NORTH_U;
-    		case SOUTH -> SOUTH_U;
-    		case EAST -> EAST_U;
-    		case WEST -> WEST_U;
-    		case NORTH_D -> NORTH;
-    		case SOUTH_D -> SOUTH;
-    		case EAST_D -> EAST;
-    		case WEST_D -> WEST;
-    		case NORTH_D_2 -> NORTH_D;
-    		case SOUTH_D_2 -> SOUTH_D;
-    		case EAST_D_2 -> EAST_D;
-    		case WEST_D_2 -> WEST_D;
-    		default -> null;
-    	};
+        return switch(this) {
+            case NORTH -> NORTH_U;
+            case SOUTH -> SOUTH_U;
+            case EAST -> EAST_U;
+            case WEST -> WEST_U;
+            case NORTH_D -> NORTH;
+            case SOUTH_D -> SOUTH;
+            case EAST_D -> EAST;
+            case WEST_D -> WEST;
+            case NORTH_D_2 -> NORTH_D;
+            case SOUTH_D_2 -> SOUTH_D;
+            case EAST_D_2 -> EAST_D;
+            case WEST_D_2 -> WEST_D;
+            default -> null;
+        };
     }
-    
+
     public LegacyLevel sideDown() {
-    	return switch(this) {
-    		case NORTH_U -> NORTH;
-    		case SOUTH_U -> SOUTH;
-    		case EAST_U -> EAST;
-    		case WEST_U -> WEST;
-    		case NORTH -> NORTH_D;
-    		case SOUTH -> SOUTH_D;
-    		case EAST -> EAST_D;
-    		case WEST -> WEST_D;
-    		case NORTH_D -> NORTH_D_2;
-    		case SOUTH_D -> SOUTH_D_2;
-    		case EAST_D -> EAST_D_2;
-    		case WEST_D -> WEST_D_2;
-    		default -> null;
-    	};
+        return switch(this) {
+            case NORTH_U -> NORTH;
+            case SOUTH_U -> SOUTH;
+            case EAST_U -> EAST;
+            case WEST_U -> WEST;
+            case NORTH -> NORTH_D;
+            case SOUTH -> SOUTH_D;
+            case EAST -> EAST_D;
+            case WEST -> WEST_D;
+            case NORTH_D -> NORTH_D_2;
+            case SOUTH_D -> SOUTH_D_2;
+            case EAST_D -> EAST_D_2;
+            case WEST_D -> WEST_D_2;
+            default -> null;
+        };
     }
-    
-	public static LegacyLevel getOffset(Location start, Location end) {
-		int diffX = end.getBlockX() - start.getBlockX();
-		int diffY = end.getBlockY() - start.getBlockY();
-		int diffZ = end.getBlockZ() - start.getBlockZ();
-		for (LegacyLevel level : LegacyLevel.values()) {
-			if (level.offsetX == diffX && level.offsetY == diffY && level.offsetZ == diffZ) {
-				return level;
-			}
-		}
-		return null;
-	}
-	
-	public Location offset(Location loc) {
-		return loc.add(offsetX, offsetY, offsetZ);
-	}
-    
+
+    public static LegacyLevel getOffset(Location start, Location end) {
+        int diffX = end.getBlockX() - start.getBlockX();
+        int diffY = end.getBlockY() - start.getBlockY();
+        int diffZ = end.getBlockZ() - start.getBlockZ();
+        for (LegacyLevel level : LegacyLevel.values()) {
+            if (level.offsetX == diffX && level.offsetY == diffY && level.offsetZ == diffZ) {
+                return level;
+            }
+        }
+        return null;
+    }
+
+    public Location offset(Location loc) {
+        return loc.add(offsetX, offsetY, offsetZ);
+    }
+
     public static class LevelWrapper {
-    	private LegacyLevel level;
-    	
-    	public LevelWrapper(LegacyLevel level) { 
-    		this.level = level;
-    	}
-    	
-    	public LegacyLevel getLevel() {
-    		return level;
-    	}
-    	
-    	public void setLevel(LegacyLevel level) {
-    		this.level = level;
-    	}
+        private LegacyLevel level;
+
+        public LevelWrapper(LegacyLevel level) {
+            this.level = level;
+        }
+
+        public LegacyLevel getLevel() {
+            return level;
+        }
+
+        public void setLevel(LegacyLevel level) {
+            this.level = level;
+        }
     }
 }

@@ -7,7 +7,7 @@ import java.util.Set;
 
 public class LegacyEnts {
     public static final Set<EntityType> WANTS_TO_FIGHT = new HashSet<>(Arrays.asList(
-		// Some passive creatures, because why not
+        // Some passive creatures, because why not
         EntityType.COW,
         EntityType.CHICKEN,
         EntityType.MOOSHROOM,
@@ -21,13 +21,13 @@ public class LegacyEnts {
         EntityType.RABBIT,
         EntityType.BAT, // this is funny, I think
         EntityType.ARMADILLO,
-		// Some "neutral" mobs
+        // Some "neutral" mobs
         EntityType.LLAMA,
         EntityType.SNOW_GOLEM,
         EntityType.PIGLIN,
         EntityType.DROWNED, // why is this neutral?
         EntityType.SPIDER,
-		// A lot of (not too dangerous) hostile mobs
+        // A lot of (not too dangerous) hostile mobs
         EntityType.BOGGED,
         EntityType.ENDERMITE,
         EntityType.GUARDIAN, // this one could be funny
@@ -95,15 +95,15 @@ public class LegacyEnts {
         EntityType.PLAYER // don't forget this one!
     ));
     public static final Set<EntityType> FIRE_PROOF = new HashSet<>(Arrays.asList(
-		EntityType.STRIDER,
-		EntityType.ZOMBIFIED_PIGLIN,
-		EntityType.BLAZE,
-		// EntityType.CREAKING,
-		EntityType.MAGMA_CUBE,
-		EntityType.WARDEN,
-		EntityType.WITHER_SKELETON,
-		EntityType.ZOGLIN,
-		EntityType.ENDER_DRAGON,
-		EntityType.WITHER
+        EntityType.STRIDER,
+        EntityType.ZOMBIFIED_PIGLIN,
+        EntityType.BLAZE,
+        // EntityType.CREAKING,
+        EntityType.MAGMA_CUBE,
+        EntityType.WARDEN,
+        EntityType.WITHER_SKELETON,
+        EntityType.ZOGLIN,
+        EntityType.ENDER_DRAGON,
+        EntityType.WITHER
     ));
 }

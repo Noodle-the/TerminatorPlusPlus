@@ -4,3 +4,5 @@
 build/
 .hidden/
 bin/
+*.sublime-project
+*.sublime-workspace

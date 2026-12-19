@@ -169,13 +169,13 @@ public class LegacyBlockCheck {
     }
     
     public boolean tryPreMLG(Terminator bot, Location botLoc) {
-    	if(bot.isBotOnGround() || bot.getVelocity().getY() >= -0.8D || bot.getNoFallTicks() > 7)
-    		return false;
-    	if (tryPreMLG(bot, botLoc, 3))
-    		return true;
-    	return tryPreMLG(bot, botLoc, 2);
+        if(bot.isBotOnGround() || bot.getVelocity().getY() >= -0.8D || bot.getNoFallTicks() > 7)
+            return false;
+        if (tryPreMLG(bot, botLoc, 3))
+            return true;
+        return tryPreMLG(bot, botLoc, 2);
     }
-    
+
     private boolean tryPreMLG(Terminator bot, Location botLoc, int blocksBelow) {
         // I'm going to be real, I don't really know what this thing is doing
         // because it has separate block-clutching checks elsewhere (like the clutch() function)
@@ -191,57 +191,57 @@ public class LegacyBlockCheck {
                 box.getMaxZ() - 0.01
         };
         Set<Location> below2Set = new HashSet<>();
-        
-    	for (double x : xVals) {
+
+        for (double x : xVals) {
             for (double z : zVals) {
-            	Location below = botLoc.clone();
-            	below.setX(x);
-            	below.setZ(z);
-            	below.setY(bot.getLocation().getBlockY());
-            	for (int i = 0; i < blocksBelow - 1; i++) {
-            		below.setY(below.getY() - 1);
-            		
-            		// Blocks before must all be pass-through
-            		Material type = below.getBlock().getType();
-            		if (LegacyMats.isSolid(type) || LegacyMats.canStandOn(type))
-            			return false;
-            		below = below.clone();
-            	}
-            	below.setY(bot.getLocation().getBlockY() - blocksBelow);
-            	below2Set.add(below.getBlock().getLocation());
+                Location below = botLoc.clone();
+                below.setX(x);
+                below.setZ(z);
+                below.setY(bot.getLocation().getBlockY());
+                for (int i = 0; i < blocksBelow - 1; i++) {
+                    below.setY(below.getY() - 1);
+
+                    // Blocks before must all be pass-through
+                    Material type = below.getBlock().getType();
+                    if (LegacyMats.isSolid(type) || LegacyMats.canStandOn(type))
+                        return false;
+                    below = below.clone();
+                }
+                below.setY(bot.getLocation().getBlockY() - blocksBelow);
+                below2Set.add(below.getBlock().getLocation());
             }
-    	}
-    	
-    	// Second block below must have at least one unplaceable block (that is landable)
-    	boolean nether = bot.getDimension().equals(World.Environment.NETHER);
-    	Iterator<Location> itr = below2Set.iterator();
-    	while (itr.hasNext()) {
-    		Block next = itr.next().getBlock();
-    		boolean placeable = nether ? LegacyMats.canPlaceTwistingVines(next)
-    			: LegacyMats.canPlaceWater(next, Optional.absent());
-    		if (placeable || (!LegacyMats.isSolid(next.getType()) && !LegacyMats.canStandOn(next.getType())))
-    			itr.remove();
-    	}
-    	
-    	// Clutch
-    	if (!below2Set.isEmpty()) {
+        }
+
+        // Second block below must have at least one unplaceable block (that is landable)
+        boolean nether = bot.getDimension().equals(World.Environment.NETHER);
+        Iterator<Location> itr = below2Set.iterator();
+        while (itr.hasNext()) {
+            Block next = itr.next().getBlock();
+            boolean placeable = nether ? LegacyMats.canPlaceTwistingVines(next)
+                : LegacyMats.canPlaceWater(next, Optional.absent());
+            if (placeable || (!LegacyMats.isSolid(next.getType()) && !LegacyMats.canStandOn(next.getType())))
+                itr.remove();
+        }
+
+        // Clutch
+        if (!below2Set.isEmpty()) {
             // Check back with the bot to make sure we're actually allowed to be THIS GOOD at the game
             if (!bot.calcCanFallClutch())
                 return false;
 
-    		List<Location> below2List = new ArrayList<>(below2Set);
-    		below2List.sort((a, b) -> {
-    			Block aBlock = a.clone().add(0, 1, 0).getBlock();
-    			Block bBlock = b.clone().add(0, 1, 0).getBlock();
-    			if (aBlock.getType().isAir() && !bBlock.getType().isAir())
-    				return -1;
-    			if (!bBlock.getType().isAir() && aBlock.getType().isAir())
-    				return 1;
-    			return Double.compare(BotUtils.getHorizSqDist(a, botLoc), BotUtils.getHorizSqDist(b, botLoc));
-    		});
-    		
-    		Location faceLoc = below2List.get(0);
-    		Location loc = faceLoc.clone().add(0, 1, 0);
+            List<Location> below2List = new ArrayList<>(below2Set);
+            below2List.sort((a, b) -> {
+                Block aBlock = a.clone().add(0, 1, 0).getBlock();
+                Block bBlock = b.clone().add(0, 1, 0).getBlock();
+                if (aBlock.getType().isAir() && !bBlock.getType().isAir())
+                    return -1;
+                if (!bBlock.getType().isAir() && aBlock.getType().isAir())
+                    return 1;
+                return Double.compare(BotUtils.getHorizSqDist(a, botLoc), BotUtils.getHorizSqDist(b, botLoc));
+            });
+
+            Location faceLoc = below2List.get(0);
+            Location loc = faceLoc.clone().add(0, 1, 0);
             if (LegacyMats.UNBREAKABLE.contains(loc.getBlock().getType()))
                 return false;
             bot.faceLocation(faceLoc);
@@ -267,9 +267,9 @@ public class LegacyBlockCheck {
             // I (noodle) am just making a guess here to say that this is supposed to return true here
             // because otherwise there's only one return statement and it's always false.
             return true;
-    	}
-    	
-    	return false;
+        }
+
+        return false;
     }
 
     public void clutch(Terminator bot, Location targetLoc) {

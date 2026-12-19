@@ -109,8 +109,8 @@ public class LegacyAgent extends Agent {
 
     @Override
     protected void tick() {
-    	botsInPlayerList = manager.fetch().stream().filter(t -> t.isInPlayerList()).map(b -> b.getBukkitEntity()).toList();
-    	manager.forEachBot(this::tickBot);
+        botsInPlayerList = manager.fetch().stream().filter(t -> t.isInPlayerList()).map(b -> b.getBukkitEntity()).toList();
+        manager.forEachBot(this::tickBot);
         manager.tickDeathGloats();
     }
 
@@ -262,7 +262,7 @@ public class LegacyAgent extends Agent {
 
         // ~~~~~~~~ Various checks & placing blocks ~~~~~~~~
         blockCheck.tryPreMLG(bot, botLoc);
-        
+
         // Fucks off if it doesn't have a target or is bored
         Entity lastTickTarget = bot.getLastTickTarget() == null ? null : Bukkit.getEntity(bot.getLastTickTarget());
         bot.setLastTickTarget(livingTarget == null ? null : livingTarget.getUniqueId());
@@ -332,7 +332,7 @@ public class LegacyAgent extends Agent {
             // if it's going after an entity, change distance based off of entity's size
             if (livingTarget != null)
                 offset += Math.min(1.2, livingTarget.getWidth() * 0.5);
-            
+
             // Calculate the actual offset (adjective) position
             targetOffset.add(toBot.multiply(offset));
         }
@@ -343,7 +343,7 @@ public class LegacyAgent extends Agent {
         // Also do some debug stuff if it can
         bot.tryUpdateDebugTargetPos(targetOffset);
         bot.trySetDebugTargetPosVisibility(true);
-        
+
         blockCheck.clutch(bot, targetLoc);
 
         fallDamageCheck(bot);
@@ -423,14 +423,14 @@ public class LegacyAgent extends Agent {
                         Location botEyeLoc = botPlayer.getEyeLocation();
                         Location targetEyeLoc = livingTarget == null ? actualUneditedTargetLoc.clone() : livingTarget.getEyeLocation();
                         double distFromTarget = WorldUtils.realDistance(botEyeLoc, targetEyeLoc);
-    
+
                         // Possibly send a chat message if it's near the target but not quite close enough to attack
                         if (distFromTarget > 4.0 && distFromTarget < 25.0 && bot.tickDelay(140)) {
                             bot.trySendChatMessage(new BotChatPrompt(
                                 livingTarget instanceof Player ? BotChatMessageTopic.NearbyPlayer : BotChatMessageTopic.NearbyNonPlayer
                                 , livingTarget), 0.725);
                         }
-    
+
                         if (distFromTarget < 2.75 * bot.getReach() &&
                             (LegacyUtils.checkFreeSpace(botEyeLoc, targetEyeLoc) || //bot.calcLineOfSight(livingTarget)
                             LegacyUtils.checkFreeSpace(botEyeLoc, actualUneditedTargetLoc))) {
@@ -568,13 +568,13 @@ public class LegacyAgent extends Agent {
         }
 
         boolean bothXZ = withinTargetXZ || sameXZ; // checkSide() has to do with bothXZ? why?
-        
+
         // Does most of the checks which include mining only if it's on the ground or some equivalent
         boolean isSturdy = waterGround || bot.isBotOnGround() || onBoat(botPlayer);
 
         boolean handsOccupied = bot.areHandsOccupied();
         boolean blocked = false;
-        
+
         // Block clutches and blocks up fire/lava, and deals with other hazards
         if (!handsOccupied)
             miscellaneousChecks(bot, targetLoc);
@@ -686,7 +686,7 @@ public class LegacyAgent extends Agent {
 
         // ????? idk what this was doing here. I just removed it
         // vel.setY(vel.getY() - Math.random() * 0.05);
-        
+
         bot.setVelButOnlyIfOnGround(vel);
     }
 
@@ -731,7 +731,7 @@ public class LegacyAgent extends Agent {
     public void onFallDamage(BotFallDamageEvent event) {
         // Attempts to water bucket clutch
         Terminator bot = event.getBot();
-        
+
         if (!bot.calcCanFallClutch()) return;
 
         World world = bot.getBukkitEntity().getWorld();
@@ -749,28 +749,28 @@ public class LegacyAgent extends Agent {
             itemType = Material.TWISTING_VINES;
             sound = Sound.BLOCK_WEEPING_VINES_PLACE;
             placeType = itemType;
-            
+
             for (Block block : event.getStandingOn()) {
-            	if (LegacyMats.canPlaceTwistingVines(block)) {
-            		groundLoc = block.getLocation();
-            		break;
-            	}
+                if (LegacyMats.canPlaceTwistingVines(block)) {
+                    groundLoc = block.getLocation();
+                    break;
+                }
             }
         } else {
             itemType = Material.WATER_BUCKET;
             sound = Sound.ITEM_BUCKET_EMPTY;
             placeType = Material.WATER;
-            
+
             for (Block block : event.getStandingOn()) {
-            	if (LegacyMats.canPlaceWater(block, Optional.of(yPos))) {
-            		groundLoc = block.getLocation();
-            		break;
-            	}
+                if (LegacyMats.canPlaceWater(block, Optional.of(yPos))) {
+                    groundLoc = block.getLocation();
+                    break;
+                }
             }
         }
-        
+
         if (groundLoc == null) return;
-        
+
         Location loc = !LegacyMats.shouldReplace(groundLoc.getBlock(), yPos, nether) ? groundLoc.add(0, 1, 0) : groundLoc;
         boolean waterloggable = !nether && loc.getBlock().getBlockData() instanceof Waterlogged;
         boolean waterlogged = waterloggable && ((Waterlogged)loc.getBlock().getBlockData()).isWaterlogged();
@@ -783,11 +783,11 @@ public class LegacyAgent extends Agent {
         {
             bot.punch();
             if (waterloggable) {
-            	Waterlogged data = (Waterlogged)loc.getBlock().getBlockData();
-            	data.setWaterlogged(true);
-            	loc.getBlock().setBlockData(data);
+                Waterlogged data = (Waterlogged)loc.getBlock().getBlockData();
+                data.setWaterlogged(true);
+                loc.getBlock().setBlockData(data);
             } else
-            	loc.getBlock().setType(placeType);
+                loc.getBlock().setType(placeType);
             world.playSound(loc, sound, 1, 1);
 
             // Make sure to set the delay
@@ -803,17 +803,17 @@ public class LegacyAgent extends Agent {
                     Block block = loc.getBlock();
 
                     boolean waterloggedNow = !nether && block.getBlockData() instanceof Waterlogged
-                    	&& ((Waterlogged)block.getBlockData()).isWaterlogged();
+                        && ((Waterlogged)block.getBlockData()).isWaterlogged();
                     if (block.getType() == Material.WATER || waterloggedNow) {
                         bot.look(BlockFace.DOWN);
                         bot.setItem(new ItemStack(Material.WATER_BUCKET));
                         world.playSound(loc, Sound.ITEM_BUCKET_FILL, 1, 1);
                         if (waterloggedNow) {
-                        	Waterlogged data = (Waterlogged)loc.getBlock().getBlockData();
-                        	data.setWaterlogged(false);
-                        	loc.getBlock().setBlockData(data);
+                            Waterlogged data = (Waterlogged)loc.getBlock().getBlockData();
+                            data.setWaterlogged(false);
+                            loc.getBlock().setBlockData(data);
                         } else
-                        	block.setType(Material.AIR);
+                            block.setType(Material.AIR);
                     }
                 }, 5);
             }
@@ -905,7 +905,7 @@ public class LegacyAgent extends Agent {
         double moveSpeed = bot.getMaxAtypicalMovementSpeed();
         if (move.length() > moveSpeed) // you telling me there's no clampLength function!?!!?
             move = move.normalize().multiply(moveSpeed);
-        
+
         // Maybe jump also!
         if (alsoJump && !noJump.contains(botPlayer) && bot.calcCanJump(distFromTarget)) {
             move.setY(bot.getJumpSpeed());
@@ -956,7 +956,7 @@ public class LegacyAgent extends Agent {
         BlockFace dir = player.getFacing();
         LegacyLevel level = null;
         Block get = null;
-        
+
         BoundingBox box = player.getBoundingBox();
         double[] xVals = new double[]{
                 box.getMinX(),
@@ -968,59 +968,59 @@ public class LegacyAgent extends Agent {
                 box.getMaxZ() - 0.01
         };
         List<Location> locStanding = new ArrayList<>();
-    	for (double x : xVals) {
+        for (double x : xVals) {
             for (double z : zVals) {
-            	Location loc = new Location(player.getWorld(), Math.floor(x), npc.getLocation().getBlockY(), Math.floor(z));
-            	if (!locStanding.contains(loc))
-            		locStanding.add(loc);
+                Location loc = new Location(player.getWorld(), Math.floor(x), npc.getLocation().getBlockY(), Math.floor(z));
+                if (!locStanding.contains(loc))
+                    locStanding.add(loc);
             }
-    	}
-    	Collections.sort(locStanding, (a, b) ->
-    		Double.compare(BotUtils.getHorizSqDist(a, player.getLocation()), BotUtils.getHorizSqDist(b, player.getLocation())));
-    	
+        }
+        Collections.sort(locStanding, (a, b) ->
+            Double.compare(BotUtils.getHorizSqDist(a, player.getLocation()), BotUtils.getHorizSqDist(b, player.getLocation())));
+
         // Break potential obstructing walls
-    	for (Location loc : locStanding) {
-    		boolean up = false;
-    		get = loc.getBlock();
-    		if (!LegacyMats.FENCE.contains(get.getType())) {
-    			up = true;
-    			get = loc.add(0, 1, 0).getBlock();
-    			if (!LegacyMats.FENCE.contains(get.getType())) {
-    				get = null;
-    			}
-    		}
-    		
-    		if (get != null) {
-    			int distanceX = get.getLocation().getBlockX() - player.getLocation().getBlockX();
-    			int distanceZ = get.getLocation().getBlockZ() - player.getLocation().getBlockZ();
-    			if (distanceX == 1 && distanceZ == 0) {
-    				if (dir == BlockFace.NORTH || dir == BlockFace.SOUTH) {
-    					npc.faceLocation(get.getLocation());
-    					level = up ? LegacyLevel.EAST : LegacyLevel.EAST_D;
-    				}
-    			} else if (distanceX == -1 && distanceZ == 0) {
-    				if (dir == BlockFace.NORTH || dir == BlockFace.SOUTH) {
-    					npc.faceLocation(get.getLocation());
-    					level = up ? LegacyLevel.WEST : LegacyLevel.WEST_D;
-    				}
-    			} else if (distanceX == 0 && distanceZ == 1) {
-    				if (dir == BlockFace.EAST || dir == BlockFace.WEST) {
-    					npc.faceLocation(get.getLocation());
-    					level = up ? LegacyLevel.SOUTH : LegacyLevel.SOUTH_D;
-    				}
-    			} else if (distanceX == 0 && distanceZ == -1) {
-    				if (dir == BlockFace.EAST || dir == BlockFace.WEST) {
-    					npc.faceLocation(get.getLocation());
-    					level = up ? LegacyLevel.NORTH : LegacyLevel.NORTH_D;
-    				}
-    			}
-    			
-    	        if (level != null) {
-    	            preBreak(npc, player, get, level);
-        	        return level;
-    	        }
-    		}
-    	}
+        for (Location loc : locStanding) {
+            boolean up = false;
+            get = loc.getBlock();
+            if (!LegacyMats.FENCE.contains(get.getType())) {
+                up = true;
+                get = loc.add(0, 1, 0).getBlock();
+                if (!LegacyMats.FENCE.contains(get.getType())) {
+                    get = null;
+                }
+            }
+
+            if (get != null) {
+                int distanceX = get.getLocation().getBlockX() - player.getLocation().getBlockX();
+                int distanceZ = get.getLocation().getBlockZ() - player.getLocation().getBlockZ();
+                if (distanceX == 1 && distanceZ == 0) {
+                    if (dir == BlockFace.NORTH || dir == BlockFace.SOUTH) {
+                        npc.faceLocation(get.getLocation());
+                        level = up ? LegacyLevel.EAST : LegacyLevel.EAST_D;
+                    }
+                } else if (distanceX == -1 && distanceZ == 0) {
+                    if (dir == BlockFace.NORTH || dir == BlockFace.SOUTH) {
+                        npc.faceLocation(get.getLocation());
+                        level = up ? LegacyLevel.WEST : LegacyLevel.WEST_D;
+                    }
+                } else if (distanceX == 0 && distanceZ == 1) {
+                    if (dir == BlockFace.EAST || dir == BlockFace.WEST) {
+                        npc.faceLocation(get.getLocation());
+                        level = up ? LegacyLevel.SOUTH : LegacyLevel.SOUTH_D;
+                    }
+                } else if (distanceX == 0 && distanceZ == -1) {
+                    if (dir == BlockFace.EAST || dir == BlockFace.WEST) {
+                        npc.faceLocation(get.getLocation());
+                        level = up ? LegacyLevel.NORTH : LegacyLevel.NORTH_D;
+                    }
+                }
+
+                if (level != null) {
+                    preBreak(npc, player, get, level);
+                    return level;
+                }
+            }
+        }
 
         switch (dir) {
             case NORTH:
@@ -1034,31 +1034,31 @@ public class LegacyAgent extends Agent {
                     get = get.getLocation().add(0, -2, 0).getBlock();
                     level = LegacyLevel.NORTH_D_2;
                 } else {
-                	Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
-                	if(standing == null)
-                		break;
-                	boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
-                		|| (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
-                		&& (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
-                	if(obstructed) {
-                		Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
-                		if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
-                			//Break standing block
-                			get = standing;
-                			level = LegacyLevel.BELOW;
-                		} else {
-	                		//Break above
-	                		Block above = npc.getLocation().add(0, 2, 0).getBlock();
-	                		Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
-	                		if(!LegacyMats.BREAK.contains(above.getType())) {
-	                			get = above;
-	                            level = LegacyLevel.ABOVE;
-	                		} else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
-	                			get = aboveSide;
-	                            level = LegacyLevel.NORTH_U;
-	                		}
-                		}
-                	}
+                    Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
+                    if(standing == null)
+                        break;
+                    boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
+                        || (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
+                        && (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
+                    if(obstructed) {
+                        Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
+                        if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
+                            //Break standing block
+                            get = standing;
+                            level = LegacyLevel.BELOW;
+                        } else {
+                            //Break above
+                            Block above = npc.getLocation().add(0, 2, 0).getBlock();
+                            Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
+                            if(!LegacyMats.BREAK.contains(above.getType())) {
+                                get = above;
+                                level = LegacyLevel.ABOVE;
+                            } else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
+                                get = aboveSide;
+                                level = LegacyLevel.NORTH_U;
+                            }
+                        }
+                    }
                 }
                 break;
             case SOUTH:
@@ -1072,31 +1072,31 @@ public class LegacyAgent extends Agent {
                     get = get.getLocation().add(0, -2, 0).getBlock();
                     level = LegacyLevel.SOUTH_D_2;
                 } else {
-                	Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
-                	if(standing == null)
-                		break;
-                	boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
-                		|| (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
-                		&& (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
-                	if(obstructed) {
-                		Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
-                		if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
-                			//Break standing block
-                			get = standing;
-                			level = LegacyLevel.BELOW;
-                		} else {
-	                		//Break above
-	                		Block above = npc.getLocation().add(0, 2, 0).getBlock();
-	                		Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
-	                		if(!LegacyMats.BREAK.contains(above.getType())) {
-	                			get = above;
-	                            level = LegacyLevel.ABOVE;
-	                		} else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
-	                			get = aboveSide;
-	                            level = LegacyLevel.SOUTH_U;
-	                		}
-                		}
-                	}
+                    Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
+                    if(standing == null)
+                        break;
+                    boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
+                        || (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
+                        && (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
+                    if(obstructed) {
+                        Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
+                        if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
+                            //Break standing block
+                            get = standing;
+                            level = LegacyLevel.BELOW;
+                        } else {
+                            //Break above
+                            Block above = npc.getLocation().add(0, 2, 0).getBlock();
+                            Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
+                            if(!LegacyMats.BREAK.contains(above.getType())) {
+                                get = above;
+                                level = LegacyLevel.ABOVE;
+                            } else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
+                                get = aboveSide;
+                                level = LegacyLevel.SOUTH_U;
+                            }
+                        }
+                    }
                 }
                 break;
             case EAST:
@@ -1110,31 +1110,31 @@ public class LegacyAgent extends Agent {
                     get = get.getLocation().add(0, -2, 0).getBlock();
                     level = LegacyLevel.EAST_D_2;
                 } else {
-                	Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
-                	if(standing == null)
-                		break;
-                	boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
-                		|| (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
-                		&& (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
-                	if(obstructed) {
-                		Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
-                		if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
-                			//Break standing block
-                			get = standing;
-                			level = LegacyLevel.BELOW;
-                		} else {
-	                		//Break above
-	                		Block above = npc.getLocation().add(0, 2, 0).getBlock();
-	                		Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
-	                		if(!LegacyMats.BREAK.contains(above.getType())) {
-	                			get = above;
-	                            level = LegacyLevel.ABOVE;
-	                		} else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
-	                			get = aboveSide;
-	                            level = LegacyLevel.EAST_U;
-	                		}
-                		}
-                	}
+                    Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
+                    if(standing == null)
+                        break;
+                    boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
+                        || (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
+                        && (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
+                    if(obstructed) {
+                        Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
+                        if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
+                            //Break standing block
+                            get = standing;
+                            level = LegacyLevel.BELOW;
+                        } else {
+                            //Break above
+                            Block above = npc.getLocation().add(0, 2, 0).getBlock();
+                            Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
+                            if(!LegacyMats.BREAK.contains(above.getType())) {
+                                get = above;
+                                level = LegacyLevel.ABOVE;
+                            } else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
+                                get = aboveSide;
+                                level = LegacyLevel.EAST_U;
+                            }
+                        }
+                    }
                 }
                 break;
             case WEST:
@@ -1148,31 +1148,31 @@ public class LegacyAgent extends Agent {
                     get = get.getLocation().add(0, -2, 0).getBlock();
                     level = LegacyLevel.WEST_D_2;
                 } else {
-                	Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
-                	if(standing == null)
-                		break;
-                	boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
-                		|| (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
-                		&& (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
-                	if(obstructed) {
-                		Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
-                		if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
-                			//Break standing block
-                			get = standing;
-                			level = LegacyLevel.BELOW;
-                		} else {
-	                		//Break above
-	                		Block above = npc.getLocation().add(0, 2, 0).getBlock();
-	                		Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
-	                		if(!LegacyMats.BREAK.contains(above.getType())) {
-	                			get = above;
-	                            level = LegacyLevel.ABOVE;
-	                		} else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
-	                			get = aboveSide;
-	                            level = LegacyLevel.WEST_U;
-	                		}
-                		}
-                	}
+                    Block standing = npc.getStandingOn().isEmpty() ? null : npc.getStandingOn().get(0);
+                    if(standing == null)
+                        break;
+                    boolean obstructed = standing.getLocation().getBlockY() == player.getLocation().getBlockY()
+                        || (standing.getLocation().getBlockY() + 1 == player.getLocation().getBlockY()
+                        && (LegacyMats.FENCE.contains(standing.getType()) || LegacyMats.GATES.contains(standing.getType())));
+                    if(obstructed) {
+                        Block belowStanding = standing.getLocation().add(0, -1, 0).getBlock();
+                        if(!LegacyMats.BREAK.contains(belowStanding.getType()) && !LegacyMats.NONSOLID.contains(belowStanding.getType())) {
+                            //Break standing block
+                            get = standing;
+                            level = LegacyLevel.BELOW;
+                        } else {
+                            //Break above
+                            Block above = npc.getLocation().add(0, 2, 0).getBlock();
+                            Block aboveSide = get.getLocation().add(0, 1, 0).getBlock();
+                            if(!LegacyMats.BREAK.contains(above.getType())) {
+                                get = above;
+                                level = LegacyLevel.ABOVE;
+                            } else if(!LegacyMats.BREAK.contains(aboveSide.getType())) {
+                                get = aboveSide;
+                                level = LegacyLevel.WEST_U;
+                            }
+                        }
+                    }
                 }
                 break;
             default:
@@ -1180,7 +1180,7 @@ public class LegacyAgent extends Agent {
         }
 
         if (level == LegacyLevel.EAST_D || level == LegacyLevel.WEST_D || level == LegacyLevel.NORTH_D || level == LegacyLevel.SOUTH_D
-        		|| level == LegacyLevel.EAST_D_2 || level == LegacyLevel.WEST_D_2 || level == LegacyLevel.NORTH_D_2 || level == LegacyLevel.SOUTH_D_2) {
+                || level == LegacyLevel.EAST_D_2 || level == LegacyLevel.WEST_D_2 || level == LegacyLevel.NORTH_D_2 || level == LegacyLevel.SOUTH_D_2) {
             if (get == null ||
                     (LegacyMats.AIR.contains(player.getLocation().add(0, 2, 0).getBlock().getType())
                     && LegacyMats.AIR.contains(get.getLocation().add(0, 2, 0).getBlock().getType())
@@ -1204,16 +1204,16 @@ public class LegacyAgent extends Agent {
         }
 
         if (level != null) {
-        	if (level == LegacyLevel.BELOW) {
+            if (level == LegacyLevel.BELOW) {
                 noJump.add(player);
                 scheduler.runTaskLater(plugin, () -> {
-                	noJump.remove(player);
+                    noJump.remove(player);
                 }, 8);
-                
-        		npc.look(BlockFace.DOWN);
+
+                npc.look(BlockFace.DOWN);
                 tryCenterOnBlock(npc, player, targetLoc, false);
-        	} else if (level == LegacyLevel.ABOVE)
-        		npc.look(BlockFace.UP);
+            } else if (level == LegacyLevel.ABOVE)
+                npc.look(BlockFace.UP);
             preBreak(npc, player, get, level);
         }
 
@@ -1235,7 +1235,7 @@ public class LegacyAgent extends Agent {
             Material m0 = botLoc.getBlock().getType();
             Material m1 = botLoc.clone().add(0, 1, 0).getBlock().getType();
             Material m2 = botLoc.clone().add(0, 2, 0).getBlock().getType();
-            
+
             // If its vertical line is open (and it can't swim there), try to pillar up
             if (!submerged &&
                 LegacyMats.BREAK.contains(m0) && LegacyMats.BREAK.contains(m1) // body needs to be not in substantial blocks (i.e. free to move)
@@ -1258,7 +1258,7 @@ public class LegacyAgent extends Agent {
                 if (!towerList.containsKey(botPlayer)) {
                     towerList.put(botPlayer, botLoc.clone());
                 }
-                
+
                 // Look down but not always if it's just kinda trying to pillar
                 // (always does it if it actually places the block)
                 // if (Math.random() < 0.175)
@@ -1299,7 +1299,7 @@ public class LegacyAgent extends Agent {
                         // bot.attemptPlaceBlock(botLoc.clone().subtract(0, -1, 0), bot.getBuildingBlock(), true);
                     }
                 }
-                
+
                 return false;
 
             }
@@ -1312,12 +1312,12 @@ public class LegacyAgent extends Agent {
                     Block block = bot.getLocation().add(0, 2, 0).getBlock();
                     bot.look(BlockFace.UP);
                     preBreak(bot, botPlayer, block, LegacyLevel.ABOVE);
-    
+
                     // Also try and center itself if it can "walk there"
                     if (bot.isBotOnGround()) {
                         tryCenterOnBlock(bot, botPlayer, targetLoc, false);
                     }
-    
+
                     return true;
                 }
                 // If its head is in a block, try to break out of it
@@ -1327,7 +1327,7 @@ public class LegacyAgent extends Agent {
                     if (block != null && block.getLocation().getBlockY() == botLoc.getBlockY()
                         && !LegacyMats.BREAK.contains(block.getType())) {
                             bot.look(BlockFace.DOWN);
-    
+
                         tryCenterOnBlock(bot, botPlayer, targetLoc, false);
                         preBreak(bot, botPlayer, block, LegacyLevel.BELOW);
                         return true;
@@ -1376,13 +1376,13 @@ public class LegacyAgent extends Agent {
 
         // if there's no blocks in the way of the target, we got no work to do here
         if (LegacyUtils.checkFreeSpace(bot.getLocation(), targetLoc) || LegacyUtils.checkFreeSpace(botPlayer.getEyeLocation(), targetLoc))
-            return false;  
+            return false;
 
         // Try to mine down if we're above the target, standing on a block, and haven't been moving laterally for a bit
         if (bothXZ && bot.getLocation().getBlockY() > targetLoc.getBlockY() + 1) {
             Block block = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
             if (block == null)
-            	return false;
+                return false;
             bot.look(BlockFace.DOWN);
 
             tryCenterOnBlock(bot, botPlayer, targetLoc, false);
@@ -1400,7 +1400,7 @@ public class LegacyAgent extends Agent {
             if (bot.getLocation().getBlockY() > (targetLoc.getBlockY() + 10.0) && WorldUtils.realDistance(a, b) < 10.0) {
                 Block block = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
                 if (block == null)
-                	return false;
+                    return false;
                 bot.look(BlockFace.DOWN);
 
                 tryCenterOnBlock(bot, botPlayer, null, false);
@@ -1421,7 +1421,7 @@ public class LegacyAgent extends Agent {
 
         return false;
     }
-    
+
     private boolean checkObstacles(Terminator bot, Block block, LivingEntity player) {
         if (LegacyMats.OBSTACLES.contains(block.getType()) || isDoorObstacle(block)) {
             preBreak(bot, player, block, LegacyLevel.AT_D);
@@ -1430,11 +1430,11 @@ public class LegacyAgent extends Agent {
 
         return false;
     }
-    
+
     private boolean isDoorObstacle(Block block) {
-    	if (block.getType().data == Door.class)
-    		return true;
-    	return block.getType().data == TrapDoor.class && ((TrapDoor)block.getBlockData()).isOpen();
+        if (block.getType().data == Door.class)
+            return true;
+        return block.getType().data == TrapDoor.class && ((TrapDoor)block.getBlockData()).isOpen();
     }
 
     private boolean checkAt(Terminator bot, Block block, LivingEntity player) {
@@ -1451,7 +1451,7 @@ public class LegacyAgent extends Agent {
         // DON'T BREAK THESE REALLY IMPORTANT ONES!!!
         if (LegacyMats.UNBREAKABLE.contains(block.getType()))
             return;
-        
+
         List<ItemStack> tools = bot.getAllTools();
         ItemStack optimal = new ItemStack(Material.AIR);
         float optimalSpeed = Float.NEGATIVE_INFINITY;
@@ -1532,27 +1532,27 @@ public class LegacyAgent extends Agent {
                     // // in order to cancel it if it is interrupted
                     // Block cur;
                     // if (wrapper.getLevel() == null)
-                    // 	cur = player.getLocation().add(0, 1, 0).getBlock();
+                    //  cur = player.getLocation().add(0, 1, 0).getBlock();
                     // else if (wrapper.getLevel() == LegacyLevel.BELOW)
-                    // 	cur = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
+                    //  cur = bot.getStandingOn().isEmpty() ? null : bot.getStandingOn().get(0);
                     // else
-                    // 	cur = wrapper.getLevel().offset(player.getLocation()).getBlock();
+                    //  cur = wrapper.getLevel().offset(player.getLocation()).getBlock();
                     // // Fix boat clutching while breaking block
                     // // As a side effect, the bot is able to break multiple blocks at once while over lava
                     // // (Boat clutching no longer happens. Unsure what this really does if I'm being honest)
                     // if (cur != null &&
                     //     (wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideUp())
-                    // 	&& bot.getLocation().add(0, -2, 0).getBlock().getType() == Material.LAVA
-                    // 	&& block.getLocation().clone().add(0, 1, 0).equals(cur.getLocation())) {
-                    // 	cur = block;
-                    // 	wrapper.setLevel(wrapper.getLevel().sideDown());
+                    //  && bot.getLocation().add(0, -2, 0).getBlock().getType() == Material.LAVA
+                    //  && block.getLocation().clone().add(0, 1, 0).equals(cur.getLocation())) {
+                    //  cur = block;
+                    //  wrapper.setLevel(wrapper.getLevel().sideDown());
                     // }
                     // if (cur != null &&
                     //     (wrapper.getLevel().isSideAt() || wrapper.getLevel().isSideDown())
-                    // 	&& bot.getLocation().add(0, -1, 0).getBlock().getType() == Material.LAVA
-                    // 	&& block.getLocation().clone().add(0, -1, 0).equals(cur.getLocation())) {
-                    // 	cur = block;
-                    // 	wrapper.setLevel(wrapper.getLevel().sideUp());
+                    //  && bot.getLocation().add(0, -1, 0).getBlock().getType() == Material.LAVA
+                    //  && block.getLocation().clone().add(0, -1, 0).equals(cur.getLocation())) {
+                    //  cur = block;
+                    //  wrapper.setLevel(wrapper.getLevel().sideUp());
                     // }
 
                     // Base cases
@@ -1560,7 +1560,7 @@ public class LegacyAgent extends Agent {
                         //!block.equals(cur) ||
                         block == null || block.isEmpty() ||
                         !block.getType().equals(originalType);
-                    
+
                     // Additional, costlier cases
                     if (!halt) {
                         // just to get to the center of the block, because that's the best estimation here (but not too much I guess?)
@@ -1571,13 +1571,13 @@ public class LegacyAgent extends Agent {
                         Location eye = player.getEyeLocation();
                         double dist = WorldUtils.realDistance(center, eye);
                         halt |= dist > effectiveReach;
-                        
+
                         // Or expensive line of sight check
                         // (but it's kinda buggy so allow adjacent blocks being broken)
                         if (!halt
                             && WorldUtils.realDistance(center, eye.toCenterLocation()) > 1.5
                             && WorldUtils.realDistance(center, player.getLocation().toCenterLocation()) > 1.5)
-                        {   
+                        {
                             halt |= !LegacyUtils.checkFreeSpaceHD(5, player.getEyeLocation(),
                                 block.getLocation().toCenterLocation(), block.getX(), block.getY(), block.getZ());
                         }
@@ -1640,9 +1640,9 @@ public class LegacyAgent extends Agent {
 
                     // There's now other (smarter) checks, but I'll keep this here just in case.
                     if (block.getType() == Material.BARRIER || block.getType() == Material.BEDROCK || block.getType() == Material.END_PORTAL_FRAME
-                    		|| block.getType() == Material.STRUCTURE_BLOCK || block.getType() == Material.STRUCTURE_BLOCK
-                    		|| block.getType() == Material.COMMAND_BLOCK || block.getType() == Material.REPEATING_COMMAND_BLOCK
-                    		|| block.getType() == Material.CHAIN_COMMAND_BLOCK)
+                            || block.getType() == Material.STRUCTURE_BLOCK || block.getType() == Material.STRUCTURE_BLOCK
+                            || block.getType() == Material.COMMAND_BLOCK || block.getType() == Material.REPEATING_COMMAND_BLOCK
+                            || block.getType() == Material.CHAIN_COMMAND_BLOCK)
                         return;
 
                     if (LegacyMats.INSTANT_BREAK.contains(block.getType())) { // instant break blocks
@@ -1785,7 +1785,7 @@ public class LegacyAgent extends Agent {
                             //                        not really sure if this is an emergency.  ^^^
 
                             // Location mlgLoc = place.getLocation(); // literally just unused. okay???
-                        
+
                             bot.attemptPlaceBlock(place.getLocation(), bot.getBuildingBlock(), true);
                         }
                     }
@@ -1812,7 +1812,7 @@ public class LegacyAgent extends Agent {
         //     bot.faceLocation(targetLoc);
         // }
         // ^^^ no reason for this to be here???
-        
+
         if (miningAnim.containsKey(playerNPC)) {
             BukkitRunnable task = miningAnim.get(playerNPC);
             if (task != null) {
@@ -1864,7 +1864,7 @@ public class LegacyAgent extends Agent {
 
         return bot.attack(target);
     }
-    
+
     public EnumTargetGoal getTargetType() {
         return targetType;
     }
@@ -1997,14 +1997,14 @@ public class LegacyAgent extends Agent {
 
     @Override
     public void stopAllTasks() {
-    	super.stopAllTasks();
-    	
-    	Iterator<Entry<Block, Short>> itr = crackList.entrySet().iterator();
-    	while(itr.hasNext()) {
-    		Block block = itr.next().getKey();
+        super.stopAllTasks();
+
+        Iterator<Entry<Block, Short>> itr = crackList.entrySet().iterator();
+        while(itr.hasNext()) {
+            Block block = itr.next().getKey();
             TerminatorPlusPlusAPI.getInternalBridge().sendBlockDestructionPacket(crackList.get(block), block, -1);
             itr.remove();
-    	}
-    	mining.clear();
+        }
+        mining.clear();
     }
 }
