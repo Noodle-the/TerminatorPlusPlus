@@ -65,7 +65,7 @@ public class BotCommand extends CommandInstance {
 
     @Command(
         name = "create",
-        desc = "Create a bot at the position of the executing player.",
+        desc = "Create a bot at an exact position.",
         autofill = "createAutofill"
     )
     public void create(CommandSender sender, @Arg("name") String name, @Arg("skillPoints") int skillPoints,
@@ -169,6 +169,9 @@ public class BotCommand extends CommandInstance {
             return;
         }
         // unfortunately no given max for skill points. might implement something to figure it out though...
+
+        // radius defaults to 0.0 if no argument given
+        radius = radius == 0.0 ? 60.0 : radius < 0.0 ? -radius : radius;
 
         // Randomize location to somewhere kinda nearby
         Location location = WorldUtils.getRandomBlockAboveGround(((Player) sender).getLocation(), radius * 0.8, radius * 1.2, SearchBlockMode.MoveMode());
@@ -328,9 +331,11 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage(ChatUtils.LINE);
             sender.sendMessage(ChatColor.GOLD + "Progression Settings:");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "view/check" + ChatUtils.BULLET_FORMATTED + "View all milestones and resultant current natural spawning difficulty.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "add" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be passed.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "remove" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be revoked.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "add <milestone>" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be passed.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "remove <milestone>" + ChatUtils.BULLET_FORMATTED + "Force a milestone to be revoked.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "reset" + ChatUtils.BULLET_FORMATTED + "Resets all progression milestones.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "giveHead" + ChatUtils.BULLET_FORMATTED + "Gives head item for one of four invasion waves/raid spawning.");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "spawnScriptedFirst" + ChatUtils.BULLET_FORMATTED + "Spawns the first bot of the season which begins natural progression upon death");
             sender.sendMessage(ChatUtils.LINE);
         }
     }
@@ -371,9 +376,28 @@ public class BotCommand extends CommandInstance {
         String arg5 = args.size() < 5 ? null : args.get(4);
         String arg6 = args.size() < 6 ? null : args.get(5);
 
-        if (arg1 == null) { }
+        if (arg1 == null) {
+            sender.sendMessage(ChatUtils.LINE);
+            sender.sendMessage(ChatColor.GOLD + "Spawning Commands:");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "natural" + ChatUtils.BULLET_FORMATTED + "Natural spawning of bots on players");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "troupe" + ChatUtils.BULLET_FORMATTED + "Troupe of bots spawning on a long timer");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "raid" + ChatUtils.BULLET_FORMATTED + "For the player raid event");
+            sender.sendMessage(ChatUtils.LINE);
+        }
         else if (arg1.equalsIgnoreCase("natural")) {
             if (arg2 == null || arg2.length() == 0) {
+                sender.sendMessage(ChatUtils.LINE);
+                sender.sendMessage(ChatColor.GOLD + "Natural Spawning Commands:");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "checkEnabled" + ChatUtils.BULLET_FORMATTED + "Checks enable state of natural spawning");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "enable" + ChatUtils.BULLET_FORMATTED + "Enables natural spawning");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "disable" + ChatUtils.BULLET_FORMATTED + "Disables natural spawning");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "pause" + ChatUtils.BULLET_FORMATTED + "Pauses natural spawning");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "resume" + ChatUtils.BULLET_FORMATTED + "Resumes natural spawning");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addLevels <min-value> [max-value]" + ChatUtils.BULLET_FORMATTED + "Adds value in range to nat spawning level pool for each players");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "checkLevels" + ChatUtils.BULLET_FORMATTED + "Lists nat spawning level values stored for each player");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "checkTimer" + ChatUtils.BULLET_FORMATTED + "Prints time since natural progression begun");
+                sender.sendMessage(ChatUtils.LINE);
+            } else if (arg2.equalsIgnoreCase("checkEnabled")) {
                 var ns = TerminatorPlusPlus.getInstance().getManager().getNatSpawner();
                 sender.sendMessage("Natural spawning is " +
                     (ns.isNatSpawningEnabled()
@@ -483,12 +507,20 @@ public class BotCommand extends CommandInstance {
                     " mins" + ChatColor.RESET + ".");
             }
         } else if (arg1.equalsIgnoreCase("troupe")) {
-            if (arg2 == null) { }
+            if (arg2 == null) {
+                sender.sendMessage(ChatUtils.LINE);
+                sender.sendMessage(ChatColor.GOLD + "Troupe Spawning Commands:");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "check" + ChatUtils.BULLET_FORMATTED + "Checks time remaining until next troupe");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "setTime <minutes>" + ChatUtils.BULLET_FORMATTED + "Sets time until next troupe");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "spawnNow" + ChatUtils.BULLET_FORMATTED + "Spawns a troupe (equivalent to setMins 0)");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "resetTimer" + ChatUtils.BULLET_FORMATTED + "Resets the troupe timer back to its natural start");
+                sender.sendMessage(ChatUtils.LINE);
+            }
             else if (arg2.equalsIgnoreCase("check")) {
                 int ticksLeft  = TerminatorPlusPlus.getInstance().getManager().getNatSpawner().tickTilNextTroupe();
                 sender.sendMessage("Troupe timer remaining: " + ChatColor.GOLD +
                     String.format("%.2f", ticksLeft / 20.0 / 60.0) + " minutes" + ChatColor.RESET + " from now.");
-            } else if (arg2.equalsIgnoreCase("setMins")) {
+            } else if (arg2.equalsIgnoreCase("setTime")) {
                 double mins = -1.0;
                 try {
                     mins = Double.parseDouble(arg3);
@@ -511,7 +543,16 @@ public class BotCommand extends CommandInstance {
                     String.format("%.2f", ticksLeft / 20.0 / 60.0) + " minutes" + ChatColor.RESET + " from now.");
             }
         } else if (arg1.equalsIgnoreCase("raid")) {
-            if (arg2 == null) { }
+            if (arg2 == null) {
+                sender.sendMessage(ChatUtils.LINE);
+                sender.sendMessage(ChatColor.GOLD + "Player Raid Spawning Commands:");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "check" + ChatUtils.BULLET_FORMATTED + "Lists info about all active raids");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "initiate" + ChatUtils.BULLET_FORMATTED + "Starts a new raid at the current position");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "reset" + ChatUtils.BULLET_FORMATTED + "Preemptively ends all active raids");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "glow" + ChatUtils.BULLET_FORMATTED + "Apply the glow effect to all alive raid bots");
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "fakeSpawn <player>" + ChatUtils.BULLET_FORMATTED + "Spawns a wave 5 bot identical to that in the season (for recreation shots)");
+                sender.sendMessage(ChatUtils.LINE);
+            }
             else if (arg2.equalsIgnoreCase("check")) {
                 var raids = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner().getOngoingRaids();
                 sender.sendMessage(ChatUtils.LINE);
@@ -623,6 +664,7 @@ public class BotCommand extends CommandInstance {
             output.add("raid");
         } else if (args.length == 3) {
             if (args[1].equalsIgnoreCase("natural")) {
+                output.add("checkEnabled");
                 output.add("enable");
                 output.add("disable");
                 output.add("pause");
@@ -639,7 +681,7 @@ public class BotCommand extends CommandInstance {
                 output.add("fakeSpawn");
             } else if (args[1].equalsIgnoreCase("troupe")) {
                 output.add("check");
-                output.add("setMins");
+                output.add("setTime");
                 output.add("spawnNow");
                 output.add("resetTimer");
             }
@@ -662,7 +704,7 @@ public class BotCommand extends CommandInstance {
                     output.add(name);
                 }
             } else if (args[1].equalsIgnoreCase("troupe")
-                && args[2].equalsIgnoreCase("setMins")) {
+                && args[2].equalsIgnoreCase("setTime")) {
                 output.add("0.5");
                 output.add("5.0");
                 output.add("10.0");
@@ -711,6 +753,7 @@ public class BotCommand extends CommandInstance {
                     + " mins/" + String.format("%.2f", bot.getDespawnTime() / 60.0);
                 String strTemp = ChatColor.RED + bot.getBotTemperment().name();
                 String strPan = ChatColor.BLUE + bot.getBotPanache().name();
+                String strPer = ChatColor.GOLD + bot.getChatPersonality().name();
 
                 sender.sendMessage(ChatUtils.LINE);
                 sender.sendMessage(ChatColor.GREEN + botName);
@@ -721,6 +764,7 @@ public class BotCommand extends CommandInstance {
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Level of Detail: " + strLOD + ChatColor.RESET + "; Despawn Timer: " + strDsp);
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Temperment: " + strTemp);
                 sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Panache: " + strPan);
+                sender.sendMessage(ChatUtils.BULLET_FORMATTED + "Chat Personality: " + strPer);
                 sender.sendMessage(ChatUtils.LINE);
             } catch (Exception e) {
                 sender.sendMessage(ChatUtils.EXCEPTION_MESSAGE);
@@ -841,7 +885,7 @@ public class BotCommand extends CommandInstance {
                 int debugLevel = Integer.parseInt(arg2.trim());
                 if (debugLevel < 0) debugLevel = 0;
                 TerminatorPlusPlus.setDebugVerbosity(debugLevel);
-                sender.sendMessage("Debug versbosity set to level " + debugLevel + ".");
+                sender.sendMessage("Debug verbosity set to level " + debugLevel + ".");
             }
             catch (NumberFormatException e) {
                 sender.sendMessage("Verbosity argument \"" + arg2 + "\" is not a valid integer.");
@@ -894,7 +938,7 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "talkingBots" + ChatUtils.BULLET_FORMATTED + "Whether/in what way bots send messages (disabled, in chat, or above their heads).");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "coloredChat" + ChatUtils.BULLET_FORMATTED + "Whether bot & player message contents in chat are colorful.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "advancementMessagesRanged" + ChatUtils.BULLET_FORMATTED + "Whether bot advancement notifications are range-limited (must intercept all normal advancement messages)");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "advancementMessagesRanged" + ChatUtils.BULLET_FORMATTED + "Whether bot advancement notifications are range-limited (intercepts all normal advancement messages)");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addplayerlist" + ChatUtils.BULLET_FORMATTED + "Adds newly spawned bots to the player list. This allows the bots to be affected by player selectors like @a and @p.");
             sender.sendMessage(ChatUtils.LINE);
         }

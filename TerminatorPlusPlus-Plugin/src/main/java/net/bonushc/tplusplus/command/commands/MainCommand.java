@@ -56,7 +56,7 @@ public class MainCommand extends CommandInstance {
         message.append(ChatUtils.LINE + "\n");
         message.append(ChatColor.GOLD + pluginName + ChatColor.GRAY + " [v" + TerminatorPlusPlus.getVersion() + "]\n");
         message.append("\nPlugin Information:\n");
-        message.append(ChatUtils.BULLET_FORMATTED + "Authors" + ChatUtils.BULLET_FORMATTED + ChatColor.DARK_PURPLE
+        message.append(ChatUtils.BULLET_FORMATTED + "Authors" + ChatUtils.BULLET_FORMATTED + ChatColor.LIGHT_PURPLE
             + "Noodle (++ Additions)" + ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "HorseNuggets (Original)\n");
         message.append("\n");
         message.event((ClickEvent) null);
