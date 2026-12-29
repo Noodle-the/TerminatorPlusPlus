@@ -22,4 +22,5 @@ public interface NaturalSpawner {
 
     public void initiatePlayerRaid(Location center);
     public void resetPlayerRaids();
+    public void fastForwardPlayerRaids();
 }

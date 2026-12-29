@@ -326,6 +326,12 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
         this.currentRaids.clear();
     }
 
+    @Override
+    public void fastForwardPlayerRaids() {
+        for (var raid : this.currentRaids)
+            raid.fastForward();
+    }
+
     public int getProgTimer() {
         return this.progTimer;
     }
@@ -1021,8 +1027,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTMwNzY0MSwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS84MjhkOGI5NDQwZjI0NTIzMmE0ODk2NmI2ZWMzNzRiODg0YmZiMGNjMTk5OTlhZTViNDA0ZDBjNGZkYTFkZGUxIgogICAgfQogIH0KfQ==",
                 "wZ/SvYAufIZgfzXXyjBU3AvERQCHQMUoEsheu1yCrzH7b4IFFQ0T1nIPpf3sSodsq0sNNaoQvwufiHpvtrk8PO/dM9V8WPRnvDM4/Xc7Vbed37gWHUQrEYjEkHtwFpUNLIFZnxzhBHtevBfWmV/wOqkTLNfok3Hex3LTYHKY8k15TY61c0jGCC8I8fzBQ4xrCYtJjq4d/oYwcPGzrKlD7ZXK3GGbRwy1WnlbLcBOpq/Ao3m28l2oggoAsk8po5KWGZVRJlxrXF+6v64wAgwEfvaVdcVSy36yuFqY2FrNuk+Brzvw/dclfYKR6bJv6X3uli3auoJ4ZD0Us4b/wxK5feJlV4giaxaYivN0eFH8g72ujyKX76yTwIX+Hm5jdFPe5tWPauFZvFrvBfw6UCnDwGrnDiKA8wmDh7Sgcm9KQ7MJnq3tNVAaLNOKRkWSux0ycZvdnyp/1ZFonzopWPExXMYLmnoJ2+l//ln7Lf3eEYvd+qotS3AJVFDAvJ5lNczVnR4M3FTvoONLFdzIAz22x/UyrTxO2qMa5NtJz37ANtosEHHwhMR73W2J32ngAdV3cHoZgo2FkpI9Eaw36+GiOBAzVui9LbL5C9yG609paJKkHVmmwzBHc7J6ho/Ars8gkcSlUWQiso4vZjpD3BsIyQLzyfY6JChwxB6qP3GOxtc="
             },
-            4, 1, 50.0, 70.0, false, 25, 30,
-            new Bot.StatSpecification(8, 0, 3, 2, 6)
+            5, 1, 50.0, 70.0, false, 29, 34,
+            new Bot.StatSpecification(8, 0, 3, 2, 6, false)
         ),
         new SpecialHeadData(
             NamingHelper.NAM_NAP,
@@ -1031,8 +1037,8 @@ public class NaturalBotSpawner implements NaturalSpawner, Listener {
                 "ewogICJ0aW1lc3RhbXAiIDogMTc0MTk4NTQ0Mjc2NiwKICAicHJvZmlsZUlkIiA6ICI4NTBmM2M3NTFlYzA0ZmY4YTgzZDk5MWEyZWI2N2FlNiIsCiAgInByb2ZpbGVOYW1lIiA6ICJJbl9Ob19SZWxhdGlvbiIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS84NzExMjlhYWE5YmJiMTc1ZDdlMWNmZWUwMzgxMTE1ZWZjN2U3Yjc5ZGM4YTczNjNlYTYzOGI4MjcxNGJiMTAzIgogICAgfQogIH0KfQ==",
                 "Lhcpn1Jj28HC8FDqkSD0U2IMBz43r96oxGxIaPHtk5VMkr3ammNQbfCQsk72Xcnj2EwDyW1FdHZKO74joY4g97KhHVeus/R10eYm6IwCJBir7uS6nyUZoldvsqkApysl2uBNOrwOa5KzBIJIAK4jb+3XQhyxvMfrzsYHtgHYMNhV2XTi0ZD7rvZL6gniZqYL5EO7UTHpYhag9BRP5OENREBZ0McHpc3zm8wDZp8+gnMhWzOqW1aKXARnET3q31Kp1jjATORNM9aM0Q4MKRffl3z7/d+/yc4QF+QjiOAXcHXsLa+bRhu+qkpihRNNf08+My38rgDKThP1Eyh6hmF1VBDcd1l4u9JaPkZjfN1yhq76RdO4Nj1R5/zspqnbhHADd/o1rDZ5/zwwYOsffOIQl8kBr02Z5cSaEwRKOo0et5N776rJHj+xIgNYyq8/KudgvZXxLsGyWuBu1eDWY8cHcho7/CeMN2JRxqxe5Wv5927X2x8LJ9VbOWGcJTFTW3bQYX4hPcf4plV38ay55T5KvgxyMTq+GURpEBEDbmX1I/dRSiTV9mAE1PJoBy5p44cuIqk1DCdbDRq9mozYCOYt1HC30xBECoTyWbbIiEiKi8nei0lKoxy4S132mAFIzPGkSlZ4zAkO5O0P+mqX6A+LCdx/fHyqv3QaIWxARCUS72Y="
             },
-            4, 1, 45.0, 60.0, false, 30, 35,
-            new Bot.StatSpecification(9, 0, 4, 3, 7, 11, -1, -1, -1, -1)
+            5, 1, 45.0, 60.0, false, 34, 39,
+            new Bot.StatSpecification(9, 0, 4, 3, 7, 11, -1, -1, -1, -1, false)
         )
     );
     public static ItemStack generateSpecialHead(int id) {

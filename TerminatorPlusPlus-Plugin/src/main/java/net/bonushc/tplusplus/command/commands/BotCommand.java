@@ -581,8 +581,12 @@ public class BotCommand extends CommandInstance {
                 }
             } else if (arg2.equalsIgnoreCase("reset")) {
                 var natSpawner = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner();
-                sender.sendMessage("Resetting all " + natSpawner.getOngoingRaids().size() + " player raids.");
+                sender.sendMessage("Resetting all " + natSpawner.getOngoingRaids().size() + " player raid(s).");
                 natSpawner.resetPlayerRaids();
+            } else if (arg2.equalsIgnoreCase("fastforward")) {
+                var natSpawner = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner();
+                sender.sendMessage("Fast forwarding all " + natSpawner.getOngoingRaids().size() + " player raid(s).");
+                natSpawner.fastForwardPlayerRaids();
             } else if (arg2.equalsIgnoreCase("glow")) {
                 var natSpawner = TerminatorPlusPlus.getInstance().getManager().getNatBotSpawner();
                 int count = 0;
@@ -642,7 +646,7 @@ public class BotCommand extends CommandInstance {
                                         Temperment.Aggressive, Panache.Normal, true,
                                         new StatSpecification(0, 0, 0, 0, 0, -1, -1, -1, -1, -1,
                                             details.helmet, details.chestplate, details.leggings, details.boots, details.sword,
-                                            null, null, null, null));
+                                            null, null, null, null, false));
 
                                     for (var bot : addedBots) { bot.setBaseTalkativeness(0.0); }
                                     finalLoc.getWorld().strikeLightningEffect(finalLoc);
@@ -677,6 +681,7 @@ public class BotCommand extends CommandInstance {
                 output.add("check");
                 output.add("initiate");
                 output.add("reset");
+                output.add("fastforward");
                 output.add("glow");
                 output.add("fakeSpawn");
             } else if (args[1].equalsIgnoreCase("troupe")) {

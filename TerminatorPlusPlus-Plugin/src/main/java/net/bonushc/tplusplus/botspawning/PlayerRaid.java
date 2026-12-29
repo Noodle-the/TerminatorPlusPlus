@@ -114,36 +114,36 @@ public class PlayerRaid {
         }
     }
     protected static final List<WaveData> WAVES = List.of(
-        new WaveData(20, 0, 6,
+        new WaveData(30, 2, 8,
             0.0, 70.0,
             Color.WHITE, TextColor.color(0xFFFFFF),
             WaveWeather.Clear, 0.0,
             20 * 30, 20 * 12, 15_000L,
-            new StatSpecification(0, 0, 0, 1, 1)),
-        new WaveData(16, 8, 15,
+            new StatSpecification(0, 0, 0, 1, 1, 2, -1, -1, -1, -1)),
+        new WaveData(22, 10, 17,
             90.0, 70.0,
             Color.YELLOW, TextColor.color(0xEFF254),
             WaveWeather.Clear, 0.0,
             20 * 20, 20 * 12, 16_500L,
-            new StatSpecification(1, 0, 0, 2, 3)),
-        new WaveData(12, 16, 24,
+            new StatSpecification(1, 0, 0, 2, 3, 5, -1, -1, -1, -1)),
+        new WaveData(16, 18, 26,
             -90.0, 70.0,
             Color.BLUE, TextColor.color(0x00B7EC),
             WaveWeather.Rain, 0.3,
             20 * 20, 20 * 12, 18_000L,
-            new StatSpecification(5, 0, 0, 2, 4)),
-        new WaveData(10, 25, 31,
+            new StatSpecification(5, 0, 0, 2, 4, 8, -1, -1, -1, -1)),
+        new WaveData(12, 26, 32,
             180.0, 70.0,
             Color.PURPLE, TextColor.color(0x844DCC),
             WaveWeather.Storm, 1.0,
             20 * 20, 20 * 12, 19_500L,
-            new StatSpecification(7, 0, 0, 3, 5)),
-        new WaveData(8, 39, 45,
+            new StatSpecification(7, 0, 0, 3, 5, 10, -1, -1, -1, -1)),
+        new WaveData(8, 43, 48,
             35.0,
             Color.RED, TextColor.color(0xFF5555),
             WaveWeather.Storm, 1.8,
             20 * 20, 20 * 16, 21_000L,
-            new StatSpecification(8, 0, 0, 4, 6))
+            new StatSpecification(11, 0, 0, 4, 6, false))
     );
     protected static final int WAVE_COUNT = WAVES.size();
     public static final NamePair[] FINAL_ROUND_NAMES = new NamePair[] {
@@ -738,6 +738,13 @@ public class PlayerRaid {
             appliedAnything = true;
         }
         return appliedAnything;
+    }
+
+    public void fastForward() {
+        if (this.warmupTimer != 0)
+            this.warmupTimer = 1;
+        else
+            this.ticksIntoWave += 10000;
     }
 
     public void completeRaid() {

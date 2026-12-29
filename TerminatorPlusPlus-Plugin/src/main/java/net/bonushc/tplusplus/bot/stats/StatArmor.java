@@ -52,11 +52,13 @@ public class StatArmor extends BotItemStat {
     private ItemStack overrideChestplate = null;
     private ItemStack overrideLeggings = null;
     private ItemStack overrideBoots = null;
+    private boolean canDowngradeForBuffs = true;
 
     public void setOverrideHelmet(ItemStack item)       { this.overrideHelmet = item; }
     public void setOverrideChestplate(ItemStack item)   { this.overrideChestplate = item; }
     public void setOverrideLeggings(ItemStack item)     { this.overrideLeggings = item; }
     public void setOverrideBoots(ItemStack item)        { this.overrideBoots = item; }
+    public void setCanDowngradeForBuffs(boolean val)    { this.canDowngradeForBuffs = val; }
 
     public void generateArmor(Terminator bot, boolean wantsToBeInvis) {
         Random rand = new Random();
@@ -64,24 +66,25 @@ public class StatArmor extends BotItemStat {
         
         // Generate which armor pieces will actually be worn
         boolean genHelmet = true, genChestplate = true, genLeggings = true, genBoots = true;
-        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.2f)) {
+        if (canDowngradeForBuffs && (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.2f))) {
             genHelmet = false;
             effectiveLevel += 1;
         }
-        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f)) {
+        if (canDowngradeForBuffs && (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f))) {
             genLeggings = false;
             effectiveLevel += 1; // should be like 1.5 but we're working with ints here
         }
-        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f)) {
+        if (canDowngradeForBuffs && (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 1 && rand.nextFloat() < 0.15f))) {
             genBoots = false;
             effectiveLevel += 1;
         }
-        if (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 2 && rand.nextFloat() < 0.1f)) {
+        if (canDowngradeForBuffs && (wantsToBeInvis || (effectiveLevel <= MAX_LEVEL - 2 && rand.nextFloat() < 0.1f))) {
             genChestplate = false;
             effectiveLevel += 2;
         }
 
         // Do some extra stuff if we have enough free points & roll the chance
+        // (this isn't considered a "downgrade for buffs" because it's fun if it happens in the raid)
         if (effectiveLevel >= 2 && rand.nextFloat() < 0.07f) {
             // go down 1.5 full armor levels to get a totem
             effectiveLevel = Math.max(effectiveLevel - 3, 0); // intentionally gives grace factor of 1

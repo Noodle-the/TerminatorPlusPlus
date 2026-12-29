@@ -234,12 +234,21 @@ public class Bot extends ServerPlayer implements Terminator {
         public final ItemStack overrideAxe;
         public final ItemStack overrideShovel;
         public final ItemStack overrideHoe;
+        public final boolean canArmorDownGradeForBuffs;
         public StatSpecification(int minArmor, int minConstitution,
             int minMobility, int minOffense, int minToolsAndWeapons)
         {
             this(minArmor, minConstitution,
                 minMobility, minOffense, minToolsAndWeapons,
-                -1, -1, -1, -1, -1);
+                -1, -1, -1, -1, -1, true);
+        }
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons,
+            boolean canArmorDownGradeForBuffs)
+        {
+            this(minArmor, minConstitution,
+                minMobility, minOffense, minToolsAndWeapons,
+                -1, -1, -1, -1, -1, canArmorDownGradeForBuffs);
         }
         public StatSpecification(int minArmor, int minConstitution,
             int minMobility, int minOffense, int minToolsAndWeapons,
@@ -251,7 +260,21 @@ public class Bot extends ServerPlayer implements Terminator {
                 maxArmor, maxConstitution, maxMobility,
                 maxOffense, maxToolsAndWeapons,
                 null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, true);
+        }
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons,
+            int maxArmor, int maxConstitution,
+            int maxMobility, int maxOffense, int maxToolsAndWeapons,
+            boolean canArmorDownGradeForBuffs)
+        {
+            this(minArmor, minConstitution,
+                minMobility, minOffense, minToolsAndWeapons,
+                maxArmor, maxConstitution, maxMobility,
+                maxOffense, maxToolsAndWeapons,
+                null, null, null, null, null,
+                null, null, null, null,
+                canArmorDownGradeForBuffs);
         }
         public StatSpecification(int minArmor, int minConstitution,
             int minMobility, int minOffense, int minToolsAndWeapons,
@@ -262,6 +285,26 @@ public class Bot extends ServerPlayer implements Terminator {
             ItemStack overrideSword, ItemStack overridePick,
             ItemStack overrideAxe, ItemStack overrideShovel,
             ItemStack overrideHoe)
+        {
+            this(minArmor, minConstitution,
+                minMobility, minOffense, minToolsAndWeapons,
+                maxArmor, maxConstitution, maxMobility,
+                maxOffense, maxToolsAndWeapons,
+                overrideHelmet, overrideChestplate,
+                overrideLeggings, overrideBoots,
+                overrideSword, overridePick,
+                overrideAxe, overrideShovel,
+                overrideHoe, true);
+        }
+        public StatSpecification(int minArmor, int minConstitution,
+            int minMobility, int minOffense, int minToolsAndWeapons,
+            int maxArmor, int maxConstitution,
+            int maxMobility, int maxOffense, int maxToolsAndWeapons,
+            ItemStack overrideHelmet, ItemStack overrideChestplate,
+            ItemStack overrideLeggings, ItemStack overrideBoots,
+            ItemStack overrideSword, ItemStack overridePick,
+            ItemStack overrideAxe, ItemStack overrideShovel,
+            ItemStack overrideHoe, boolean canArmorDownGradeForBuffs)
         {
             this.minArmor = minArmor;
             this.minConstitution = minConstitution;
@@ -282,6 +325,7 @@ public class Bot extends ServerPlayer implements Terminator {
             this.overrideAxe = overrideAxe;
             this.overrideShovel = overrideShovel;
             this.overrideHoe = overrideHoe;
+            this.canArmorDownGradeForBuffs = canArmorDownGradeForBuffs;
         }
         public int minSum() {
             return minArmor + minConstitution +
@@ -485,6 +529,7 @@ public class Bot extends ServerPlayer implements Terminator {
             bot.statArmor.setOverrideChestplate(statSpecs.overrideChestplate);
             bot.statArmor.setOverrideLeggings(statSpecs.overrideLeggings);
             bot.statArmor.setOverrideBoots(statSpecs.overrideBoots);
+            bot.statArmor.setCanDowngradeForBuffs(statSpecs.canArmorDownGradeForBuffs);
             bot.statConstitution.setLevel(statSpecs.minConstitution);
             bot.statMobility.setLevel(statSpecs.minMobility);
             bot.statOffense.setLevel(statSpecs.minOffense);

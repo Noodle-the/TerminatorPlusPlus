@@ -65,7 +65,7 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
         - `remove <milestone>`: force a milestone to be revoked (allows repeating head invasion events)
         - `reset`: resets all progression milestones
         - `view` or `check`: view all milestones and resultant current natural spawning difficulty
-        - `giveHead <index>` (index in [0,3]): gives head item for one of four invasion waves/raid spawning
+        - `giveHead <index>` (index in [1,4]): gives head item for one of four invasion waves/raid spawning
     - `spawning`: subtree of commands related to the ways bots spawn through non-command methods
         - `natural`: the natural bots that spawn near player over time
             - `checkEnabled`: checks enable state of natural spawning
@@ -85,6 +85,7 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
             - `check`: lists info about all active raids
             - `initiate`: starts a new raid at the current position
             - `reset`: preemptively ends all active raids
+            - `fastforward`: skips warmup timer/bot spawning of all active raids
             - `glow`: apply the glow effect to all alive raid bots (if they somehow get lost)
             - `fakeSpawn <player>`: spawns a wave 5 bot identical to those spawned the season (for recreation shots)
     - `settings`: subtree of commands which edit plugin/bot behavior. enter only a setting name to get its value
