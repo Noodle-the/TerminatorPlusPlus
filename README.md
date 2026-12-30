@@ -56,16 +56,16 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
     - *Main command tree for spawning/reading/writing bot info*
     - `reset`: kills all living bots
     - `create <name> <skillPoints> [temperament] [panache] [location]`: creates a bot at the given location with the given specifications
-    - `createNearby <skillPoints> [temperament] [panache]`: spawns a bot in a more natural way, with a random name, within in an approximate radius around the player
+    - `createNearby <skillPoints> [radius=60] [temperament] [panache]`: spawns a bot in a more natural way, with a random name, within in an approximate radius around the player
     - `info <bot-name>`: displays all info of specified bot
     - `count [total|separate]`: counts and lists living bots, both loaded & unloaded
     - `progression`: subtree of commands related to difficulty/player progression
         - `spawnScriptedFirst`: spawns the first bot of the season which begins natural progression upon death
+        - `giveHead <index>` (index in [1,4]): gives head item for one of four invasion waves/raid spawning
         - `add <milestone>`: force a milestone to be passed
         - `remove <milestone>`: force a milestone to be revoked (allows repeating head invasion events)
         - `reset`: resets all progression milestones
         - `view` or `check`: view all milestones and resultant current natural spawning difficulty
-        - `giveHead <index>` (index in [1,4]): gives head item for one of four invasion waves/raid spawning
     - `spawning`: subtree of commands related to the ways bots spawn through non-command methods
         - `natural`: the natural bots that spawn near player over time
             - `checkEnabled`: checks enable state of natural spawning
@@ -73,7 +73,8 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
             - `disable`: disables natural spawning
             - `pause`: pauses natural spawning
             - `resume`: resumes natural spawning
-            - `addLevels <min-value> [max-value]`: adds value in range to nat spawning level pool for each players
+            - `rate [multiplier]`: gets/sets spawnrate multiplier (default is 1)
+            - `addLevels <min-value> [max-value=min-value]`: adds value in range to nat spawning level pool for each players
             - `checkLevels`: lists nat spawning level values stored for each player
             - `checkTimer`: prints time since natural progression begun
         - `troupe`: large groups of bots that spawn over large intervals
@@ -88,7 +89,7 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
             - `fastforward`: skips warmup timer/bot spawning of all active raids
             - `glow`: apply the glow effect to all alive raid bots (if they somehow get lost)
             - `fakeSpawn <player>`: spawns a wave 5 bot identical to those spawned the season (for recreation shots)
-    - `settings`: subtree of commands which edit plugin/bot behavior. enter only a setting name to get its value
+    - `settings`: subtree of commands which edit plugin/bot behavior. Enter only a setting name to get its value
         - `debugverbosity [int]` (default 0): checks/updates level of debug logging/info given. 0 is none
         - `talkingBots [Disabled|Chat|AboveHead|Both]` (default Both): whether/in what way bots send messages
         - `coloredChat [boolean]` (default true): whether bot & player message contents in chat are colorful
