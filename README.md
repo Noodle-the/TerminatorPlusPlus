@@ -1,6 +1,6 @@
 # Terminator Plus Plus
 
-A server-side Paper plugin (for 1.21.1) which creates complex, human-like fake players, both funny and dangerous, to aid and hunt the players. Ties into natural game progression and controllable via commands. Made by  Made for Season 10 of the YouTube series [**Bonus HC**](https://youtu.be/R4abWNq1Uso) by [**Nappy3**](https://www.youtube.com/channel/UCTQoeyv1Mn8q43z2HZrRjUg). Forked and heavily modified by [**Noodle**](https://github.com/Noodle-the) from the existing plugin [TerminatorPlus](https://github.com/HorseNuggets/TerminatorPlus).
+A server-side Paper plugin (for 1.21.1) which creates complex, human-like fake players, both funny and dangerous, to aid and hunt the players. Ties into natural game progression and controllable via commands. Made for Season 10 of the YouTube series [**Bonus HC**](https://youtu.be/R4abWNq1Uso) by [**Nappy3**](https://www.youtube.com/channel/UCTQoeyv1Mn8q43z2HZrRjUg). Forked and heavily modified by [**Noodle**](https://github.com/Noodle-the) from the existing plugin [TerminatorPlus](https://github.com/HorseNuggets/TerminatorPlus).
 
 ## Features
 
@@ -17,7 +17,8 @@ A server-side Paper plugin (for 1.21.1) which creates complex, human-like fake p
 - Custom progression goals with invasion-based mini-bosses and a climactic five-wave player raid
 - Endless behavior, messages, and secrets so the bots always feel alive
 - Command interface to customize bot spawning, behavior, and more
-Note: bot entities & progression are not saved on server restart
+
+*Note: bot entities & progression are not saved on server restart*
 
 ## Installation
 
@@ -61,8 +62,8 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
     - `count [total|separate]`: counts and lists living bots, both loaded & unloaded
     - `progression`: subtree of commands related to difficulty/player progression
         - `spawnScriptedFirst`: spawns the first bot of the season which begins natural progression upon death
-        - `giveHead <index>` (index in [1,4]): gives head item for one of four invasion waves/raid spawning
-        - `add <milestone>`: force a milestone to be passed
+        - `giveHead <index>` (index in [1,4]): gives head item used for progression. Breaking these heads once placed initiates an invasion, and once all four are beaten placing the heads in a diamond facing out starts a player raid
+        - `add <milestone>`: force a milestone to be passed. Milestones dictate bot spawning/difficulty and if progression events can occur
         - `remove <milestone>`: force a milestone to be revoked (allows repeating head invasion events)
         - `reset`: resets all progression milestones
         - `view` or `check`: view all milestones and resultant current natural spawning difficulty
@@ -108,7 +109,7 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
 - Testing Help/"Ideas Guy": [Nappy3](https://www.youtube.com/channel/UCTQoeyv1Mn8q43z2HZrRjUg)
 - Original Plugin: [Evan Yu](https://github.com/Badbird5907) & [HorseNuggets](https://github.com/horsenuggets)
 
-All work on this plugin was done manually, by humans. These goofy bots are the only AI worth keeping around!
+All work on this plugin was done manually, by humans. These goofy bots are the only AI worth keeping around! The code is kind of a mess (re: the 5k line behemoth  [Bot.java](https://github.com/Noodle-the/TerminatorPlusPlus/blob/main/TerminatorPlusPlus-Plugin/src/main/java/net/bonushc/tplusplus/bot/Bot.java)) because of feature creep and since it's built off a (no offense) sometimes arcane and minimally documented base. Poke around anyway! I'm very proud of what I made here.
 
 ## License
 
