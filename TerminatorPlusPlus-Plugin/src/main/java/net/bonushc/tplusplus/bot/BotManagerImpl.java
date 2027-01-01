@@ -463,8 +463,9 @@ public class BotManagerImpl extends BotManager implements Listener {
                 for (Player p : player.getLocation().getNearbyPlayers(
                     TerminatorPlusPlus.PROXIMITY_CHAT_DISTANCE_PLAYERS))
                 {
-                    // (ghosts can only send messages to ghosts)
-                    if (!isGhost || p.getGameMode() == GameMode.SPECTATOR)
+                    // (if enabled, ghosts can only send messages to ghosts)
+                    if (!TerminatorPlusPlus.areSpectatorMessagesLocal()
+                        || !isGhost || p.getGameMode() == GameMode.SPECTATOR)
                         p.sendMessage(finalChatMessage);
                 }
             });

@@ -95,6 +95,7 @@ Below is information on (most) of the commands the plugin adds. Sub-commands sor
         - `talkingBots [Disabled|Chat|AboveHead|Both]` (default Both): whether/in what way bots send messages
         - `coloredChat [boolean]` (default true): whether bot & player message contents in chat are colorful
         - `advancementMessagesRanged [boolean]` (default true): whether bot advancement notifications are range-limited like chat messages
+        - `spectatorLocalChat [boolean]` (default false): whether spectator messages are only seen by other spectators
         - `addplayerlist [boolean]` (default false): adds newly spawned bots to the player list; allows the bots to be affected by selectors \@a and \@p but also includes them in the server's player cap
     - `skin`: subtree of commands to manage the cache of MC skins the bots use
         - `pull <username>` caches a skin from the Mojang servers and prints it in string format

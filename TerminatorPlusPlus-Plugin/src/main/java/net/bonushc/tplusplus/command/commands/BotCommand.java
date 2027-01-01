@@ -925,6 +925,17 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage("Bot advancement messages are set to be "
                 + (value ? ChatColor.GOLD + "based on range" : ChatColor.GREEN + "global")
                 + ChatColor.RESET + ".");
+        } else if (arg1.equalsIgnoreCase("spectatorLocalChat")) {
+            if (arg2 == null) {
+                sender.sendMessage("Are spectator messages local: "
+                    + (TerminatorPlusPlus.areSpectatorMessagesLocal() ? "yes" : "no") + '.');
+                return;
+            }
+            boolean value = Boolean.parseBoolean(arg2.trim().toLowerCase());
+            TerminatorPlusPlus.setSpectatorMessagesLocal(value);
+            sender.sendMessage("Spectator local messages are now "
+                + (value ? ChatColor.GOLD + "only seen by other spectators" : ChatColor.GREEN + "seen by all players")
+                + ChatColor.RESET + ".");
         } else if (arg1.equalsIgnoreCase("coloredChat")) {
             if (arg2 == null) {
                 sender.sendMessage("Are chat messaged colored: " + (TerminatorPlusPlus.isChatColored() ? "yes" : "no") + '.');
@@ -943,7 +954,8 @@ public class BotCommand extends CommandInstance {
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "debugverbosity" + ChatUtils.BULLET_FORMATTED + "Checks/updates level of debug logging/info given. 0 is none.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "talkingBots" + ChatUtils.BULLET_FORMATTED + "Whether/in what way bots send messages (disabled, in chat, or above their heads).");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "coloredChat" + ChatUtils.BULLET_FORMATTED + "Whether bot & player message contents in chat are colorful.");
-            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "advancementMessagesRanged" + ChatUtils.BULLET_FORMATTED + "Whether bot advancement notifications are range-limited (intercepts all normal advancement messages)");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "advancementMessagesRanged" + ChatUtils.BULLET_FORMATTED + "Whether bot advancement notifications are range-limited (intercepts all normal advancement messages).");
+            sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "spectatorLocalChat" + ChatUtils.BULLET_FORMATTED + "Whether spectator messages are only seen by other spectators.");
             sender.sendMessage(ChatUtils.BULLET_FORMATTED + ChatColor.YELLOW + "addplayerlist" + ChatUtils.BULLET_FORMATTED + "Adds newly spawned bots to the player list. This allows the bots to be affected by player selectors like @a and @p.");
             sender.sendMessage(ChatUtils.LINE);
         }
@@ -968,6 +980,7 @@ public class BotCommand extends CommandInstance {
             output.add("talkingBots");
             output.add("coloredChat");
             output.add("advancementMessagesRanged");
+            output.add("spectatorLocalChat");
             output.add("addplayerlist");
         } else if (args.length == 3) {
             if (args[1].equalsIgnoreCase("debugverbosity")) {
@@ -981,15 +994,10 @@ public class BotCommand extends CommandInstance {
                     output.add(possibleMode.name());
                 }
             }
-            else if (args[1].equalsIgnoreCase("coloredChat")) {
-                output.add("true");
-                output.add("false");
-            }
-            else if (args[1].equalsIgnoreCase("advancementMessagesRanged")) {
-                output.add("true");
-                output.add("false");
-            }
-            else if (args[1].equalsIgnoreCase("addplayerlist")) {
+            else if (args[1].equalsIgnoreCase("coloredChat")
+                  || args[1].equalsIgnoreCase("advancementMessagesRanged")
+                  || args[1].equalsIgnoreCase("spectatorLocalChat")
+                  || args[1].equalsIgnoreCase("addplayerlist")) {
                 output.add("true");
                 output.add("false");
             }

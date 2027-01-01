@@ -38,6 +38,7 @@ public class TerminatorPlusPlus extends JavaPlugin {
     private static int debugVerbosity = 0;
     private static boolean coloredChatMessages = true;
     private static boolean altAdvancementMessages = true;
+    private static boolean spectatorMessagesLocal = false;
     private static BotTalkingMode botTalkingMode = BotTalkingMode.Both;
     public static final double PROXIMITY_CHAT_DISTANCE_PLAYERS = 60.0;
     public static final double PROXIMITY_CHAT_DISTANCE_BOTS = 52.5;
@@ -103,6 +104,14 @@ public class TerminatorPlusPlus extends JavaPlugin {
                 w.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, true);
 
         altAdvancementMessages = value;
+    }
+
+    public static boolean areSpectatorMessagesLocal() {
+        return spectatorMessagesLocal;
+    }
+
+    public static void setSpectatorMessagesLocal(boolean value) {
+        spectatorMessagesLocal = value;
     }
 
     public static boolean isChatColored() {
